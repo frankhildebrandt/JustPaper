@@ -71,11 +71,7 @@ fn walk_project_files_with_limits(
             ));
         }
         let entry = entry.map_err(|error| error.to_string())?;
-        if !entry
-            .file_type()
-            .map(|kind| kind.is_file())
-            .unwrap_or(false)
-        {
+        if !entry.file_type().is_some_and(|kind| kind.is_file()) {
             continue;
         }
         let path = entry.path();
@@ -135,7 +131,7 @@ pub fn search_project(root: String, query: String) -> Result<Vec<SearchHit>, Str
             if line.to_lowercase().contains(&needle) {
                 hits.push(SearchHit {
                     path: relative.clone(),
-                    line: (index + 1) as u32,
+                    line: u32::try_from(index + 1).unwrap_or(u32::MAX),
                     text: line.to_string(),
                 });
             }
@@ -203,9 +199,9 @@ fn is_note(path: &Path) -> bool {
     matches!(
         path.extension()
             .and_then(|extension| extension.to_str())
-            .map(|extension| extension.to_ascii_lowercase())
+            .map(str::to_ascii_lowercase)
             .as_deref(),
-        Some("md") | Some("txt") | Some("typ")
+        Some("md" | "txt" | "typ")
     )
 }
 
