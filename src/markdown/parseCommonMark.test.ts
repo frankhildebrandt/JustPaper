@@ -109,6 +109,31 @@ describe("CommonMark links", () => {
     });
   });
 
+  it("keeps bare spaces in image paths, as JustPaper always allowed", () => {
+    expect(inline("![a](my pic.png) after")[0]).toMatchObject({
+      kind: "image",
+      href: "my pic.png",
+      dest: { from: 5, to: 15 },
+      to: 16,
+    });
+    expect(inline('![a](my pic.png "Title")')[0]).toMatchObject({
+      kind: "image",
+      href: "my pic.png",
+    });
+    expect(inline("![a](folder (1)/my pic.png)")[0]).toMatchObject({
+      kind: "image",
+      href: "folder (1)/my pic.png",
+    });
+  });
+
+  it("does not stretch a spaced image path across lines", () => {
+    expect(inline("![a](my\npic.png)")[0]?.kind).toBe("text");
+  });
+
+  it("keeps links strict: a bare space still ends a link destination", () => {
+    expect(inline("[a](https://x.org/my page)")[0]?.kind).toBe("text");
+  });
+
   it("leaves non-http links and bare labels as text", () => {
     expect(inline("[a](notes.md) [b]")).toEqual([
       { kind: "text", from: 0, to: 17 },

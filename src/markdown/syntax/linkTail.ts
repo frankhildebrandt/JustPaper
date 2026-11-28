@@ -36,6 +36,73 @@ export function parseLinkTail(text: string, open: number): LinkTail | undefined 
 }
 
 /**
+ * Lenient image tail `(my pic.png "title")` for paths with bare spaces, which
+ * CommonMark rejects but JustPaper notes have always used. The path runs to the
+ * parenthesis that balances `open` on the same line; an optional trailing
+ * quoted title is split off and surrounding whitespace is trimmed.
+ */
+export function parseSpacedImageTail(text: string, open: number): LinkTail | undefined {
+  const close = text[open] === "(" ? balancedCloseOnLine(text, open) : undefined;
+  if (close === undefined) {
+    return undefined;
+  }
+  const title = trailingTitleRange(text, open + 1, close);
+  const urlFrom = skipWhitespace(text, open + 1);
+  const urlTo = trimEnd(text, urlFrom, title?.from ?? close);
+  if (urlTo <= urlFrom) {
+    return undefined;
+  }
+  return { url: { from: urlFrom, to: urlTo }, title, to: close + 1 };
+}
+
+/**
+ * Offset of the `)` balancing the `(` at `open` before the line ends.
+ */
+function balancedCloseOnLine(text: string, open: number): number | undefined {
+  let depth = 0;
+  for (let pos = open + 1; pos < text.length && text[pos] !== "\n"; pos += 1) {
+    if (text[pos] === "(") {
+      depth += 1;
+    } else if (text[pos] === ")") {
+      if (depth === 0) {
+        return pos;
+      }
+      depth -= 1;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Range of a quoted title that ends the tail interior `[from, to)`, if any.
+ */
+function trailingTitleRange(
+  text: string,
+  from: number,
+  to: number,
+): { from: number; to: number } | undefined {
+  const end = trimEnd(text, from, to);
+  const quote = text[end - 1];
+  if (quote !== '"' && quote !== "'") {
+    return undefined;
+  }
+  const start = text.lastIndexOf(quote, end - 2);
+  if (start <= from || !isWhitespace(text[start - 1])) {
+    return undefined;
+  }
+  return { from: start, to: end };
+}
+
+/** Last offset in `[from, to]` not preceded by whitespace. */
+function trimEnd(text: string, from: number, to: number): number {
+  let pos = to;
+  while (pos > from && isWhitespace(text[pos - 1])) {
+    pos -= 1;
+  }
+  return pos;
+}
+
+/**
  * End of a `<…>` destination, or undefined when it is not closed on its line.
  */
 function angleDestinationEnd(text: string, from: number): number | undefined {

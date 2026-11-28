@@ -1,6 +1,6 @@
 import type { Element, InlineContext, MarkdownConfig } from "@lezer/markdown";
 import { bracketPairs } from "./bracketPairs";
-import { parseLinkTail, type LinkTail } from "./linkTail";
+import { parseLinkTail, parseSpacedImageTail, type LinkTail } from "./linkTail";
 
 export type InlineLinkKinds = { links: boolean; images: boolean };
 
@@ -13,7 +13,8 @@ const pairsByContext = new WeakMap<InlineContext, Map<number, number>>();
  * Replaces Lezer's delimiter-based links with eager inline links
  * `[label](dest "title")` and images `![alt](src)`. Labels may hold balanced
  * brackets; a label that contains another link is not a link (CommonMark).
- * Reference links are not supported, so a bare `[label]` stays text.
+ * Reference links are not supported, so a bare `[label]` stays text. Images
+ * also accept bare spaces in their path (see `parseSpacedImageTail`).
  */
 export function inlineLinkSyntax(kinds: InlineLinkKinds): MarkdownConfig {
   return {
@@ -51,7 +52,9 @@ function parseLinkAt(
   if (close === undefined) {
     return -1;
   }
-  const tail = parseLinkTail(cx.text, close + 1);
+  const tail =
+    parseLinkTail(cx.text, close + 1) ??
+    (type === "Image" ? parseSpacedImageTail(cx.text, close + 1) : undefined);
   if (!tail) {
     return -1;
   }

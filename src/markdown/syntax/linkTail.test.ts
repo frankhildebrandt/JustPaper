@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLinkTail } from "./linkTail";
+import { parseLinkTail, parseSpacedImageTail } from "./linkTail";
 
 function url(text: string): string | undefined {
   const tail = parseLinkTail(text, 0);
@@ -38,5 +38,29 @@ describe("parseLinkTail", () => {
     expect(url("()")).toBe("");
     expect(parseLinkTail("(my file.png)", 0)).toBeUndefined();
     expect(parseLinkTail("x", 0)).toBeUndefined();
+  });
+});
+
+describe("parseSpacedImageTail", () => {
+  it("takes everything up to the matching parenthesis as the path", () => {
+    expect(parseSpacedImageTail("(my pic.png) x", 0)).toEqual({
+      url: { from: 1, to: 11 },
+      title: undefined,
+      to: 12,
+    });
+  });
+
+  it("splits off a trailing quoted title and trims whitespace", () => {
+    expect(parseSpacedImageTail('( my pic.png "A title" )', 0)).toEqual({
+      url: { from: 2, to: 12 },
+      title: { from: 13, to: 22 },
+      to: 24,
+    });
+  });
+
+  it("rejects unclosed, multi-line, and empty destinations", () => {
+    expect(parseSpacedImageTail("(my pic.png", 0)).toBeUndefined();
+    expect(parseSpacedImageTail("(my\npic.png)", 0)).toBeUndefined();
+    expect(parseSpacedImageTail("(  )", 0)).toBeUndefined();
   });
 });
