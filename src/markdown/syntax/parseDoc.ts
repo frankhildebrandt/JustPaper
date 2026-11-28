@@ -4,14 +4,21 @@ import type { Block, InlineSpan } from "../ast";
 import type { MarkdownFeatures } from "../features";
 import { frontmatterEndOf } from "../parseFrontmatter";
 import { DocInput } from "./docInput";
-import { blocksFromTree } from "./mapBlocks";
+import {
+  regionsFromTree,
+  type BlockRegion,
+  type RegionReuse,
+} from "./mapBlocks";
 import { childNodes, inlineSpans } from "./mapInline";
 import { inlineParserFor, markdownParserFor } from "./markdownParser";
+import { shiftBlocks } from "./shiftBlocks";
 
 export type MarkdownParse = {
   /** Lezer tree of the whole document (frontmatter blanked). */
   tree: Tree;
   frontmatterEnd: number | undefined;
+  /** Blocks per top-level node, kept so the next parse can reuse them. */
+  regions: BlockRegion[];
   blocks: Block[];
 };
 
@@ -24,8 +31,8 @@ export type PreviousParse = {
 /**
  * Parses `doc` into the editor's block model. Frontmatter is detected up
  * front and blanked for Lezer. With `previous`, unchanged parts of its tree
- * are reused, so only edited regions are re-parsed. `source` is `doc` as a
- * string, used to map the tree.
+ * and the blocks of untouched top-level nodes are reused, so only edited
+ * regions are re-parsed and re-mapped. `source` is `doc` as a string.
  */
 export function parseMarkdownDoc(
   doc: Text,
@@ -40,11 +47,43 @@ export function parseMarkdownDoc(
     new DocInput(doc, frontmatterEnd),
     reusableFragments(previous, frontmatterEnd),
   );
-  const blocks = blocksFromTree(tree, { source, features });
+  const regions = regionsFromTree(
+    tree,
+    { source, features },
+    previous && regionReuse(previous),
+  );
+  const blocks = regions.flatMap((region) => region.blocks);
   if (frontmatterEnd !== undefined) {
     blocks.unshift({ kind: "frontmatter", from: 0, to: frontmatterEnd });
   }
-  return { tree, frontmatterEnd, blocks };
+  return { tree, frontmatterEnd, regions, blocks };
+}
+
+/**
+ * Reuses the blocks of a top-level node whose text and surroundings the
+ * edits did not touch and that spans the same text as before.
+ */
+function regionReuse({ parse, changes }: PreviousParse): RegionReuse {
+  const byFrom = new Map(parse.regions.map((region) => [region.from, region]));
+  const changed = changedRanges(changes);
+  return (node) => {
+    if (changed.some((range) => nearRange(range, node.from, node.to))) {
+      return undefined;
+    }
+    const from = changes.invertedDesc.mapPos(node.from);
+    const region = byFrom.get(from);
+    const same =
+      region?.name === node.name && region.to - region.from === node.to - node.from;
+    return same ? shiftBlocks(region.blocks, node.from - from) : undefined;
+  };
+}
+
+/** Context a node's mapping reads around it: its line indent and next char. */
+const LOOK_BEHIND = 4;
+const LOOK_AHEAD = 1;
+
+function nearRange(range: ChangedRange, from: number, to: number): boolean {
+  return range.fromB <= to + LOOK_AHEAD && range.toB >= from - LOOK_BEHIND;
 }
 
 /**

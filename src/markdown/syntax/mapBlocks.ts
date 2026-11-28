@@ -12,14 +12,45 @@ import { childNodes, inlineSpans, type MapContext } from "./mapInline";
 import { quoteBlock } from "./mapQuote";
 import { tableBlock } from "./mapTable";
 
+/** The blocks mapped from one top-level syntax node. */
+export type BlockRegion = {
+  name: string;
+  from: number;
+  to: number;
+  blocks: Block[];
+};
+
+/** Returns earlier blocks for an unchanged top-level node, if known. */
+export type RegionReuse = (node: SyntaxNode) => Block[] | undefined;
+
 /**
- * Flattens the Lezer tree into the editor's block list. Lists only group
- * their items; every paragraph, heading, task and leaf block inside them is
- * emitted in document order.
+ * Flattens the Lezer tree into the editor's block list, one region per
+ * top-level node. Lists only group their items; every paragraph, heading,
+ * task and leaf block inside them is emitted in document order. `reuse`
+ * may supply the blocks of top-level nodes an edit did not touch.
  */
-export function blocksFromTree(tree: Tree, cx: MapContext): Block[] {
+export function regionsFromTree(
+  tree: Tree,
+  cx: MapContext,
+  reuse?: RegionReuse,
+): BlockRegion[] {
+  const regions: BlockRegion[] = [];
+  for (let node = tree.topNode.firstChild; node; node = node.nextSibling) {
+    const blocks = reuse?.(node) ?? topLevelBlocks(node, cx);
+    regions.push({ name: node.name, from: node.from, to: node.to, blocks });
+  }
+  return regions;
+}
+
+function topLevelBlocks(node: SyntaxNode, cx: MapContext): Block[] {
+  const block = blockOf(node, cx);
+  if (block) {
+    return [block];
+  }
   const blocks: Block[] = [];
-  collectBlocks(tree.topNode, cx, blocks);
+  if (isContainer(node.name)) {
+    collectBlocks(node, cx, blocks);
+  }
   return blocks;
 }
 

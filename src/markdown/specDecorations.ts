@@ -12,6 +12,37 @@ import {
   TodoWidget,
 } from "./inlineWidgets";
 
+const hiddenSyntax = Decoration.replace({});
+const lineDecorations = new Map<string, Decoration>();
+const markDecorations = new Map<string, Decoration>();
+
+/** Shared line decoration per class, so rebuilds allocate only ranges. */
+function lineDecoration(className: string): Decoration {
+  return memoized(lineDecorations, className, () =>
+    Decoration.line({ class: className }),
+  );
+}
+
+/** Shared mark decoration per class, so rebuilds allocate only ranges. */
+function markDecoration(className: string): Decoration {
+  return memoized(markDecorations, className, () =>
+    Decoration.mark({ class: className }),
+  );
+}
+
+function memoized(
+  cache: Map<string, Decoration>,
+  key: string,
+  build: () => Decoration,
+): Decoration {
+  let decoration = cache.get(key);
+  if (!decoration) {
+    decoration = build();
+    cache.set(key, decoration);
+  }
+  return decoration;
+}
+
 /** Editor state that widgets need beyond the spec itself. */
 export type WidgetContext = {
   assetBase: string | null;
@@ -29,7 +60,7 @@ export function specToRanges(
 ): Range<Decoration>[] {
   if (spec.kind.startsWith("line-h")) {
     const className = `md-h${spec.kind.slice("line-h".length)}`;
-    return [Decoration.line({ class: className }).range(spec.from)];
+    return [lineDecoration(className).range(spec.from)];
   }
   if (spec.kind === "line-blockquote") {
     const callout =
@@ -39,16 +70,16 @@ export function specToRanges(
     const part =
       spec.quotePart !== undefined ? ` md-quote-${spec.quotePart}` : "";
     return [
-      Decoration.line({ class: `md-blockquote${callout}${part}` }).range(
+      lineDecoration(`md-blockquote${callout}${part}`).range(
         spec.from,
       ),
     ];
   }
   if (spec.kind === "line-todo") {
-    return [Decoration.line({ class: "md-todo" }).range(spec.from)];
+    return [lineDecoration("md-todo").range(spec.from)];
   }
   if (spec.kind === "line-list") {
-    return [Decoration.line({ class: "md-list" }).range(spec.from)];
+    return [lineDecoration("md-list").range(spec.from)];
   }
   if (spec.from >= spec.to) {
     return [];
@@ -139,16 +170,16 @@ export function specToRanges(
     ];
   }
   if (spec.kind === "hide") {
-    return [Decoration.replace({}).range(spec.from, spec.to)];
+    return [hiddenSyntax.range(spec.from, spec.to)];
   }
   if (spec.kind === "atx") {
-    return [Decoration.mark({ class: "md-atx" }).range(spec.from, spec.to)];
+    return [markDecoration("md-atx").range(spec.from, spec.to)];
   }
   if (spec.kind === "mark") {
-    return [Decoration.mark({ class: "md-mark" }).range(spec.from, spec.to)];
+    return [markDecoration("md-mark").range(spec.from, spec.to)];
   }
   return [
-    Decoration.mark({ class: `md-${spec.kind}` }).range(spec.from, spec.to),
+    markDecoration(`md-${spec.kind}`).range(spec.from, spec.to),
   ];
 }
 
