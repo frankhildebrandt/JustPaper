@@ -7,24 +7,21 @@ describe("parseCalloutHead", () => {
       rawType: "info",
       type: "info",
       title: "Quelle",
-      fold: "none",
       markerTo: 7,
     });
   });
 
-  it("accepts fold markers and is case-insensitive", () => {
+  it("skips fold markers and is case-insensitive", () => {
     expect(parseCalloutHead("[!WARNING]- Attention")).toEqual({
       rawType: "WARNING",
       type: "warning",
       title: "Attention",
-      fold: "closed",
       markerTo: 11,
     });
     expect(parseCalloutHead("[!tip]+")).toEqual({
       rawType: "tip",
       type: "tip",
       title: undefined,
-      fold: "open",
       markerTo: 7,
     });
   });

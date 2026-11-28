@@ -3,109 +3,17 @@ export type TableRowRange = {
   to: number;
 };
 
-export type TableRange = {
-  from: number;
-  to: number;
-  next: number;
-  header: TableRowRange;
-  delimiter: TableRowRange;
-  rows: TableRowRange[];
-  pipes: { from: number; to: number }[];
-  headerCells: { from: number; to: number }[];
-};
-
 const DELIMITER_CELL = /^\s*:?-+:?\s*$/;
 
 /**
- * Parses a GFM pipe table starting at `from`.
+ * True when `line` is a GFM delimiter row such as `| --- | :-: |`.
  */
-export function parseTable(
-  source: string,
-  from: number,
-): TableRange | undefined {
-  const header = readLine(source, from);
-  if (!header || !header.text.includes("|")) {
-    return undefined;
-  }
-  const delimiter = readLine(source, header.next);
-  if (!delimiter || !isDelimiterRow(delimiter.text)) {
-    return undefined;
-  }
-
-  const rows: TableRowRange[] = [];
-  let cursor = delimiter.next;
-  while (cursor < source.length) {
-    const row = readLine(source, cursor);
-    if (!row || row.text.length === 0 || !row.text.includes("|")) {
-      break;
-    }
-    rows.push({ from: row.from, to: row.to });
-    cursor = row.next;
-  }
-
-  const tableLines = [
-    { from: header.from, to: header.to, text: header.text },
-    { from: delimiter.from, to: delimiter.to, text: delimiter.text },
-    ...rows.map((row) => ({
-      from: row.from,
-      to: row.to,
-      text: source.slice(row.from, row.to),
-    })),
-  ];
-  const last = tableLines[tableLines.length - 1];
-  return {
-    from,
-    to: last.to,
-    next: cursor,
-    header: { from: header.from, to: header.to },
-    delimiter: { from: delimiter.from, to: delimiter.to },
-    rows,
-    pipes: pipesIn(tableLines),
-    headerCells: cellsIn(header.from, header.text),
-  };
-}
-
-function readLine(
-  source: string,
-  from: number,
-): { from: number; to: number; next: number; text: string } | undefined {
-  if (from > source.length) {
-    return undefined;
-  }
-  const newlineAt = source.indexOf("\n", from);
-  const to = newlineAt === -1 ? source.length : newlineAt;
-  const next = newlineAt === -1 ? source.length : newlineAt + 1;
-  return { from, to, next, text: source.slice(from, to) };
-}
-
-function isDelimiterRow(line: string): boolean {
+export function isDelimiterRow(line: string): boolean {
   if (!line.includes("|") || !line.includes("-")) {
     return false;
   }
   const cells = splitCells(line);
   return cells.length > 0 && cells.every((cell) => DELIMITER_CELL.test(cell));
-}
-
-export type TableGrid = {
-  header: string[];
-  rows: string[][];
-};
-
-/**
- * Splits a parsed table into trimmed header and body cell strings.
- */
-export function tableGrid(
-  source: string,
-  table: Pick<TableRange, "header" | "rows">,
-): TableGrid {
-  return {
-    header: cellsOf(source, table.header),
-    rows: table.rows.map((row) => cellsOf(source, row)),
-  };
-}
-
-function cellsOf(source: string, row: TableRowRange): string[] {
-  return splitCells(source.slice(row.from, row.to)).map((cell) => cell.trim());
 }
 
 /**
@@ -150,34 +58,34 @@ export function structuralPipeIndices(line: string): number[] {
  * Splits a table row into cell strings, ignoring pipes inside wiki links / code.
  */
 export function splitCells(line: string): string[] {
-  const pipes = structuralPipeIndices(line);
-  const raw: string[] = [];
-  let start = 0;
-  for (const pipe of pipes) {
-    raw.push(line.slice(start, pipe));
-    start = pipe + 1;
-  }
-  raw.push(line.slice(start));
-  const from = pipes[0] === 0 ? 1 : 0;
-  const to =
-    pipes.length > 0 && pipes[pipes.length - 1] === line.length - 1
-      ? raw.length - 1
-      : raw.length;
-  return raw.slice(from, to);
+  return untrimmedCellRanges(line).map((cell) => line.slice(cell.from, cell.to));
 }
 
-function cellsIn(
-  lineFrom: number,
-  line: string,
-): { from: number; to: number }[] {
-  const cells: { from: number; to: number }[] = [];
-  let offset = structuralPipeIndices(line)[0] === 0 ? 1 : 0;
-  const parts = splitCells(line);
-  for (const part of parts) {
-    cells.push({ from: lineFrom + offset, to: lineFrom + offset + part.length });
-    offset += part.length + 1;
+/**
+ * Ranges of the untrimmed cells of `line`, relative to the line start.
+ */
+export function untrimmedCellRanges(line: string): TableRowRange[] {
+  const pipes = structuralPipeIndices(line);
+  const cells: TableRowRange[] = [];
+  let start = 0;
+  for (const pipe of pipes) {
+    cells.push({ from: start, to: pipe });
+    start = pipe + 1;
   }
-  return cells;
+  cells.push({ from: start, to: line.length });
+  const first = pipes[0] === 0 ? 1 : 0;
+  const last =
+    pipes.length > 0 && pipes[pipes.length - 1] === line.length - 1
+      ? cells.length - 1
+      : cells.length;
+  return cells.slice(first, last);
+}
+
+/**
+ * Ranges of the trimmed cell contents of `line`, relative to the line start.
+ */
+export function rowCellRanges(line: string): TableRowRange[] {
+  return untrimmedCellRanges(line).map((cell) => trimRange(line, cell));
 }
 
 /**
@@ -186,23 +94,20 @@ function cellsIn(
 export function cellContentRanges(
   source: string,
   row: TableRowRange,
-): { from: number; to: number }[] {
-  return cellsIn(row.from, source.slice(row.from, row.to)).map((cell) =>
-    trimRange(source, cell.from, cell.to),
-  );
+): TableRowRange[] {
+  return rowCellRanges(source.slice(row.from, row.to)).map((cell) => ({
+    from: row.from + cell.from,
+    to: row.from + cell.to,
+  }));
 }
 
-function trimRange(
-  source: string,
-  from: number,
-  to: number,
-): { from: number; to: number } {
-  let start = from;
-  let end = to;
-  while (start < end && isSpace(source[start])) {
+function trimRange(line: string, cell: TableRowRange): TableRowRange {
+  let start = cell.from;
+  let end = cell.to;
+  while (start < end && isSpace(line[start])) {
     start += 1;
   }
-  while (end > start && isSpace(source[end - 1])) {
+  while (end > start && isSpace(line[end - 1])) {
     end -= 1;
   }
   return { from: start, to: end };
@@ -210,16 +115,4 @@ function trimRange(
 
 function isSpace(ch: string | undefined): boolean {
   return ch === " " || ch === "\t";
-}
-
-function pipesIn(
-  lines: Array<{ from: number; text: string }>,
-): { from: number; to: number }[] {
-  const pipes: { from: number; to: number }[] = [];
-  for (const line of lines) {
-    for (const index of structuralPipeIndices(line.text)) {
-      pipes.push({ from: line.from + index, to: line.from + index + 1 });
-    }
-  }
-  return pipes;
 }

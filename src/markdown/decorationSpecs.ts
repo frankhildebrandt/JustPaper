@@ -1,10 +1,5 @@
 import { caretRevealsTable, tableWidgetRange } from "./graphicTable";
 import type { Block, HeadingLevel, InlineSpan } from "./parse";
-import { parseInlineMarkdown } from "./parse";
-import {
-  DEFAULT_MARKDOWN_FEATURES,
-  type MarkdownFeatures,
-} from "./features";
 import type { CellNode } from "./tableCells";
 import { richTableGrid, cellNodesFromSpans } from "./tableCells";
 import { cellContentRanges } from "./parseTable";
@@ -73,7 +68,6 @@ export type DecorationOptions = {
   graphic?: boolean;
   source?: string;
   caret?: number;
-  features?: MarkdownFeatures;
 };
 
 /**
@@ -211,8 +205,7 @@ export function decorationSpecs(
     if (block.kind === "table") {
       if (graphicBlock(options, block)) {
         const source = options.source;
-        const features = options.features ?? DEFAULT_MARKDOWN_FEATURES;
-        const grid = richTableGrid(source, block, features);
+        const grid = richTableGrid(source, block);
         const range = tableWidgetRange(source, block);
         specs.push({
           kind: "table-widget",
@@ -247,11 +240,7 @@ export function decorationSpecs(
           });
         }
       }
-      if (options.source !== undefined) {
-        specs.push(
-          ...tableCellInlineSpecs(options.source, block, options),
-        );
-      }
+      specs.push(...tableCellInlineSpecs(block, options));
       if (hideTo !== undefined && hideTo > block.delimiter.from) {
         specs.push({
           kind: "hide",
@@ -451,25 +440,10 @@ function marksShown(
  * Emits inline decorations for markdown inside table cells (source mode).
  */
 function tableCellInlineSpecs(
-  source: string,
   block: Extract<Block, { kind: "table" }>,
   options: DecorationOptions,
 ): DecorationSpec[] {
-  const features = options.features ?? DEFAULT_MARKDOWN_FEATURES;
-  const specs: DecorationSpec[] = [];
-  for (const row of [block.header, ...block.rows]) {
-    for (const cell of cellContentRanges(source, row)) {
-      for (const span of parseInlineMarkdown(
-        source,
-        cell.from,
-        cell.to,
-        features,
-      )) {
-        specs.push(...inlineSpecs(span, options));
-      }
-    }
-  }
-  return specs;
+  return block.cells.flat(2).flatMap((span) => inlineSpecs(span, options));
 }
 
 /**

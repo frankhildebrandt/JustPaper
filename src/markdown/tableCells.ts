@@ -1,11 +1,4 @@
-import {
-  DEFAULT_MARKDOWN_FEATURES,
-  type MarkdownFeatures,
-} from "./features";
-import type { InlineSpan } from "./parse";
-import { parseInlineMarkdown } from "./parse";
-import type { TableRange, TableRowRange } from "./parseTable";
-import { splitCells } from "./parseTable";
+import type { InlineSpan, TableBlock } from "./parse";
 
 export type CellNode =
   | { kind: "text"; text: string }
@@ -18,17 +11,16 @@ export type RichTableGrid = {
 };
 
 /**
- * Builds a table grid where each cell is parsed as inline markdown.
+ * Builds a DOM-ready grid from the parsed inline content of a table's cells.
  */
 export function richTableGrid(
   source: string,
-  table: Pick<TableRange, "header" | "rows">,
-  features: MarkdownFeatures = DEFAULT_MARKDOWN_FEATURES,
+  table: Pick<TableBlock, "cells">,
 ): RichTableGrid {
-  return {
-    header: richCells(source, table.header, features),
-    rows: table.rows.map((row) => richCells(source, row, features)),
-  };
+  const [header = [], ...rows] = table.cells.map((row) =>
+    row.map((spans) => cellNodesFromSpans(source, spans)),
+  );
+  return { header, rows };
 }
 
 /**
@@ -83,19 +75,4 @@ export function cellNodesFromSpans(
     }
   }
   return nodes;
-}
-
-function richCells(
-  source: string,
-  row: TableRowRange,
-  features: MarkdownFeatures,
-): CellNode[][] {
-  return cellTexts(source, row).map((text) => {
-    const spans = parseInlineMarkdown(text, 0, text.length, features);
-    return cellNodesFromSpans(text, spans);
-  });
-}
-
-function cellTexts(source: string, row: TableRowRange): string[] {
-  return splitCells(source.slice(row.from, row.to)).map((cell) => cell.trim());
 }

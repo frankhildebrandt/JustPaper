@@ -1567,7 +1567,6 @@ function decorationsFor(state: EditorState): DecorationSet {
           graphic: state.field(graphicField),
           source,
           caret,
-          features,
         });
   const context: WidgetContext = {
     assetBase: assetBase.dir,
