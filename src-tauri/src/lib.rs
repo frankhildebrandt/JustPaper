@@ -1,3 +1,4 @@
+mod exit_guard;
 mod navigation;
 mod project;
 
@@ -14,6 +15,7 @@ pub fn run() {
             project::search_project,
             project::read_project_notes,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| exit_guard::handle(app, &event));
 }
