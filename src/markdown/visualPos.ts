@@ -397,11 +397,13 @@ export function sourcePosFromCodeClick(
 }
 
 /**
- * Source offset for a point inside a graphic table widget.
+ * Source offset for a point inside a graphic table widget whose cells
+ * carry offsets relative to the widget start `base`.
  * `features` must be the ones the table cells were rendered with.
  */
 export function sourcePosFromTablePoint(
   viewDocSlice: (from: number, to: number) => string,
+  base: number,
   wrap: HTMLElement,
   clientX: number,
   clientY: number,
@@ -417,8 +419,8 @@ export function sourcePosFromTablePoint(
   if (hit.dataset.pos === undefined) {
     return undefined;
   }
-  const from = Number(hit.dataset.pos);
-  const to = hit.dataset.to !== undefined ? Number(hit.dataset.to) : from;
+  const from = base + Number(hit.dataset.pos);
+  const to = hit.dataset.to !== undefined ? base + Number(hit.dataset.to) : from;
   return sourcePosFromCellClick(
     viewDocSlice(from, to),
     from,

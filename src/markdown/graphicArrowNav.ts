@@ -210,6 +210,7 @@ function refineGraphicEnter(
     return (
       sourcePosFromTablePoint(
         (from, to) => view.state.doc.sliceString(from, to),
+        span.from,
         widget,
         point.x,
         point.y,
