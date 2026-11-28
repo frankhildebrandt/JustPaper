@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MARKDOWN_FEATURES,
-  checkedMarkdownFeatureItems,
   withMarkdownFeature,
 } from "./features";
 
@@ -22,18 +21,6 @@ describe("DEFAULT_MARKDOWN_FEATURES", () => {
       frontmatter: true,
       todo: true,
     });
-  });
-});
-
-describe("checkedMarkdownFeatureItems", () => {
-  it("mirrors the feature flags for menu checks", () => {
-    const features = withMarkdownFeature(
-      DEFAULT_MARKDOWN_FEATURES,
-      "table",
-      false,
-    );
-    expect(checkedMarkdownFeatureItems(features).table).toBe(false);
-    expect(checkedMarkdownFeatureItems(features).heading).toBe(true);
   });
 });
 

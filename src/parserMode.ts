@@ -10,6 +10,7 @@ import {
   type ViewModeBinding,
 } from "./viewMode";
 import { wikiLinkAt } from "./wikiLink";
+import { baseName } from "./projectPath";
 
 export type ParserMode =
   | "plain"
@@ -42,7 +43,7 @@ export function parserModeForPath(
 }
 
 function pathExtension(path: string): string {
-  const name = path.split(/[/\\]/).pop() ?? path;
+  const name = baseName(path);
   const dot = name.lastIndexOf(".");
   if (dot <= 0) {
     return "";

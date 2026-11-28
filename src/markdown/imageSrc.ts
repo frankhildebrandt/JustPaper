@@ -1,16 +1,10 @@
+import { dirName } from "../projectPath";
+
 /**
  * Returns the directory of a document path, or null when unsaved.
  */
 export function documentDir(path: string | null): string | null {
-  if (path === null) {
-    return null;
-  }
-  const trimmed = path.replace(/\\/g, "/").replace(/\/+$/, "");
-  const slash = trimmed.lastIndexOf("/");
-  if (slash <= 0) {
-    return slash === 0 ? "/" : null;
-  }
-  return trimmed.slice(0, slash);
+  return path === null ? null : dirName(path) || null;
 }
 
 /**

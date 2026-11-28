@@ -11,6 +11,7 @@ import {
   LinebreakWidget,
   TodoWidget,
 } from "./inlineWidgets";
+import { isTauriRuntime } from "../runtime";
 
 const hiddenSyntax = Decoration.replace({});
 const lineDecorations = new Map<string, Decoration>();
@@ -200,7 +201,7 @@ function displayImageSrc(
   if (resolved.startsWith("https://") || resolved.startsWith("http://")) {
     return resolved;
   }
-  if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+  if (isTauriRuntime()) {
     return convertFileSrc(resolved);
   }
   return resolved;
