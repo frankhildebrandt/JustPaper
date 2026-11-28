@@ -1,5 +1,6 @@
 import { displayOffsetFromPoint, sourcePosFromCellClick } from "./cellClick";
 import type { MarkdownFeatures } from "./features";
+import { glyphRanges } from "./glyphRanges";
 
 export type GlyphBox = {
   left: number;
@@ -256,17 +257,21 @@ export function enterClientPoint(
   };
 }
 
+/** A measured glyph: its text node and UTF-16 range inside it. */
+type GlyphPosition = { node: Text; offset: number; end: number };
+
 /**
  * Collects left edges of visible glyphs under `root` for row-aware click mapping.
+ * Surrogate pairs (emoji) count as one glyph.
  * Uses getClientRects() so soft-wrapped characters keep their visual-row box
  * (WebKit's getBoundingClientRect often returns the union of every wrap).
  */
 export function collectGlyphBoxes(root: Node): {
   glyphs: GlyphBox[];
-  positions: Array<{ node: Text; offset: number }>;
+  positions: GlyphPosition[];
 } {
   const glyphs: GlyphBox[] = [];
-  const positions: Array<{ node: Text; offset: number }> = [];
+  const positions: GlyphPosition[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node = walker.nextNode();
   while (node) {
@@ -274,11 +279,10 @@ export function collectGlyphBoxes(root: Node): {
       node = walker.nextNode();
       continue;
     }
-    const text = node.textContent ?? "";
-    for (let offset = 0; offset < text.length; offset += 1) {
+    for (const glyph of glyphRanges(node.textContent ?? "")) {
       const range = document.createRange();
-      range.setStart(node, offset);
-      range.setEnd(node, offset + 1);
+      range.setStart(node, glyph.from);
+      range.setEnd(node, glyph.to);
       const rect = primaryClientRect(range);
       if (!rect) {
         continue;
@@ -289,7 +293,7 @@ export function collectGlyphBoxes(root: Node): {
         bottom: rect.bottom,
         index: positions.length,
       });
-      positions.push({ node, offset });
+      positions.push({ node, offset: glyph.from, end: glyph.to });
     }
     node = walker.nextNode();
   }
@@ -339,9 +343,10 @@ export function domPosFromGlyphPoint(
     if (!last) {
       return undefined;
     }
-    return { node: last.node, offset: last.offset + 1 };
+    return { node: last.node, offset: last.end };
   }
-  return positions[index];
+  const hit = positions[index];
+  return { node: hit.node, offset: hit.offset };
 }
 
 /**
