@@ -1,0 +1,77 @@
+import type { ProjectNote, SearchHit } from "./types";
+
+export type FileInfo = {
+  isSymlink: boolean;
+  ino: number | null;
+  dev: number | null;
+  mode: number | null;
+};
+
+export type WatchOptions = {
+  delayMs: number;
+  recursive?: boolean;
+};
+
+/**
+ * File system access the document layer needs; every path is absolute.
+ * `readText` throws `DocumentTooLargeError` above the document size budget.
+ */
+export type FileSystemPort = {
+  readText: (path: string) => Promise<string>;
+  writeText: (path: string, text: string, mode?: number) => Promise<void>;
+  exists: (path: string) => Promise<boolean>;
+  lstat: (path: string) => Promise<FileInfo>;
+  mkdir: (path: string) => Promise<void>;
+  rename: (from: string, to: string) => Promise<void>;
+  watch: (
+    path: string,
+    options: WatchOptions,
+    onEvent: (paths: string[]) => void,
+  ) => Promise<() => void>;
+};
+
+export type SaveChoice = "save" | "discard" | "cancel";
+export type ConflictChoice = "reload" | "keep";
+export type PickKind = "document" | "typst";
+
+/**
+ * User-facing dialogs; implementations own the wording and native widgets.
+ */
+export type DialogPort = {
+  showError: (text: string) => Promise<void>;
+  askSaveChanges: () => Promise<SaveChoice>;
+  askReloadExternalChange: (fileName: string) => Promise<ConflictChoice>;
+  pickFile: (kind: PickKind) => Promise<string | null>;
+  pickFolder: () => Promise<string | null>;
+  pickSavePath: (defaultPath: string) => Promise<string | null>;
+};
+
+export type ProjectIndexPort = {
+  listFiles: (root: string) => Promise<string[]>;
+  listAssets: (root: string) => Promise<string[]>;
+  readNotes: (root: string) => Promise<ProjectNote[]>;
+  search: (root: string, query: string) => Promise<SearchHit[]>;
+};
+
+export type OpenerPort = {
+  openPath: (path: string) => Promise<void>;
+  revealPath: (path: string) => Promise<void>;
+};
+
+export type KeyValueStore = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+};
+
+export type WindowPort = {
+  onCloseRequested: (mayClose: () => Promise<boolean>) => Promise<() => void>;
+};
+
+export type DocumentPorts = {
+  fs: FileSystemPort;
+  dialogs: DialogPort;
+  project: ProjectIndexPort;
+  opener: OpenerPort;
+  storage: KeyValueStore;
+  window: WindowPort;
+};

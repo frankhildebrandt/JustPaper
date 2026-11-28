@@ -1,0 +1,194 @@
+import {
+  applyOpenFolder,
+  applyOpenTypstDocument,
+  createDocumentSession,
+  type DocumentSession,
+} from "../documentSession";
+import { bindCaretMemory } from "./caretMemory";
+import { bindCloseGuard } from "./closeGuard";
+import { createDefaultPorts } from "./defaultPorts";
+import { bindDiskSync } from "./diskSync";
+import { createEditorBuffer } from "./editorBuffer";
+import { bindFileOps } from "./fileOps";
+import { bindNavigationHistory } from "./navigationHistory";
+import { loadRecents, loadStoredSession, saveRecents } from "./persistence";
+import type { DocumentPorts } from "./ports";
+import { bindProjectNavigation } from "./projectNavigation";
+import { bindProjectQueries } from "./projectQueries";
+import { bindRenaming } from "./renaming";
+import { bindSaving } from "./saving";
+import { createSessionStore } from "./sessionStore";
+import { bindTagIndexSync } from "./tagIndexSync";
+import type { DocumentBinding, DocumentContent } from "./types";
+import { createWriteQueue } from "./writeQueue";
+
+export { MAX_DOCUMENT_BYTES } from "./errors";
+export type { DocumentBinding, DocumentContent, ProjectNote, SearchHit } from "./types";
+
+type StoredSnapshot = ReturnType<typeof loadStoredSession>;
+
+function initialSession(recents: string[], stored: StoredSnapshot): DocumentSession {
+  const session = createDocumentSession(recents);
+  if (stored?.typstMain) {
+    return applyOpenTypstDocument(session, stored.typstMain);
+  }
+  return stored?.root ? applyOpenFolder(session, stored.root) : session;
+}
+
+function sameRecents(a: DocumentSession, b: DocumentSession): boolean {
+  return a.recents.join("\0") === b.recents.join("\0");
+}
+
+function sameLocation(a: DocumentSession, b: DocumentSession): boolean {
+  return a.path === b.path && sameProject(a, b);
+}
+
+function sameProject(a: DocumentSession, b: DocumentSession): boolean {
+  return a.projectRoot === b.projectRoot && a.typstMain === b.typstMain;
+}
+
+/**
+ * Subscribes `listener` to `listeners` and returns the matching unsubscribe.
+ */
+function addListener(listeners: Set<() => void>, listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/**
+ * Binds New / Open / Save / Save As / rename / recents / project navigation to
+ * the editor content. `ports` default to the Tauri runtime, or to inert
+ * browser stand-ins outside it.
+ */
+export function bindDocument(
+  content: DocumentContent,
+  ports: DocumentPorts = createDefaultPorts(),
+): DocumentBinding {
+  const { fs, dialogs, storage } = ports;
+  const stored = loadStoredSession(storage);
+  const store = createSessionStore(initialSession(loadRecents(storage), stored));
+  const buffer = createEditorBuffer(content);
+  const history = bindNavigationHistory();
+  const carets = bindCaretMemory({ store, storage, buffer, initial: stored?.carets ?? {} });
+  const recentsListeners = new Set<() => void>();
+  const sessionListeners = new Set<() => void>();
+
+  const diskSync = bindDiskSync({
+    store,
+    fs,
+    dialogs,
+    buffer,
+    writeTo: (path) => saving.writeTo(path),
+  });
+  const saving = bindSaving({
+    store,
+    fs,
+    dialogs,
+    buffer,
+    queue: createWriteQueue(),
+    isConflictPending: diskSync.isConflictPending,
+    onDiverged: () => void diskSync.handleExternalChange(),
+  });
+  const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
+  const tags = bindTagIndexSync({ store, fs, queries, buffer });
+  const fileOps = bindFileOps({ store, fs, dialogs, buffer, saving, carets, history });
+  const navigation = bindProjectNavigation({
+    store,
+    fs,
+    dialogs,
+    opener: ports.opener,
+    queries,
+    saving,
+    fileOps,
+  });
+  const rename = bindRenaming({ store, fs, dialogs, saving, carets, history });
+
+  const stopStore = store.subscribe((previous, current) => {
+    saveRecents(storage, current.recents);
+    carets.persist();
+    if (!sameRecents(previous, current)) {
+      recentsListeners.forEach((listener) => listener());
+    }
+    if (sameLocation(previous, current)) {
+      return;
+    }
+    sessionListeners.forEach((listener) => listener());
+    diskSync.follow(current.path);
+    if (sameProject(previous, current)) {
+      tags.indexOpenFile();
+    } else {
+      tags.sync();
+    }
+  });
+  tags.sync();
+
+  const stopChange = content.onChange(() => {
+    if (buffer.isApplying()) {
+      return;
+    }
+    tags.indexOpenFile();
+    if (store.get().path !== null) {
+      saving.autosave.schedule();
+    }
+  });
+  const stopCaret = content.onCaretOrDoc(() => {
+    if (buffer.isApplying()) {
+      return;
+    }
+    carets.capture();
+    carets.schedulePersist();
+  });
+
+  let unlistenClose: (() => void) | undefined;
+  void bindCloseGuard(ports.window, carets, saving).then((unlisten) => {
+    unlistenClose = unlisten;
+  });
+  if (stored?.lastFile) {
+    void fileOps.restore(stored.lastFile);
+  }
+
+  return {
+    newDocument: fileOps.newDocument,
+    open: fileOps.openDocument,
+    openFolder: fileOps.openFolder,
+    openTypstDocument: fileOps.openTypstDocument,
+    save: saving.save,
+    saveAs: () => saving.saveAs(),
+    rename,
+    openRecent: async (path) => {
+      await fileOps.switchTo(path);
+    },
+    openProjectFile: navigation.openProjectFile,
+    followWiki: navigation.followWiki,
+    followTypstInclude: navigation.followTypstInclude,
+    listFiles: queries.listFiles,
+    listAssets: queries.listAssets,
+    readNotes: queries.readNotes,
+    search: queries.search,
+    tagsFor: tags.tagsFor,
+    path: () => store.get().path,
+    projectRoot: () => store.get().projectRoot,
+    typstMain: () => store.get().typstMain,
+    recents: () => store.get().recents,
+    goBack: () => history.hop("back", store.get().path, (path) => fileOps.switchTo(path)),
+    goForward: () => history.hop("forward", store.get().path, (path) => fileOps.switchTo(path)),
+    onRecentsChange: (listener) => addListener(recentsListeners, listener),
+    onSessionChange: (listener) => addListener(sessionListeners, listener),
+    disconnect: (): void => {
+      carets.capture();
+      carets.cancel();
+      carets.persist();
+      saving.autosave.cancel();
+      diskSync.disconnect();
+      tags.disconnect();
+      stopStore();
+      stopChange();
+      stopCaret();
+      unlistenClose?.();
+      recentsListeners.clear();
+      sessionListeners.clear();
+    },
+  };
+}
