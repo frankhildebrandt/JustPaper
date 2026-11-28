@@ -58,6 +58,7 @@ function closingFenceEnd(lines: Iterable<string>): number | undefined {
   return undefined;
 }
 
+/** Lazily yields the lines of `source`, without their newlines. */
 function* linesOf(source: string): Generator<string> {
   let start = 0;
   while (start <= source.length) {

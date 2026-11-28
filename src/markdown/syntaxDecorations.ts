@@ -50,14 +50,17 @@ export const syntaxDecorations = StateField.define<RegionDecorations>({
   ],
 });
 
+/** Decoration regions of the language backend for `state`. */
 function regionsOf(state: EditorState) {
   return backendFor(state).regions(state);
 }
 
+/** The main caret. */
 function head(state: EditorState): number {
   return state.selection.main.head;
 }
 
+/** Surface, feature, language or asset changes invalidate every region. */
 function needsFullRebuild(transaction: Transaction): boolean {
   return transaction.effects.some((effect) =>
     DECORATION_EFFECTS.some((type) => effect.is(type)),

@@ -71,6 +71,7 @@ function rowElement(
   return cx.elt(type, from, from + text.length, cells);
 }
 
+/** The table parser observing `leaf`, if any. */
 function tableParserOf(leaf: LeafBlock): PipeTableParser | undefined {
   return leaf.parsers.find(
     (parser): parser is PipeTableParser => parser instanceof PipeTableParser,

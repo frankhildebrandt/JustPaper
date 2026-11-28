@@ -54,6 +54,7 @@ export function inlineSpans(
     }
     cursor = Math.max(cursor, node.to);
   }
+  /** Appends the text `[from, to)`, if not empty. */
   pushText(spans, cursor, to);
   return spans;
 }
@@ -144,10 +145,12 @@ function linkSpans(node: SyntaxNode, cx: MapContext): InlineSpan[] {
   return [span];
 }
 
+/** The link target without the `<…>` brackets. */
 function destinationHref(raw: string): string {
   return raw.startsWith("<") && raw.endsWith(">") ? raw.slice(1, -1) : raw;
 }
 
+/** Links need http(s); images reject empty and `javascript:` sources. */
 function acceptsHref(kind: LinkSpan["kind"], href: string): boolean {
   if (kind === "link") {
     return href.startsWith("https://") || href.startsWith("http://");

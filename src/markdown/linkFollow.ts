@@ -13,7 +13,7 @@ export type LinkFollowHandlers = {
  * Follows the link at `offset`: http(s) links open externally, wiki links
  * and Typst includes go to the app. Returns whether a link was followed.
  */
-export function followLinkAt(
+function followLinkAt(
   view: EditorView,
   offset: number,
   handlers: LinkFollowHandlers,

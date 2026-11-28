@@ -4,9 +4,9 @@ import { onGestureEnd } from "./pointerGestureEnd";
 import { selectionLockHolds } from "./revealTiming";
 
 /** How long after a pointer gesture the selection is re-asserted. */
-export const SELECTION_LOCK_MS = 180;
+const SELECTION_LOCK_MS = 180;
 /** Delay of the last re-assert, just after the lock window closes. */
-export const SELECTION_LOCK_FINAL_CHECK_MS = 200;
+const SELECTION_LOCK_FINAL_CHECK_MS = 200;
 
 type Snap = { anchor: number; head: number };
 
@@ -106,6 +106,7 @@ export function bindPointerSelectionLock(
   };
 }
 
+/** Whether the gesture starts on a graphic widget that maps its own clicks. */
 function startsOnGraphicWidget(event: MouseEvent): boolean {
   const target = event.target;
   const element =
@@ -117,6 +118,7 @@ function startsOnGraphicWidget(event: MouseEvent): boolean {
   return element?.closest(".md-table-wrap, .md-code-card, .md-hr-wrap") != null;
 }
 
+/** Runs `run` after the next two animation frames, once reveal has painted. */
 function afterTwoFrames(run: () => void): void {
   window.requestAnimationFrame(() => {
     window.requestAnimationFrame(run);

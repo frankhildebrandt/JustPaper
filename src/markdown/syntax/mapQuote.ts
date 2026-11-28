@@ -47,6 +47,7 @@ function quoteMark(cx: MapContext, from: number, to: number): MarkRange {
   return { from: markFrom, to: markFrom + (text[gt + 1] === " " ? 2 : 1) };
 }
 
+/** The Obsidian callout head in the first line content `[from, to)`, if any. */
 function calloutOf(cx: MapContext, from: number, to: number): Callout | undefined {
   const head = parseCalloutHead(cx.source.slice(from, to));
   if (!head) {

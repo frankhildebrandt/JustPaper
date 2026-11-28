@@ -105,6 +105,7 @@ function linkTitleRange(
   return undefined;
 }
 
+/** First offset at or after `from` that is not whitespace. */
 function skipWhitespace(text: string, from: number): number {
   let pos = from;
   while (pos < text.length && isWhitespace(text[pos])) {
@@ -113,10 +114,12 @@ function skipWhitespace(text: string, from: number): number {
   return pos;
 }
 
+/** Spaces, tabs and line endings. */
 function isWhitespace(char: string): boolean {
   return char === " " || char === "\t" || char === "\n" || char === "\r";
 }
 
+/** ASCII control characters, which end a bare destination. */
 function isControl(char: string): boolean {
   return char.charCodeAt(0) < 0x20;
 }

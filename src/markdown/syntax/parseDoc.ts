@@ -102,6 +102,7 @@ function regionReuse(
   };
 }
 
+/** Whether an edit range touches `[from, to]` in the new document. */
 function touches(range: ChangedRange, from: number, to: number): boolean {
   return range.fromB <= to && range.toB >= from;
 }
@@ -132,6 +133,7 @@ function reusableFragments(
   );
 }
 
+/** The edited ranges of `changes`, in the form Lezer expects. */
 function changedRanges(changes: ChangeSet): ChangedRange[] {
   const ranges: ChangedRange[] = [];
   changes.iterChangedRanges((fromA, toA, fromB, toB) => {

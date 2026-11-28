@@ -49,6 +49,7 @@ function afterBacktickRun(text: string, from: number): number {
   return runTo;
 }
 
+/** End of the backtick run starting at `from`. */
 function runEnd(text: string, from: number): number {
   let pos = from;
   while (text[pos] === "`") {

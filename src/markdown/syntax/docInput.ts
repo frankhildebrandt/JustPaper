@@ -49,6 +49,7 @@ export class DocInput implements Input {
     return this.masked(text, from);
   }
 
+  /** `text` (starting at `from`) with everything before `blankTo` turned into spaces. */
   private masked(text: string, from: number): string {
     if (from >= this.blankTo) {
       return text;
@@ -57,10 +58,12 @@ export class DocInput implements Input {
     return text.slice(0, blank).replace(/[^\n]/g, " ") + text.slice(blank);
   }
 
+  /** Document offset where the current chunk starts. */
   private currentStart(): number {
     return this.cursorPos - this.current.length;
   }
 
+  /** Restarts iteration at the document start, for backward reads. */
   private rewind(): void {
     this.cursor = this.doc.iter();
     this.cursorPos = 0;

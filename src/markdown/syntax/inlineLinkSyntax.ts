@@ -112,6 +112,7 @@ function labelHoldsLink(
   return false;
 }
 
+/** Bracket pairs of the inline section, computed once per context. */
 function pairsFor(cx: InlineContext): Map<number, number> {
   let pairs = pairsByContext.get(cx);
   if (!pairs) {

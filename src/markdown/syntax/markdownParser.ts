@@ -77,6 +77,7 @@ export function inlineParserFor(features: MarkdownFeatures): MarkdownParser {
   );
 }
 
+/** Lezer parsers to remove for disabled features. */
 function disabledParsers(features: MarkdownFeatures): string[] {
   const removed: string[] = [];
   if (!features.heading) {
@@ -94,6 +95,7 @@ function disabledParsers(features: MarkdownFeatures): string[] {
   return removed;
 }
 
+/** Returns the parser cached for the parser-relevant flags of `features`. */
 function memoized(
   cache: Map<string, MarkdownParser>,
   features: MarkdownFeatures,

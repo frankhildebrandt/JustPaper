@@ -26,6 +26,7 @@ export const highlightDecorations = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
+/** Dim marks for everything outside the focus range at the caret. */
 function dimDecorations(state: EditorState): DecorationSet {
   const ranges = dimRanges(
     docSource(state.doc),

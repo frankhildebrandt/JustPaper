@@ -47,6 +47,7 @@ function rowCells(row: SyntaxNode, cx: MapContext): InlineSpan[][] {
   });
 }
 
+/** Structural pipes of one table line. */
 function linePipes(cx: MapContext, line: MarkRange): MarkRange[] {
   return structuralPipeIndices(text(cx, line)).map((index) => ({
     from: line.from + index,
@@ -54,6 +55,7 @@ function linePipes(cx: MapContext, line: MarkRange): MarkRange[] {
   }));
 }
 
+/** `ranges` moved from line-relative to absolute offsets. */
 function shifted(offset: number, ranges: MarkRange[]): MarkRange[] {
   return ranges.map((cell) => ({
     from: offset + cell.from,
@@ -61,10 +63,12 @@ function shifted(offset: number, ranges: MarkRange[]): MarkRange[] {
   }));
 }
 
+/** The source text of `line`. */
 function text(cx: MapContext, line: MarkRange): string {
   return cx.source.slice(line.from, line.to);
 }
 
+/** The range of `node`. */
 function range(node: SyntaxNode): MarkRange {
   return { from: node.from, to: node.to };
 }

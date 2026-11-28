@@ -95,7 +95,7 @@ export function trackDocEdits(): Extension {
  * Links `next` to the nearest parsed ancestor of `prev`, composing the edits
  * in between. Versions without a parsed ancestor are not tracked.
  */
-export function recordEdit(prev: Text, next: Text, changes: ChangeSet): void {
+function recordEdit(prev: Text, next: Text, changes: ChangeSet): void {
   if (markdownCache.has(prev)) {
     lineage.set(next, { base: prev, changes });
     return;
@@ -109,6 +109,7 @@ export function recordEdit(prev: Text, next: Text, changes: ChangeSet): void {
   }
 }
 
+/** The parsed ancestor of `doc` and the edits since, if it used `features`. */
 function previousParse(
   doc: Text,
   features: MarkdownFeatures,

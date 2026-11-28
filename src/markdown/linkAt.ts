@@ -23,6 +23,7 @@ export function wikiLinkSpanAt(
   return span?.kind === "wiki" ? span : undefined;
 }
 
+/** The first span accepted by `wanted` that contains `offset`, in any block. */
 function spanAt(
   blocks: readonly Block[],
   offset: number,
@@ -58,6 +59,7 @@ function inlineRootsOf(block: Block): InlineSpan[] {
   }
 }
 
+/** Depth-first search through `spans` and their emphasis children. */
 function findSpan(
   spans: readonly InlineSpan[],
   offset: number,

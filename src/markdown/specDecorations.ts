@@ -30,6 +30,7 @@ function markDecoration(className: string): Decoration {
   );
 }
 
+/** Returns the cached decoration for `key`, building it on first use. */
 function memoized(
   cache: Map<string, Decoration>,
   key: string,

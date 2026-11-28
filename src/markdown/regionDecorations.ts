@@ -98,6 +98,7 @@ export function updateRegions(
   };
 }
 
+/** Decorates one region for `caret` and records its caret questions. */
 function buildRegion(
   region: SyntaxRegion,
   caret: number,
@@ -224,6 +225,7 @@ function touches(span: Span, from: number, to: number): boolean {
   return from < span.to && to > span.from;
 }
 
+/** Maps `set` through `changes`, if the document changed. */
 function mapSet(set: DecorationSet, changes: ChangeSet | undefined): DecorationSet {
   return changes ? set.map(changes) : set;
 }

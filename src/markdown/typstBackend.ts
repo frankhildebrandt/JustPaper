@@ -31,6 +31,7 @@ const ATOMIC_KINDS = new Set<DecorationKind>([
   "table-widget",
 ]);
 
+/** The cached Typst blocks of `state`. */
 function blocksOf(state: EditorState): TypstBlock[] {
   return typstBlocks(state.doc, state.field(typstFeaturesField));
 }

@@ -14,6 +14,7 @@ export function shiftBlocks(blocks: readonly Block[], delta: number): Block[] {
   return blocks.map((block) => shifted(block, delta) as Block);
 }
 
+/** Deep copy of `value` with offsets moved by `delta`. */
 function shifted(value: unknown, delta: number): unknown {
   if (Array.isArray(value)) {
     const copy = new Array<unknown>(value.length);

@@ -265,6 +265,7 @@ function findGraphicWidget(
   return probe(pos) ?? (pos > 0 ? probe(pos - 1) : null);
 }
 
+/** The source ranges of the graphic blocks. */
 function graphicSpans(blocks: Block[]): GraphicSpan[] {
   return blocks.map((block) => ({ from: block.from, to: block.to }));
 }

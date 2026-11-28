@@ -34,11 +34,13 @@ export function regionsFromTree(
   return regions;
 }
 
+/** Maps a top-level node into a new region. */
 function freshRegion(node: SyntaxNode, cx: MapContext): BlockRegion {
   const blocks = topLevelBlocks(node, cx);
   return new BlockRegion(node.name, node.from, node.to, true, blocks);
 }
 
+/** Blocks of a top-level node: the node itself or the items of a list. */
 function topLevelBlocks(node: SyntaxNode, cx: MapContext): Block[] {
   const block = blockOf(node, cx);
   if (block) {
@@ -51,6 +53,7 @@ function topLevelBlocks(node: SyntaxNode, cx: MapContext): Block[] {
   return blocks;
 }
 
+/** Appends the blocks below `parent` to `out`, descending into lists. */
 function collectBlocks(parent: SyntaxNode, cx: MapContext, out: Block[]): void {
   for (let node = parent.firstChild; node; node = node.nextSibling) {
     const block = blockOf(node, cx);
@@ -62,10 +65,12 @@ function collectBlocks(parent: SyntaxNode, cx: MapContext, out: Block[]): void {
   }
 }
 
+/** Lists and list items only group blocks. */
 function isContainer(name: string): boolean {
   return name === "BulletList" || name === "OrderedList" || name === "ListItem";
 }
 
+/** The block for a leaf node, or undefined for containers and markup. */
 function blockOf(node: SyntaxNode, cx: MapContext): Block | undefined {
   switch (node.name) {
     case "Paragraph":
@@ -91,6 +96,7 @@ function blockOf(node: SyntaxNode, cx: MapContext): Block | undefined {
   }
 }
 
+/** A paragraph with its inline content. */
 function paragraph(node: SyntaxNode, cx: MapContext): ParagraphBlock {
   return {
     kind: "paragraph",

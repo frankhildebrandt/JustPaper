@@ -3,8 +3,8 @@ import {
   cellContentRanges,
   isDelimiterRow,
   rowCellRanges,
-  splitCells,
   structuralPipeIndices,
+  untrimmedCellRanges,
 } from "./parseTable";
 
 describe("isDelimiterRow", () => {
@@ -24,7 +24,9 @@ describe("isDelimiterRow", () => {
 describe("table row cells", () => {
   it("splits cells but keeps wiki aliases, code and escapes together", () => {
     const line = "| [[A|B]] | `a|b` | c \\| d |";
-    expect(splitCells(line)).toEqual([" [[A|B]] ", " `a|b` ", " c \\| d "]);
+    expect(
+      untrimmedCellRanges(line).map((cell) => line.slice(cell.from, cell.to)),
+    ).toEqual([" [[A|B]] ", " `a|b` ", " c \\| d "]);
     expect(structuralPipeIndices(line)).toEqual([0, 10, 18, 27]);
   });
 

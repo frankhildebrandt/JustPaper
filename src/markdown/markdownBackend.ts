@@ -25,6 +25,7 @@ import { todoToggleOnLine } from "./todoToggle";
 
 const ATOMIC_KINDS = new Set<DecorationKind>(["hide"]);
 
+/** The cached markdown blocks of `state`. */
 function blocksOf(state: EditorState): Block[] {
   return markdownBlocks(state.doc, state.field(featuresField));
 }

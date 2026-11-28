@@ -57,7 +57,7 @@ export function structuralPipeIndices(line: string): number[] {
 /**
  * Splits a table row into cell strings, ignoring pipes inside wiki links / code.
  */
-export function splitCells(line: string): string[] {
+function splitCells(line: string): string[] {
   return untrimmedCellRanges(line).map((cell) => line.slice(cell.from, cell.to));
 }
 
