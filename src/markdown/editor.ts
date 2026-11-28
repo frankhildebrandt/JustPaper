@@ -24,7 +24,12 @@ import { addAtxHash, removeAtxHash, type AtxEdit } from "./atxEdit";
 import { decorationSpecs, decorationRevealKey, atomicSyntaxRanges, type DecorationSpec } from "./decorationSpecs";
 import { applyHeadingCssVars } from "./headingStyle";
 import type { Block } from "./parse";
-import { docSource, markdownBlocks, typstBlocks } from "./parsedDoc";
+import {
+  docSource,
+  markdownBlocks,
+  trackDocEdits,
+  typstBlocks,
+} from "./parsedDoc";
 import {
   loadDocument,
   replaceDocumentWithFreshHistory,
@@ -460,6 +465,7 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
     parent,
     state: EditorState.create({
       extensions: [
+        trackDocEdits(),
         showMarksField,
         pointerSelectingField,
         featuresField,

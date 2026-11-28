@@ -1,14 +1,26 @@
-import type { Text } from "@codemirror/state";
+import {
+  EditorState,
+  type ChangeSet,
+  type Extension,
+  type Text,
+} from "@codemirror/state";
 import type { TypstFeatures } from "../typst/features";
 import { parseTypst, type Block as TypstBlock } from "../typst/parse";
 import type { MarkdownFeatures } from "./features";
-import { parseMarkdown, type Block } from "./parse";
+import type { Block } from "./parse";
+import {
+  parseMarkdownDoc,
+  type MarkdownParse,
+  type PreviousParse,
+} from "./syntax/parseDoc";
 
-type Parsed<F, B> = { features: F; blocks: B[] };
+type Parsed<F, P> = { features: F; parsed: P };
+type Lineage = { base: Text; changes: ChangeSet };
 
 const sources = new WeakMap<Text, string>();
-const markdownCache = new WeakMap<Text, Parsed<MarkdownFeatures, Block>>();
-const typstCache = new WeakMap<Text, Parsed<TypstFeatures, TypstBlock>>();
+const markdownCache = new WeakMap<Text, Parsed<MarkdownFeatures, MarkdownParse>>();
+const typstCache = new WeakMap<Text, Parsed<TypstFeatures, TypstBlock[]>>();
+const lineage = new WeakMap<Text, Lineage>();
 
 /**
  * Returns the document text, flattened once per immutable document version.
@@ -25,29 +37,76 @@ export function docSource(doc: Text): string {
 /**
  * Returns the markdown blocks of `doc`, parsed once per document version and
  * feature set so decorations, atomic ranges and key handlers share one parse.
+ * A version reached through tracked edits re-parses only the edited regions.
  */
 export function markdownBlocks(doc: Text, features: MarkdownFeatures): Block[] {
-  return cached(markdownCache, doc, features, parseMarkdown);
+  const hit = markdownCache.get(doc);
+  if (hit && hit.features === features) {
+    return hit.parsed.blocks;
+  }
+  const parsed = parseMarkdownDoc(
+    doc,
+    features,
+    previousParse(doc, features),
+    docSource(doc),
+  );
+  markdownCache.set(doc, { features, parsed });
+  lineage.delete(doc);
+  return parsed.blocks;
 }
 
 /**
  * Returns the Typst blocks of `doc`, parsed once per document version and feature set.
  */
 export function typstBlocks(doc: Text, features: TypstFeatures): TypstBlock[] {
-  return cached(typstCache, doc, features, parseTypst);
+  const hit = typstCache.get(doc);
+  if (hit && hit.features === features) {
+    return hit.parsed;
+  }
+  const parsed = parseTypst(docSource(doc), features);
+  typstCache.set(doc, { features, parsed });
+  return parsed;
 }
 
-function cached<F, B>(
-  cache: WeakMap<Text, Parsed<F, B>>,
-  doc: Text,
-  features: F,
-  parse: (source: string, features: F) => B[],
-): B[] {
-  const hit = cache.get(doc);
-  if (hit && hit.features === features) {
-    return hit.blocks;
+/**
+ * Remembers how each new document version derives from a parsed one, so its
+ * markdown parse can reuse the earlier syntax tree.
+ */
+export function trackDocEdits(): Extension {
+  return EditorState.transactionExtender.of((transaction) => {
+    if (transaction.docChanged) {
+      recordEdit(transaction.startState.doc, transaction.newDoc, transaction.changes);
+    }
+    return null;
+  });
+}
+
+/**
+ * Links `next` to the nearest parsed ancestor of `prev`, composing the edits
+ * in between. Versions without a parsed ancestor are not tracked.
+ */
+export function recordEdit(prev: Text, next: Text, changes: ChangeSet): void {
+  if (markdownCache.has(prev)) {
+    lineage.set(next, { base: prev, changes });
+    return;
   }
-  const blocks = parse(docSource(doc), features);
-  cache.set(doc, { features, blocks });
-  return blocks;
+  const origin = lineage.get(prev);
+  if (origin) {
+    lineage.set(next, {
+      base: origin.base,
+      changes: origin.changes.compose(changes),
+    });
+  }
+}
+
+function previousParse(
+  doc: Text,
+  features: MarkdownFeatures,
+): PreviousParse | undefined {
+  const origin = lineage.get(doc);
+  const base = origin && markdownCache.get(origin.base);
+  if (!origin || !base || base.features !== features) {
+    return undefined;
+  }
+  return { parse: base.parsed, changes: origin.changes };
 }
