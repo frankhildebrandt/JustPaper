@@ -19,13 +19,25 @@ export function createQuitPreparation(
   };
 }
 
+export type QuitTask = () => Promise<void>;
+
 /**
  * Runs `prepareToQuit` before the window closes and cancels the close when it
- * says no. Resolves to the unlisten function.
+ * says no. Once quitting is approved, runs every task in `quitTasks` in order.
+ * Resolves to the unlisten function.
  */
 export function bindCloseGuard(
   window: WindowPort,
   prepareToQuit: () => Promise<boolean>,
+  quitTasks: ReadonlySet<QuitTask>,
 ): Promise<() => void> {
-  return window.onCloseRequested(prepareToQuit);
+  return window.onCloseRequested(async () => {
+    if (!(await prepareToQuit())) {
+      return false;
+    }
+    for (const task of quitTasks) {
+      await task();
+    }
+    return true;
+  });
 }

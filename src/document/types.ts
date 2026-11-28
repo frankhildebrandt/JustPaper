@@ -42,6 +42,8 @@ export type DocumentBinding = {
   typstMain: () => string | null;
   recents: () => string[];
   prepareToQuit: () => Promise<boolean>;
+  /** Registers work that runs after the user agreed to quit, right before the window closes. */
+  addQuitTask: (task: () => Promise<void>) => () => void;
   goBack: () => Promise<void>;
   goForward: () => Promise<void>;
   onRecentsChange: (listener: () => void) => () => void;

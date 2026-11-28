@@ -1,0 +1,87 @@
+import type { Choice } from "../menu/spec";
+
+export type ChoiceOption = {
+  value: string;
+  text: string;
+  /** CSS color shown as a swatch instead of the text. */
+  swatch?: string;
+};
+
+export type ChoiceField = {
+  kind: "choice";
+  id: string;
+  label: string;
+  options: ChoiceOption[];
+  current: string;
+  select: (value: string) => void;
+};
+
+export type ToggleField = {
+  kind: "toggle";
+  id: string;
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled?: boolean;
+  set: (checked: boolean) => void;
+};
+
+export type InfoField = {
+  kind: "info";
+  id: string;
+  label: string;
+  text: string;
+};
+
+export type ActionField = {
+  kind: "action";
+  id: string;
+  label: string;
+  buttonText: string;
+  disabled?: boolean;
+  run: () => void;
+};
+
+export type SettingsField = ChoiceField | ToggleField | InfoField | ActionField;
+
+export type SettingsGroup = {
+  title?: string;
+  fields: SettingsField[];
+};
+
+export type SettingsSection = {
+  id: string;
+  title: string;
+  groups: SettingsGroup[];
+};
+
+/**
+ * Builds a segmented choice from menu choices, so menu and settings page
+ * share labels. `swatch` turns an option into a color dot.
+ */
+export function choiceField<T extends string>(
+  id: string,
+  label: string,
+  choices: readonly Choice<T>[],
+  current: T,
+  select: (value: T) => void,
+  swatch?: (value: T) => string,
+): ChoiceField {
+  return {
+    kind: "choice",
+    id,
+    label,
+    options: choices.map((choice) => ({
+      value: choice.value,
+      text: choice.text,
+      ...(swatch ? { swatch: swatch(choice.value) } : {}),
+    })),
+    current,
+    select: (value) => {
+      const picked = choices.find((choice) => choice.value === value);
+      if (picked !== undefined) {
+        select(picked.value);
+      }
+    },
+  };
+}

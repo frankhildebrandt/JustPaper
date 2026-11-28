@@ -3,12 +3,14 @@ import { requestWindowClose } from "../windowChrome";
 import { separator, type MenuEntry, type SubmenuSpec } from "./spec";
 
 const QUIT_ACCELERATOR = "CmdOrCtrl+Q";
+const SETTINGS_ACCELERATOR = "CmdOrCtrl+,";
 
 /**
- * Describes the app menu. Quit closes the window through the unsaved-changes
- * prompt instead of the predefined Quit item, which would terminate at once.
+ * Describes the app menu: About, Settings, and Quit. Quit closes the window
+ * through the unsaved-changes prompt instead of the predefined Quit item,
+ * which would terminate at once.
  */
-export function appSubmenuSpec(windows: boolean): SubmenuSpec {
+export function appSubmenuSpec(windows: boolean, openSettings: () => void): SubmenuSpec {
   const hideEntries: MenuEntry[] = windows
     ? []
     : [
@@ -20,6 +22,8 @@ export function appSubmenuSpec(windows: boolean): SubmenuSpec {
     text: "JustPaper",
     entries: [
       { kind: "native", item: { About: { name: "JustPaper" } }, text: "Über JustPaper" },
+      separator,
+      { kind: "action", id: "app-settings", text: "Einstellungen …", accelerator: SETTINGS_ACCELERATOR, run: openSettings },
       separator,
       ...hideEntries,
       { kind: "action", id: "app-quit", text: "JustPaper beenden", accelerator: QUIT_ACCELERATOR, run: requestWindowClose },
