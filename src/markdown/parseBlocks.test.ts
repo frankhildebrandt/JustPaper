@@ -142,6 +142,18 @@ describe("todos", () => {
     });
   });
 
+  it("accepts any bullet, either check mark, and needs a box", () => {
+    expect(only("* [X] a", "todo").checked).toBe(true);
+    expect(only("+ [ ] a", "todo")).toMatchObject({
+      listMark: { from: 0, to: 2 },
+      box: { from: 2, to: 5 },
+      checked: false,
+      contentFrom: 6,
+    });
+    expect(parseMarkdown("- milk")[0]?.kind).toBe("paragraph");
+    expect(parseMarkdown("[ ] milk")[0]?.kind).toBe("paragraph");
+  });
+
   it("parses checked, nested and ordered task items", () => {
     const blocks = parseMarkdown("- [x] done\n  - [ ] sub\n1. [X] first");
     expect(

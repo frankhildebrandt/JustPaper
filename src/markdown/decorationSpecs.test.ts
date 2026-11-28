@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  decorationRevealKey,
   decorationSpecs,
-  atomicSyntaxRanges,
   headingPrefixRanges,
   todoBoxRanges,
 } from "./decorationSpecs";
 import { parseMarkdown } from "./parse";
+import { RevealTrace } from "./syntaxReveal";
 
 describe("decorationSpecs", () => {
   it("styles a heading line and shows hanging ATX marks while editing", () => {
@@ -728,67 +727,40 @@ describe("headingPrefixRanges", () => {
   });
 });
 
-describe("decorationRevealKey", () => {
-  it("stays stable while the caret moves inside the same revealed construct", () => {
-    const source = "say **hi** there";
-    const blocks = parseMarkdown(source);
-    const insideOpen = decorationRevealKey(blocks, {
+describe("reveal trace", () => {
+  const graphicAt = (source: string, caret: number, trace: RevealTrace) =>
+    decorationSpecs(parseMarkdown(source), {
       showMarks: true,
       graphic: true,
-      caret: 6,
+      caret,
       source,
+      trace,
     });
-    const insideStill = decorationRevealKey(blocks, {
-      showMarks: true,
-      graphic: true,
-      caret: 7,
-      source,
-    });
-    const outside = decorationRevealKey(blocks, {
-      showMarks: true,
-      graphic: true,
-      caret: 0,
-      source,
-    });
-    expect(insideOpen).toBe(insideStill);
-    expect(insideOpen).not.toBe(outside);
+
+  it("agrees while the caret moves inside the same revealed construct", () => {
+    const trace = new RevealTrace();
+    graphicAt("say **hi** there", 6, trace);
+    expect(trace.agrees(6, 7)).toBe(true);
+    expect(trace.agrees(6, 0)).toBe(false);
   });
 
-  it("changes when a graphic table expands under the caret", () => {
-    const source = "lead\n|a|\n|-|\n|b|\n";
-    const blocks = parseMarkdown(source);
-    const collapsed = decorationRevealKey(blocks, {
-      showMarks: true,
-      graphic: true,
-      source,
-      caret: 0,
-    });
-    const expanded = decorationRevealKey(blocks, {
-      showMarks: true,
-      graphic: true,
-      source,
-      caret: 6,
-    });
-    expect(collapsed).not.toBe(expanded);
+  it("disagrees when a graphic table expands under the caret", () => {
+    const trace = new RevealTrace();
+    graphicAt("lead\n|a|\n|-|\n|b|\n", 0, trace);
+    expect(trace.agrees(0, 6)).toBe(false);
   });
-});
 
-describe("atomicSyntaxRanges", () => {
-  it("includes hidden inline marks so the caret skips them", () => {
-    const source = "say **hi**";
-    const blocks = parseMarkdown(source);
-    expect(
-      atomicSyntaxRanges(blocks, {
-        showMarks: true,
-        graphic: true,
-        caret: 0,
-        source,
-      }),
-    ).toEqual(
-      expect.arrayContaining([
-        { from: 4, to: 6 },
-        { from: 8, to: 10 },
-      ]),
-    );
+  it("only agrees for carets that produce identical decorations", () => {
+    const source =
+      "# **Head** [[A|b]]\n\n> [!tip] T\n> *q*\n\n|a|\n|-|\n|`b`|\n\n- [ ] t ![i](p.png)\n\n```\nx\n```\n---\n";
+    for (let caret = 0; caret <= source.length; caret += 1) {
+      const trace = new RevealTrace();
+      const specs = graphicAt(source, caret, trace);
+      for (let other = 0; other <= source.length; other += 1) {
+        if (trace.agrees(caret, other)) {
+          expect(graphicAt(source, other, new RevealTrace())).toEqual(specs);
+        }
+      }
+    }
   });
 });

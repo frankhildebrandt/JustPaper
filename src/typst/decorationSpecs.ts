@@ -1,4 +1,5 @@
-import type { DecorationKind, DecorationSpec } from "../markdown/decorationSpecs";
+import type { DecorationSpec } from "../markdown/decorationSpecs";
+import { caretReveals, type RevealTrace } from "../markdown/syntaxReveal";
 import type { CellNode } from "../markdown/tableCells";
 import type { Block, InlineSpan, TypstTableCell, TypstTableGrid } from "./parse";
 import { typstImageHref } from "./projectPath";
@@ -9,6 +10,8 @@ export type TypstDecorationOptions = {
   source?: string;
   /** Absolute project root; resolves root-relative `#image("/…")` paths. */
   projectRoot?: string;
+  /** Collects the caret questions asked, to tell when a rebuild is needed. */
+  trace?: RevealTrace;
 };
 
 /**
@@ -21,7 +24,7 @@ export function typstDecorationSpecs(
   const specs: DecorationSpec[] = [];
   for (const block of blocks) {
     if (block.kind === "codeblock") {
-      const markKind = marksShown(options, block.from, block.to)
+      const markKind = caretReveals(options, block.from, block.to)
         ? "fence"
         : "hide";
       specs.push({
@@ -49,7 +52,7 @@ export function typstDecorationSpecs(
         from: block.from,
         to: block.to,
       });
-      if (marksShown(options, block.from, block.to)) {
+      if (caretReveals(options, block.from, block.to)) {
         specs.push({
           kind: "atx",
           from: block.atxFrom,
@@ -70,7 +73,7 @@ export function typstDecorationSpecs(
         to: block.to,
       });
       specs.push({
-        kind: marksShown(options, block.from, block.to) ? "mark" : "hide",
+        kind: caretReveals(options, block.from, block.to) ? "mark" : "hide",
         from: block.mark.from,
         to: block.mark.to,
       });
@@ -97,71 +100,6 @@ export function typstHeadingPrefixRanges(
   return ranges;
 }
 
-/**
- * Fingerprint of which marks are revealed for the current caret.
- */
-export function typstDecorationRevealKey(
-  blocks: Block[],
-  options: TypstDecorationOptions,
-): string {
-  return typstDecorationSpecs(blocks, options)
-    .filter((spec) => isRevealSpec(spec.kind))
-    .map((spec) => `${spec.kind}:${spec.from}:${spec.to}`)
-    .join("|");
-}
-
-/**
- * Ranges the caret must skip: heading prefix and currently hidden marks.
- */
-export function typstAtomicSyntaxRanges(
-  blocks: Block[],
-  options: TypstDecorationOptions,
-): { from: number; to: number }[] {
-  const ranges = [...typstHeadingPrefixRanges(blocks)];
-  for (const spec of typstDecorationSpecs(blocks, options)) {
-    if (
-      (spec.kind === "hide" ||
-        spec.kind === "linebreak-widget" ||
-        spec.kind === "glyph-widget" ||
-        spec.kind === "image-widget" ||
-        spec.kind === "hr-widget" ||
-        spec.kind === "table-widget") &&
-      spec.to > spec.from
-    ) {
-      ranges.push({ from: spec.from, to: spec.to });
-    }
-  }
-  return ranges;
-}
-
-function isRevealSpec(kind: DecorationKind): boolean {
-  return (
-    kind === "hide" ||
-    kind === "mark" ||
-    kind === "atx" ||
-    kind === "fence" ||
-    kind === "linebreak-widget" ||
-    kind === "glyph-widget" ||
-    kind === "image-widget" ||
-    kind === "hr-widget" ||
-    kind === "table-widget"
-  );
-}
-
-function marksShown(
-  options: TypstDecorationOptions,
-  from: number,
-  to: number,
-): boolean {
-  if (!options.showMarks) {
-    return false;
-  }
-  if (options.caret === undefined) {
-    return true;
-  }
-  return options.caret >= from && options.caret <= to;
-}
-
 function inlineSpecs(
   span: InlineSpan,
   options: TypstDecorationOptions,
@@ -169,7 +107,7 @@ function inlineSpecs(
   if (span.kind === "text") {
     return [];
   }
-  const show = marksShown(options, span.from, span.to);
+  const show = caretReveals(options, span.from, span.to);
   if (span.kind === "comment") {
     return [{ kind: "comment", from: span.from, to: span.to }];
   }
