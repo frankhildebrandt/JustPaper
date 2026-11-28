@@ -5,7 +5,7 @@ import {
   type DocumentSession,
 } from "../documentSession";
 import { bindCaretMemory } from "./caretMemory";
-import { bindCloseGuard, createQuitPreparation } from "./closeGuard";
+import { bindCloseGuard, createQuitPreparation, type QuitTask } from "./closeGuard";
 import { createDefaultPorts } from "./defaultPorts";
 import { bindDiskSync } from "./diskSync";
 import { createEditorBuffer } from "./editorBuffer";
@@ -48,9 +48,9 @@ function sameProject(a: DocumentSession, b: DocumentSession): boolean {
 }
 
 /**
- * Subscribes `listener` to `listeners` and returns the matching unsubscribe.
+ * Adds `listener` to `listeners` and returns the matching removal.
  */
-function addListener(listeners: Set<() => void>, listener: () => void): () => void {
+function addListener<T>(listeners: Set<T>, listener: T): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -142,8 +142,9 @@ export function bindDocument(
   });
 
   const prepareToQuit = createQuitPreparation(carets, saving);
+  const quitTasks = new Set<QuitTask>();
   let unlistenClose: (() => void) | undefined;
-  void bindCloseGuard(ports.window, prepareToQuit).then((unlisten) => {
+  void bindCloseGuard(ports.window, prepareToQuit, quitTasks).then((unlisten) => {
     unlistenClose = unlisten;
   });
   if (stored?.lastFile) {
@@ -174,6 +175,7 @@ export function bindDocument(
     typstMain: () => store.get().typstMain,
     recents: () => store.get().recents,
     prepareToQuit,
+    addQuitTask: (task) => addListener(quitTasks, task),
     goBack: () => history.hop("back", store.get().path, (path) => fileOps.switchTo(path)),
     goForward: () => history.hop("forward", store.get().path, (path) => fileOps.switchTo(path)),
     onRecentsChange: (listener) => addListener(recentsListeners, listener),

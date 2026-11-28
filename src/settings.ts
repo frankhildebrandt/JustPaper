@@ -30,6 +30,8 @@ export type AppSettings = {
   markdownFeatures: MarkdownFeatures;
   markdownGraphic: boolean;
   typstFeatures: TypstFeatures;
+  autoCheckUpdates: boolean;
+  autoInstallUpdates: boolean;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -42,6 +44,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   markdownFeatures: { ...DEFAULT_MARKDOWN_FEATURES },
   markdownGraphic: false,
   typstFeatures: { ...DEFAULT_TYPST_FEATURES },
+  autoCheckUpdates: true,
+  autoInstallUpdates: false,
 };
 
 export const SETTINGS_STORAGE_KEY = "justpaper.settings";
@@ -99,6 +103,8 @@ export function parseSettings(raw: string | null): AppSettings {
       markdownFeatures: asMarkdownFeatures(record.markdownFeatures),
       markdownGraphic: asBoolean(record.markdownGraphic, DEFAULT_SETTINGS.markdownGraphic),
       typstFeatures: asTypstFeatures(record.typstFeatures),
+      autoCheckUpdates: asBoolean(record.autoCheckUpdates, DEFAULT_SETTINGS.autoCheckUpdates),
+      autoInstallUpdates: asBoolean(record.autoInstallUpdates, DEFAULT_SETTINGS.autoInstallUpdates),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -260,10 +266,14 @@ export type SettingsBinding = {
   setMarkdownFeature: (id: MarkdownFeature, enabled: boolean) => void;
   setMarkdownGraphic: (enabled: boolean) => void;
   setTypstFeature: (id: TypstFeature, enabled: boolean) => void;
+  setAutoCheckUpdates: (enabled: boolean) => void;
+  setAutoInstallUpdates: (enabled: boolean) => void;
+  onChange: (listener: (settings: AppSettings) => void) => () => void;
 };
 
 /**
- * Loads settings, applies them, and persists later changes.
+ * Loads settings, applies them, and persists later changes. Every change is
+ * reported to `onChange` listeners, so menus and the settings page stay in sync.
  */
 export function bindSettings(
   root: ThemeRoot,
@@ -279,17 +289,21 @@ export function bindSettings(
   apply.markdownGraphic(current.markdownGraphic);
   apply.typstFeatures(current.typstFeatures);
 
-  const commit = (next: AppSettings): void => {
+  const listeners = new Set<(settings: AppSettings) => void>();
+  const commit = (next: AppSettings, effect: () => void = () => undefined): void => {
     current = next;
     saveSettings(current);
     applyTheme(root, current);
+    effect();
+    for (const listener of listeners) {
+      listener(current);
+    }
   };
 
   return {
     get: () => current,
     setFontSize: (fontSize) => {
-      commit({ ...current, fontSize });
-      apply.fontSize(fontSize);
+      commit({ ...current, fontSize }, () => apply.fontSize(fontSize));
     },
     setHighlightColor: (highlightColor) => {
       commit({ ...current, highlightColor });
@@ -298,16 +312,13 @@ export function bindSettings(
       commit({ ...current, appearance });
     },
     setViewMode: (viewMode) => {
-      commit({ ...current, viewMode });
-      apply.viewMode(viewMode);
+      commit({ ...current, viewMode }, () => apply.viewMode(viewMode));
     },
     setParserMode: (parserMode) => {
-      commit({ ...current, parserMode });
-      apply.parserMode(parserMode);
+      commit({ ...current, parserMode }, () => apply.parserMode(parserMode));
     },
     setHighlightMode: (highlightMode) => {
-      commit({ ...current, highlightMode });
-      apply.highlightMode(highlightMode);
+      commit({ ...current, highlightMode }, () => apply.highlightMode(highlightMode));
     },
     setMarkdownFeature: (id, enabled) => {
       const markdownFeatures = withMarkdownFeature(
@@ -315,12 +326,10 @@ export function bindSettings(
         id,
         enabled,
       );
-      commit({ ...current, markdownFeatures });
-      apply.markdownFeatures(markdownFeatures);
+      commit({ ...current, markdownFeatures }, () => apply.markdownFeatures(markdownFeatures));
     },
     setMarkdownGraphic: (enabled) => {
-      commit({ ...current, markdownGraphic: enabled });
-      apply.markdownGraphic(enabled);
+      commit({ ...current, markdownGraphic: enabled }, () => apply.markdownGraphic(enabled));
     },
     setTypstFeature: (id, enabled) => {
       const typstFeatures = withTypstFeature(
@@ -328,8 +337,19 @@ export function bindSettings(
         id,
         enabled,
       );
-      commit({ ...current, typstFeatures });
-      apply.typstFeatures(typstFeatures);
+      commit({ ...current, typstFeatures }, () => apply.typstFeatures(typstFeatures));
+    },
+    setAutoCheckUpdates: (autoCheckUpdates) => {
+      commit({ ...current, autoCheckUpdates });
+    },
+    setAutoInstallUpdates: (autoInstallUpdates) => {
+      commit({ ...current, autoInstallUpdates });
+    },
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 }

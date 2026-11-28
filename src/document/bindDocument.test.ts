@@ -152,6 +152,32 @@ describe("bindDocument: closing and startup", () => {
     expect(await h.ports.close()).toBe(true);
   });
 
+  it("runs quit tasks once the user agreed to close", async () => {
+    const h = await harness({});
+    const ran: string[] = [];
+    h.doc.addQuitTask(async () => {
+      ran.push("install");
+    });
+    h.content.type("draft");
+    h.ports.dialogs.saveChoice = "cancel";
+    await h.ports.close();
+    expect(ran).toEqual([]);
+    h.ports.dialogs.saveChoice = "discard";
+    expect(await h.ports.close()).toBe(true);
+    expect(ran).toEqual(["install"]);
+  });
+
+  it("stops running a quit task after it was removed", async () => {
+    const h = await harness({});
+    let runs = 0;
+    const remove = h.doc.addQuitTask(async () => {
+      runs += 1;
+    });
+    remove();
+    await h.ports.close();
+    expect(runs).toBe(0);
+  });
+
   it("does not replace text typed before the last file finished loading", async () => {
     const ports = createFakePorts({ "/p/a.md": "stored" });
     ports.storageData.set("justpaper.project", storedSession(null, "/p/a.md"));

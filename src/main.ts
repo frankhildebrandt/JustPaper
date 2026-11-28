@@ -5,9 +5,9 @@ import "@fontsource/courier-prime/700-italic.css";
 import "./paper.css";
 import "./markdown.css";
 import "./chrome.css";
+import "./settingsPage.css";
 import { bindAppMenu } from "./appMenu";
 import { bindDocument } from "./document";
-import { scheduleUpdateCheck } from "./updates/scheduleUpdateCheck";
 import { extractFrontmatterTags } from "./frontmatterTags";
 import { bindFilenameBar } from "./filenameBar";
 import { bindHighlightMode } from "./highlightMode";
@@ -19,6 +19,8 @@ import { bindParserMode, parserModeForPath, type ParserModeBinding } from "./par
 import { documentDir } from "./markdown/imageSrc";
 import { bindProjectCommands } from "./projectCommands";
 import { bindSettings } from "./settings";
+import { installSettingsPage } from "./settingsPage";
+import { bindUpdates } from "./updates/bindUpdates";
 import { bindViewMode, textareaLayoutHost } from "./viewMode";
 import {
   applyChromePlatform,
@@ -196,6 +198,14 @@ window.addEventListener("DOMContentLoaded", () => {
     requiredElement("palette-results"),
   );
   const projectCommands = bindProjectCommands(paperDoc, parser, palette);
+  const updates = bindUpdates(settings, paperDoc);
+  const settingsPage = installSettingsPage({
+    root: requiredElement("settings"),
+    background: [requiredElement("sheet"), requiredElement("link-helper")],
+    settings,
+    updates,
+    onClose: parser.focus,
+  });
   void bindAppMenu(
     view,
     parser,
@@ -204,6 +214,7 @@ window.addEventListener("DOMContentLoaded", () => {
     paperDoc,
     projectCommands,
     settings,
+    settingsPage.open,
   );
   applyChromePlatform();
   bindWindowChrome(document.documentElement, requiredElement("window-chrome"), {
@@ -220,5 +231,4 @@ window.addEventListener("DOMContentLoaded", () => {
   bindMaximizeClass(requiredElement("window-zoom"));
   bindTitleDoubleClick(requiredElement("title-drag"));
   bindFullscreenClass(requiredElement("paper"));
-  scheduleUpdateCheck(paperDoc.prepareToQuit);
 });

@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_MARKDOWN_FEATURES } from "./markdown/features";
 import { DEFAULT_TYPST_FEATURES } from "./typst/features";
 import {
   DEFAULT_SETTINGS,
+  SETTINGS_STORAGE_KEY,
   accentHex,
   applyTheme,
+  bindSettings,
   fontSizeScale,
   parseSettings,
   serializeSettings,
@@ -37,7 +39,17 @@ describe("parseSettings", () => {
       markdownFeatures: DEFAULT_MARKDOWN_FEATURES,
       markdownGraphic: false,
       typstFeatures: DEFAULT_TYPST_FEATURES,
+      autoCheckUpdates: true,
+      autoInstallUpdates: false,
     });
+  });
+
+  it("reads the stored update preferences", () => {
+    const parsed = parseSettings(
+      JSON.stringify({ autoCheckUpdates: false, autoInstallUpdates: true }),
+    );
+    expect(parsed.autoCheckUpdates).toBe(false);
+    expect(parsed.autoInstallUpdates).toBe(true);
   });
 
   it("reads a typst parser mode", () => {
@@ -112,6 +124,8 @@ describe("serializeSettings", () => {
         ...DEFAULT_TYPST_FEATURES,
         hash: false,
       },
+      autoCheckUpdates: false,
+      autoInstallUpdates: true,
     };
     expect(parseSettings(serializeSettings(settings))).toEqual(settings);
   });
@@ -162,3 +176,71 @@ describe("applyTheme", () => {
   });
 });
 
+
+describe("bindSettings", () => {
+  const noopApply = {
+    fontSize: () => undefined,
+    viewMode: () => undefined,
+    parserMode: () => undefined,
+    highlightMode: () => undefined,
+    markdownFeatures: () => undefined,
+    markdownGraphic: () => undefined,
+    typstFeatures: () => undefined,
+  };
+  const root = { setAttribute: () => undefined };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubStorage(): Map<string, string> {
+    const data = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        data.set(key, value);
+      },
+    });
+    return data;
+  }
+
+  it("persists update preferences", () => {
+    const data = stubStorage();
+    const settings = bindSettings(root, noopApply);
+
+    settings.setAutoCheckUpdates(false);
+    settings.setAutoInstallUpdates(true);
+
+    const stored = parseSettings(data.get(SETTINGS_STORAGE_KEY) ?? null);
+    expect(stored.autoCheckUpdates).toBe(false);
+    expect(stored.autoInstallUpdates).toBe(true);
+  });
+
+  it("notifies change listeners after every commit until they unsubscribe", () => {
+    stubStorage();
+    const settings = bindSettings(root, noopApply);
+    const seen: string[] = [];
+    const stop = settings.onChange((next) => seen.push(next.fontSize));
+
+    settings.setFontSize("s");
+    stop();
+    settings.setFontSize("xl");
+
+    expect(seen).toEqual(["s"]);
+  });
+
+  it("notifies listeners only after the change was applied", () => {
+    stubStorage();
+    const log: string[] = [];
+    const settings = bindSettings(root, {
+      ...noopApply,
+      viewMode: (mode) => log.push(`apply ${mode}`),
+    });
+    log.length = 0;
+    settings.onChange((next) => log.push(`notify ${next.viewMode}`));
+
+    settings.setViewMode("normal");
+
+    expect(log).toEqual(["apply normal", "notify normal"]);
+  });
+});

@@ -22,6 +22,11 @@ function keyEvent(
 }
 
 describe("matchesAccelerator", () => {
+  it("matches the settings shortcut on the comma key", () => {
+    expect(matchesAccelerator(keyEvent(",", { ctrlKey: true, code: "Comma" }), "CmdOrCtrl+,")).toBe(true);
+    expect(matchesAccelerator(keyEvent(".", { ctrlKey: true, code: "Period" }), "CmdOrCtrl+,")).toBe(false);
+  });
+
   it("matches CmdOrCtrl letter shortcuts", () => {
     expect(
       matchesAccelerator(keyEvent("s", { ctrlKey: true, code: "KeyS" }), "CmdOrCtrl+S"),

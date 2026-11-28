@@ -2,10 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
-import type { UpdatePorts } from "./offerUpdate";
+import { trackDownload } from "./downloadProgress";
+import type { UpdatePorts } from "./updateController";
 
 /**
- * Wires update offers to the Tauri updater, dialog, and process plugins.
+ * Wires the update controller to the Tauri updater, dialog, and process plugins.
  */
 export function createTauriUpdatePorts(prepareToQuit: () => Promise<boolean>): UpdatePorts {
   return {
@@ -14,9 +15,13 @@ export function createTauriUpdatePorts(prepareToQuit: () => Promise<boolean>): U
       const update = await check();
       return update === null
         ? null
-        : { version: update.version, install: () => update.downloadAndInstall() };
+        : {
+            version: update.version,
+            download: (onProgress) => update.download(trackDownload(onProgress)),
+            install: ({ relaunch: restartAfterInstall }) => update.install({ restartAfterInstall }),
+          };
     },
-    ask: (version) =>
+    askToInstall: (version) =>
       ask(`JustPaper ${version} ist verfügbar. Jetzt aktualisieren und neu starten?`, {
         title: "JustPaper",
         kind: "info",
@@ -25,5 +30,6 @@ export function createTauriUpdatePorts(prepareToQuit: () => Promise<boolean>): U
       }),
     prepareToQuit,
     relaunch,
+    now: () => new Date(),
   };
 }

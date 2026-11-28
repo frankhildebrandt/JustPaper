@@ -22,7 +22,8 @@ const POPUP_OFFSET_PX = 4;
 /**
  * Installs the native menu bar (macOS) or burger popup menu (Windows). The
  * menu is rebuilt when recents or the open document change; rebuilds never
- * overlap, and check marks are re-synced from state after every pick.
+ * overlap, and check marks are re-synced after every pick and every settings
+ * change, wherever it came from (menu or settings page).
  */
 export async function bindAppMenu(
   view: ViewModeBinding,
@@ -32,6 +33,7 @@ export async function bindAppMenu(
   paperDoc: DocumentBinding,
   project: ProjectCommands,
   settings: SettingsBinding,
+  openSettings: () => void,
 ): Promise<() => void> {
   if (!isTauriRuntime()) {
     return () => undefined;
@@ -49,11 +51,11 @@ export async function bindAppMenu(
   };
 
   const specs = (): SubmenuSpec[] => [
-    appSubmenuSpec(windows),
+    appSubmenuSpec(windows, openSettings),
     fileMenuSpec(paperDoc, project),
     editMenuSpec(project),
-    markdownMenuSpec(settings, refreshChecks),
-    typstMenuSpec(settings, refreshChecks),
+    markdownMenuSpec(settings),
+    typstMenuSpec(settings),
     viewMenuSpec({ view, parser, highlight, paragraphNav, settings, windows, refresh: refreshChecks }),
   ];
 
@@ -96,10 +98,12 @@ export async function bindAppMenu(
 
   const stopRecents = paperDoc.onRecentsChange(() => void install());
   const stopSession = paperDoc.onSessionChange(() => void install());
+  const stopSettings = settings.onChange(refreshChecks);
 
   return () => {
     stopRecents();
     stopSession();
+    stopSettings();
     if (windows) {
       menuButton?.removeEventListener("click", onMenuButton);
       window.removeEventListener("keydown", onKeyDown);

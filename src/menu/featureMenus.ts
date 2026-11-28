@@ -23,9 +23,8 @@ function featureEntries<T extends string>(
 
 /**
  * Describes the Markdown menu: graphic mode and per-feature toggles.
- * `refresh` re-syncs check marks after a toggle.
  */
-export function markdownMenuSpec(settings: SettingsBinding, refresh: () => void): SubmenuSpec {
+export function markdownMenuSpec(settings: SettingsBinding): SubmenuSpec {
   const current = settings.get();
   return {
     text: "Markdown",
@@ -37,13 +36,11 @@ export function markdownMenuSpec(settings: SettingsBinding, refresh: () => void)
         checked: current.markdownGraphic,
         run: () => {
           settings.setMarkdownGraphic(!settings.get().markdownGraphic);
-          refresh();
         },
       },
       separator,
       ...featureEntries("markdown", MARKDOWN_FEATURE_LABELS, MARKDOWN_SEPARATOR_BEFORE, current.markdownFeatures, (id) => {
         settings.setMarkdownFeature(id, !settings.get().markdownFeatures[id]);
-        refresh();
       }),
     ],
   };
@@ -52,12 +49,11 @@ export function markdownMenuSpec(settings: SettingsBinding, refresh: () => void)
 /**
  * Describes the Typst menu of per-feature toggles.
  */
-export function typstMenuSpec(settings: SettingsBinding, refresh: () => void): SubmenuSpec {
+export function typstMenuSpec(settings: SettingsBinding): SubmenuSpec {
   return {
     text: "Typst",
     entries: featureEntries("typst", TYPST_FEATURE_LABELS, TYPST_SEPARATOR_BEFORE, settings.get().typstFeatures, (id) => {
       settings.setTypstFeature(id, !settings.get().typstFeatures[id]);
-      refresh();
     }),
   };
 }
