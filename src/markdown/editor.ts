@@ -83,8 +83,7 @@ import { offsetAtLine } from "../caret";
 import type { HighlightMode } from "../highlightMode";
 import { dimRanges } from "../highlightRange";
 import { revealCaretLine, type TypewriterTarget } from "../typewriter";
-import { wikiLinkAt } from "../wikiLink";
-import { externalLinkAt } from "./parseLink";
+import { externalLinkAt, wikiLinkSpanAt } from "./linkAt";
 import { openExternalUrl } from "./openExternalUrl";
 import { resolveImageSrc } from "./imageSrc";
 import { allowCaretReveal, selectionLockHolds } from "./revealTiming";
@@ -443,19 +442,16 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
       return false;
     }
     const features = current.state.field(featuresField);
-    if (features.wiki) {
-      const wiki = wikiLinkAt(source, offset);
-      if (wiki && wikiFollow) {
-        wikiFollow(wiki.target);
-        return true;
-      }
+    const blocks = markdownBlocks(current.state.doc, features);
+    const wiki = wikiLinkSpanAt(blocks, offset);
+    if (wiki && wikiFollow) {
+      wikiFollow(wiki.target);
+      return true;
     }
-    if (features.externalLink) {
-      const link = externalLinkAt(source, offset);
-      if (link) {
-        void openExternalUrl(link.href);
-        return true;
-      }
+    const link = externalLinkAt(blocks, offset);
+    if (link) {
+      void openExternalUrl(link.href);
+      return true;
     }
     return false;
   };
