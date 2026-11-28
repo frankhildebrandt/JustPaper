@@ -5,9 +5,6 @@ import {
   DEFAULT_SETTINGS,
   accentHex,
   applyTheme,
-  checkedAppearanceItems,
-  checkedFontSizeItems,
-  checkedHighlightColorItems,
   fontSizeScale,
   parseSettings,
   serializeSettings,
@@ -165,35 +162,3 @@ describe("applyTheme", () => {
   });
 });
 
-describe("checkedFontSizeItems", () => {
-  it("checks only L", () => {
-    expect(checkedFontSizeItems("l")).toEqual({
-      xs: false,
-      s: false,
-      m: false,
-      l: true,
-      xl: false,
-    });
-  });
-});
-
-describe("checkedHighlightColorItems", () => {
-  it("checks only Blue", () => {
-    expect(checkedHighlightColorItems("blue")).toEqual({
-      blue: true,
-      orange: false,
-      red: false,
-      pink: false,
-      green: false,
-    });
-  });
-});
-
-describe("checkedAppearanceItems", () => {
-  it("checks only Hell", () => {
-    expect(checkedAppearanceItems("light")).toEqual({
-      light: true,
-      dark: false,
-    });
-  });
-});

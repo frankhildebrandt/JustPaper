@@ -39,19 +39,6 @@ export function verticalPaddingPx(
   };
 }
 
-/**
- * Returns which view-mode menu items should be checked.
- */
-export function checkedViewModeItems(mode: ViewMode): {
-  normal: boolean;
-  typewriter: boolean;
-} {
-  return {
-    normal: mode === "normal",
-    typewriter: mode === "typewriter",
-  };
-}
-
 export type ViewModeBinding = {
   getViewMode: () => ViewMode;
   setViewMode: (mode: ViewMode) => void;

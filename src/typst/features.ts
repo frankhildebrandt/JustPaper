@@ -54,15 +54,6 @@ export const DEFAULT_TYPST_FEATURES: TypstFeatures = {
 };
 
 /**
- * Returns which typst-feature menu items should be checked.
- */
-export function checkedTypstFeatureItems(
-  features: TypstFeatures,
-): TypstFeatures {
-  return { ...features };
-}
-
-/**
  * Returns a copy of `features` with one flag set.
  */
 export function withTypstFeature(

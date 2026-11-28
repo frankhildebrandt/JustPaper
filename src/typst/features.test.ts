@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TYPST_FEATURES,
-  checkedTypstFeatureItems,
   withTypstFeature,
 } from "./features";
 
@@ -24,14 +23,6 @@ describe("DEFAULT_TYPST_FEATURES", () => {
       smartquote: true,
       symbols: true,
     });
-  });
-});
-
-describe("checkedTypstFeatureItems", () => {
-  it("mirrors the feature flags for menu checks", () => {
-    const features = withTypstFeature(DEFAULT_TYPST_FEATURES, "math", false);
-    expect(checkedTypstFeatureItems(features).math).toBe(false);
-    expect(checkedTypstFeatureItems(features).heading).toBe(true);
   });
 });
 

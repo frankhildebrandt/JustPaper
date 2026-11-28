@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkedParagraphNav,
   highlightedParagraphIndex,
   tickTopsPx,
 } from "./paragraphNav";
@@ -74,16 +73,6 @@ describe("highlightedParagraphIndex", () => {
 
   it("follows the pointer offset while scrolling", () => {
     expect(highlightedParagraphIndex("one\n\ntwo", 1, 5)).toBe(1);
-  });
-});
-
-describe("checkedParagraphNav", () => {
-  it("checks Absatzmarkierungen when enabled", () => {
-    expect(checkedParagraphNav(true)).toEqual({ paragraphNav: true });
-  });
-
-  it("unchecks Absatzmarkierungen when disabled", () => {
-    expect(checkedParagraphNav(false)).toEqual({ paragraphNav: false });
   });
 });
 

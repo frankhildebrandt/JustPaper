@@ -1,8 +1,4 @@
-import {
-  CheckMenuItem,
-  PredefinedMenuItem,
-} from "@tauri-apps/api/menu";
-import type { TypstFeature, TypstFeatures } from "./features";
+import type { TypstFeature } from "./features";
 
 export const TYPST_FEATURE_LABELS: ReadonlyArray<{
   id: TypstFeature;
@@ -25,38 +21,4 @@ export const TYPST_FEATURE_LABELS: ReadonlyArray<{
   { id: "symbols", text: "Symbole" },
 ];
 
-const SEPARATOR_BEFORE: TypstFeature = "list";
-
-/**
- * Builds checkable Typst-feature menu items and a lookup by feature id.
- */
-export async function typstFeatureMenuItems(
-  features: TypstFeatures,
-  onToggle: (id: TypstFeature) => void,
-): Promise<{
-  items: Array<CheckMenuItem | Awaited<ReturnType<typeof PredefinedMenuItem.new>>>;
-  byId: Record<TypstFeature, CheckMenuItem>;
-}> {
-  const byId = {} as Record<TypstFeature, CheckMenuItem>;
-  const items: Array<
-    CheckMenuItem | Awaited<ReturnType<typeof PredefinedMenuItem.new>>
-  > = [];
-
-  for (const { id, text } of TYPST_FEATURE_LABELS) {
-    if (id === SEPARATOR_BEFORE) {
-      items.push(await PredefinedMenuItem.new({ item: "Separator" }));
-    }
-    const item = await CheckMenuItem.new({
-      id: `typst-${id}`,
-      text,
-      checked: features[id],
-      action: () => {
-        onToggle(id);
-      },
-    });
-    byId[id] = item;
-    items.push(item);
-  }
-
-  return { items, byId };
-}
+export const TYPST_SEPARATOR_BEFORE: TypstFeature = "list";
