@@ -7,6 +7,7 @@ import "./markdown.css";
 import "./chrome.css";
 import { bindAppMenu } from "./appMenu";
 import { bindDocument } from "./document";
+import { scheduleUpdateCheck } from "./updates/scheduleUpdateCheck";
 import { extractFrontmatterTags } from "./frontmatterTags";
 import { bindFilenameBar } from "./filenameBar";
 import { fuzzyMatch } from "./fuzzyMatch";
@@ -316,4 +317,5 @@ window.addEventListener("DOMContentLoaded", () => {
   bindMaximizeClass(requiredElement("window-zoom"));
   bindTitleDoubleClick(requiredElement("title-drag"));
   bindFullscreenClass(requiredElement("paper"));
+  scheduleUpdateCheck(paperDoc.prepareToQuit);
 });

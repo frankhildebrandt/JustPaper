@@ -41,6 +41,7 @@ export type DocumentBinding = {
   projectRoot: () => string | null;
   typstMain: () => string | null;
   recents: () => string[];
+  prepareToQuit: () => Promise<boolean>;
   goBack: () => Promise<void>;
   goForward: () => Promise<void>;
   onRecentsChange: (listener: () => void) => () => void;

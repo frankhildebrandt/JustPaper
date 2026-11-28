@@ -5,7 +5,7 @@ import {
   type DocumentSession,
 } from "../documentSession";
 import { bindCaretMemory } from "./caretMemory";
-import { bindCloseGuard } from "./closeGuard";
+import { bindCloseGuard, createQuitPreparation } from "./closeGuard";
 import { createDefaultPorts } from "./defaultPorts";
 import { bindDiskSync } from "./diskSync";
 import { createEditorBuffer } from "./editorBuffer";
@@ -141,8 +141,9 @@ export function bindDocument(
     carets.schedulePersist();
   });
 
+  const prepareToQuit = createQuitPreparation(carets, saving);
   let unlistenClose: (() => void) | undefined;
-  void bindCloseGuard(ports.window, carets, saving).then((unlisten) => {
+  void bindCloseGuard(ports.window, prepareToQuit).then((unlisten) => {
     unlistenClose = unlisten;
   });
   if (stored?.lastFile) {
@@ -172,6 +173,7 @@ export function bindDocument(
     projectRoot: () => store.get().projectRoot,
     typstMain: () => store.get().typstMain,
     recents: () => store.get().recents,
+    prepareToQuit,
     goBack: () => history.hop("back", store.get().path, (path) => fileOps.switchTo(path)),
     goForward: () => history.hop("forward", store.get().path, (path) => fileOps.switchTo(path)),
     onRecentsChange: (listener) => addListener(recentsListeners, listener),

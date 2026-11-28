@@ -30,6 +30,9 @@
     "allow-list-project-assets",
     "allow-search-project",
     "allow-read-project-notes",
+    "allow-can-self-update",
+    "updater:default",
+    "process:allow-restart",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
