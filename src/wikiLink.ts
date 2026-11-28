@@ -1,6 +1,7 @@
 import { lineAtOffset } from "./caret";
 import { codeRangeAt, codeRanges } from "./codeRanges";
 import { hasFileExtension } from "./filename";
+import { baseName, dirName, normalizeFsPath } from "./projectPath";
 
 export type WikiLink = {
   target: string;
@@ -186,7 +187,7 @@ export function isNotePath(path: string): boolean {
  * Returns whether a wiki target names a non-note file such as a PDF.
  */
 export function isWikiAssetTarget(target: string): boolean {
-  const base = basename(target);
+  const base = baseName(target);
   return hasFileExtension(base) && !isNotePath(base);
 }
 
@@ -202,7 +203,7 @@ export function resolveWikiLink(
   assets: readonly string[] = [],
   fromPath?: string,
 ): string | undefined {
-  const near = fromPath === undefined ? undefined : dirname(fromPath);
+  const near = fromPath === undefined ? undefined : dirName(fromPath);
   const note = matchWiki(target, files, noteStem, near);
   if (note !== undefined) {
     return note;
@@ -230,7 +231,7 @@ function matchWiki(
     );
   }
   const matches = files.filter(
-    (file) => stem(basename(file)).toLowerCase() === needle,
+    (file) => stem(baseName(file)).toLowerCase() === needle,
   );
   return closestMatch(matches, nearDir);
 }
@@ -242,7 +243,7 @@ function closestMatch(
   matches: readonly string[],
   nearDir: string | undefined,
 ): string | undefined {
-  const sameFolder = matches.find((file) => dirname(file) === nearDir);
+  const sameFolder = matches.find((file) => dirName(file) === nearDir);
   if (sameFolder !== undefined) {
     return sameFolder;
   }
@@ -281,8 +282,8 @@ export function wikiCreatePath(
     (comparableCurrent === comparableRoot ||
       comparableCurrent.startsWith(`${comparableRoot}/`));
   const dir =
-    currentInsideProject && current !== null ? dirname(current) || root : root;
-  return `${dir}/${basename(relative)}`;
+    currentInsideProject && current !== null ? dirName(current) || root : root;
+  return `${dir}/${baseName(relative)}`;
 }
 
 function normalizeRelativeTarget(target: string): string | undefined {
@@ -325,20 +326,3 @@ function stripExtension(path: string): string {
   return path.replace(/\.[^./]+$/, "");
 }
 
-function basename(path: string): string {
-  const parts = normalizeFsPath(path).split("/").filter(Boolean);
-  return parts[parts.length - 1] ?? path;
-}
-
-function dirname(path: string): string {
-  const trimmed = normalizeFsPath(path).replace(/\/+$/, "");
-  const slash = trimmed.lastIndexOf("/");
-  if (slash <= 0) {
-    return slash === 0 ? "/" : "";
-  }
-  return trimmed.slice(0, slash);
-}
-
-function normalizeFsPath(path: string): string {
-  return path.replace(/\\/g, "/");
-}

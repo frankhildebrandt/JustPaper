@@ -10,18 +10,13 @@ import { bindDocument } from "./document";
 import { scheduleUpdateCheck } from "./updates/scheduleUpdateCheck";
 import { extractFrontmatterTags } from "./frontmatterTags";
 import { bindFilenameBar } from "./filenameBar";
-import { fuzzyMatch } from "./fuzzyMatch";
 import { bindHighlightMode } from "./highlightMode";
-import { bindLinkHelper, type LinkHelperItem } from "./linkHelper";
+import { bindLinkHelper, type LinkHelperAnchor } from "./linkHelper";
+import { bindLinkHelperController } from "./linkHelperController";
 import { bindPalette } from "./palette";
 import { bindParagraphNav } from "./paragraphNav";
-import { bindParserMode, parserModeForPath } from "./parserMode";
+import { bindParserMode, parserModeForPath, type ParserModeBinding } from "./parserMode";
 import { documentDir } from "./markdown/imageSrc";
-import {
-  completedWikiLink,
-  openWikiQuery,
-  wikiInsertTarget,
-} from "./openWikiQuery";
 import { bindProjectCommands } from "./projectCommands";
 import { bindSettings } from "./settings";
 import { bindViewMode, textareaLayoutHost } from "./viewMode";
@@ -34,13 +29,40 @@ import {
   bindWindowChrome,
 } from "./windowChrome";
 
-const LINK_HELPER_LIMIT = 10;
+const CARET_GAP_PX = 4;
+const FALLBACK_MIN_PX = 12;
+const FALLBACK_LEFT_PX = 24;
+const FALLBACK_TOP_PX = 48;
+
 function requiredElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) {
     throw new Error(`Missing required element #${id}`);
   }
   return element as T;
+}
+
+/**
+ * Returns a function that places the link helper just below the caret,
+ * relative to the paper, or near the editor's top-left without a caret box.
+ */
+function caretAnchor(
+  paper: HTMLElement,
+  host: HTMLElement,
+  parser: Pick<ParserModeBinding, "caretScreenBox">,
+): () => LinkHelperAnchor {
+  return () => {
+    const paperBox = paper.getBoundingClientRect();
+    const box = parser.caretScreenBox();
+    if (box) {
+      return { left: box.left - paperBox.left, top: box.bottom - paperBox.top + CARET_GAP_PX };
+    }
+    const hostBox = host.getBoundingClientRect();
+    return {
+      left: Math.max(FALLBACK_MIN_PX, hostBox.left - paperBox.left + FALLBACK_LEFT_PX),
+      top: Math.max(FALLBACK_MIN_PX, hostBox.top - paperBox.top + FALLBACK_TOP_PX),
+    };
+  };
 }
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -133,143 +155,24 @@ window.addEventListener("DOMContentLoaded", () => {
   parser.onChange(() => {
     filename.setTags(extractFrontmatterTags(parser.getDocument()));
   });
-  let projectFiles: string[] | null = null;
-  let linkHelperFrom: number | undefined;
-  let linkHelperActive = 0;
-  let linkHelperRequest = 0;
-  let linkHelperQuery: string | undefined;
-  let linkHelperDismissedFrom: number | undefined;
-  const pickLinkHelper = (item: LinkHelperItem): void => {
-    if (linkHelperFrom === undefined) {
-      return;
-    }
-    const from = linkHelperFrom;
-    const to = parser.getCaretOffset();
-    linkHelper.hide();
-    linkHelperFrom = undefined;
-    linkHelperDismissedFrom = undefined;
-    parser.replaceRange(
-      from,
-      to,
-      completedWikiLink(wikiInsertTarget(item.id)),
-    );
-  };
-  const linkHelper = bindLinkHelper(
-    requiredElement("link-helper"),
-    requiredElement("link-helper-results"),
-    pickLinkHelper,
-  );
-  const paperEl = requiredElement("paper");
-  const markdownEl = requiredElement("markdown");
-  const anchorFromCaret = (): { left: number; top: number } => {
-    const paperBox = paperEl.getBoundingClientRect();
-    const box = parser.caretScreenBox();
-    if (box) {
-      return {
-        left: box.left - paperBox.left,
-        top: box.bottom - paperBox.top + 4,
-      };
-    }
-    const host = markdownEl.getBoundingClientRect();
-    return {
-      left: Math.max(12, host.left - paperBox.left + 24),
-      top: Math.max(12, host.top - paperBox.top + 48),
-    };
-  };
-  const syncLinkHelperBody = (): void => {
-    if (
-      parser.getParserMode() !== "markdownEdit" ||
-      paperDoc.projectRoot() === null ||
-      !parser.isSelectionEmpty()
-    ) {
-      linkHelper.hide();
-      linkHelperFrom = undefined;
-      linkHelperDismissedFrom = undefined;
-      return;
-    }
-    const source = parser.getDocument();
-    const caret = parser.getCaretOffset();
-    const open = openWikiQuery(source, caret);
-    if (!open) {
-      linkHelper.hide();
-      linkHelperFrom = undefined;
-      linkHelperDismissedFrom = undefined;
-      return;
-    }
-    if (linkHelperDismissedFrom === open.from) {
-      linkHelper.hide();
-      linkHelperFrom = open.from;
-      return;
-    }
-    if (linkHelperFrom !== open.from || linkHelperQuery !== open.query) {
-      linkHelperActive = 0;
-    }
-    linkHelperFrom = open.from;
-    linkHelperQuery = open.query;
-    const request = ++linkHelperRequest;
-    const query = open.query;
-    const apply = (files: string[]): void => {
-      if (request !== linkHelperRequest || linkHelperFrom !== open.from) {
-        return;
-      }
-      const paths = fuzzyMatch(files, query).slice(0, LINK_HELPER_LIMIT);
-      linkHelper.show({
-        items: paths.map((path) => ({ id: path, title: path })),
-        active: linkHelperActive,
-        anchor: anchorFromCaret(),
-      });
-    };
-    if (projectFiles !== null) {
-      apply(projectFiles);
-      return;
-    }
-    void paperDoc.listFiles().then(
-      (files) => {
-        projectFiles = files;
-        apply(files);
-      },
-      () => {
-        projectFiles = [];
-        apply([]);
-      },
-    );
-  };
+  const linkHelper = bindLinkHelperController({
+    editor: parser,
+    hasProject: () => paperDoc.projectRoot() !== null,
+    listFiles: () => paperDoc.listFiles(),
+    anchor: caretAnchor(requiredElement("paper"), requiredElement("markdown"), parser),
+    createView: (onPick) =>
+      bindLinkHelper(requiredElement("link-helper"), requiredElement("link-helper-results"), onPick),
+  });
   let syncFrame = 0;
   syncLinkHelper = (): void => {
     cancelAnimationFrame(syncFrame);
-    syncFrame = requestAnimationFrame(syncLinkHelperBody);
+    syncFrame = requestAnimationFrame(linkHelper.sync);
   };
-  parser.setLinkHelperKeys((key: string): boolean => {
-    if (!linkHelper.isOpen()) {
-      return false;
-    }
-    if (key === "Escape") {
-      linkHelperDismissedFrom = linkHelperFrom;
-      linkHelper.hide();
-      return true;
-    }
-    if (key === "ArrowDown") {
-      linkHelperActive = linkHelper.setActive(linkHelperActive + 1);
-      return true;
-    }
-    if (key === "ArrowUp") {
-      linkHelperActive = linkHelper.setActive(linkHelperActive - 1);
-      return true;
-    }
-    if (key === "Enter") {
-      const item = linkHelper.activeItem();
-      if (!item) {
-        return false;
-      }
-      pickLinkHelper(item);
-      return true;
-    }
-    return false;
-  });
+  parser.setLinkHelperKeys(linkHelper.handleKey);
   paperDoc.onSessionChange(() => {
     syncFilename();
     applyAssetBase();
-    projectFiles = null;
+    linkHelper.forgetFiles();
     syncLinkHelper();
     const nextMode = parserModeForPath(
       paperDoc.path(),

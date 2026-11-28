@@ -1,3 +1,4 @@
+import { baseName } from "./projectPath";
 export const RECENT_FILES_LIMIT = 9;
 
 /**
@@ -48,7 +49,7 @@ export function serializeRecentFiles(paths: string[]): string {
  * Returns menu labels for recent paths. Shared file names include the parent folder.
  */
 export function recentFileLabels(paths: string[]): string[] {
-  const names = paths.map(fileName);
+  const names = paths.map((path) => baseName(path));
   const counts = new Map<string, number>();
   for (const name of names) {
     counts.set(name, (counts.get(name) ?? 0) + 1);
@@ -61,11 +62,6 @@ export function recentFileLabels(paths: string[]): string[] {
     const parent = parentFolder(path);
     return parent ? `${name} — ${parent}` : name;
   });
-}
-
-function fileName(path: string): string {
-  const parts = path.split(/[/\\]/).filter(Boolean);
-  return parts[parts.length - 1] ?? path;
 }
 
 function parentFolder(path: string): string | undefined {
