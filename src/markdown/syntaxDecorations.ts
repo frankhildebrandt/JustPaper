@@ -1,5 +1,5 @@
 import { StateField, type EditorState, type Transaction } from "@codemirror/state";
-import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
+import { Decoration, EditorView } from "@codemirror/view";
 import { backendFor } from "./backendFor";
 import {
   assetBaseField,
@@ -9,37 +9,40 @@ import {
   setPointerSelecting,
   showMarksField,
 } from "./editorFields";
+import type { SyntaxPass } from "./languageBackend";
+import {
+  buildRegions,
+  updateRegions,
+  type PassRanges,
+  type RegionDecorations,
+} from "./regionDecorations";
 import { allowCaretReveal } from "./revealTiming";
 import { specToRanges } from "./specDecorations";
-import { RevealTrace, type SyntaxRange } from "./syntaxReveal";
-
-type SyntaxDecorations = {
-  decorations: DecorationSet;
-  /** Ranges the caret skips (hidden marks, prefixes, replacing widgets). */
-  atomic: DecorationSet;
-  /** The caret the pass was built for and the questions it asked about it. */
-  caret: number;
-  trace: RevealTrace;
-};
 
 const atomicMark = Decoration.mark({});
 
 /**
- * Syntax decorations and caret-atomic ranges from one decoration pass per
- * document version and caret reveal state. A caret move rebuilds only when
- * it enters or leaves a construct the pass asked about.
+ * Syntax decorations and caret-atomic ranges, built per backend region. An
+ * edit rebuilds only the regions it re-parsed; a caret move rebuilds only
+ * regions whose reveal answers it changes. Everything else is mapped.
  */
-export const syntaxDecorations = StateField.define<SyntaxDecorations>({
-  create: (state) => buildDecorations(state),
+export const syntaxDecorations = StateField.define<RegionDecorations>({
+  create: (state) => buildRegions(regionsOf(state), head(state), passRanges(state)),
   update(current, transaction) {
-    if (needsRebuild(transaction)) {
-      return buildDecorations(transaction.state);
+    const state = transaction.state;
+    if (needsFullRebuild(transaction)) {
+      return buildRegions(regionsOf(state), head(state), passRanges(state));
     }
-    const head = transaction.state.selection.main.head;
-    if (followsCaret(transaction) && !current.trace.agrees(current.caret, head)) {
-      return buildDecorations(transaction.state);
+    if (!transaction.docChanged && !followsCaret(transaction)) {
+      return current;
     }
-    return current;
+    return updateRegions(
+      current,
+      regionsOf(state),
+      head(state),
+      transaction.docChanged ? transaction.changes : undefined,
+      passRanges(state),
+    );
   },
   provide: (field) => [
     EditorView.decorations.from(field, (value) => value.decorations),
@@ -47,12 +50,17 @@ export const syntaxDecorations = StateField.define<SyntaxDecorations>({
   ],
 });
 
-function needsRebuild(transaction: Transaction): boolean {
-  return (
-    transaction.docChanged ||
-    transaction.effects.some((effect) =>
-      DECORATION_EFFECTS.some((type) => effect.is(type)),
-    )
+function regionsOf(state: EditorState) {
+  return backendFor(state).regions(state);
+}
+
+function head(state: EditorState): number {
+  return state.selection.main.head;
+}
+
+function needsFullRebuild(transaction: Transaction): boolean {
+  return transaction.effects.some((effect) =>
+    DECORATION_EFFECTS.some((type) => effect.is(type)),
   );
 }
 
@@ -72,31 +80,19 @@ function followsCaret(transaction: Transaction): boolean {
   return gestureEnded || (transaction.selection !== undefined && revealAllowed);
 }
 
-function buildDecorations(state: EditorState): SyntaxDecorations {
-  const caret = state.selection.main.head;
-  const trace = new RevealTrace();
-  const pass = backendFor(state).decorate(state, caret, trace);
+/**
+ * Converts a decoration pass of `state` into decoration and atomic ranges.
+ */
+function passRanges(state: EditorState): PassRanges {
   const context = {
     assetBase: state.field(assetBaseField).dir,
     features: state.field(featuresField),
     editable: state.field(showMarksField),
   };
-  return {
-    decorations: Decoration.set(
-      pass.specs.flatMap((spec) => specToRanges(spec, context)),
-      true,
-    ),
-    atomic: atomicSet(pass.atomic),
-    caret,
-    trace,
-  };
-}
-
-function atomicSet(ranges: readonly SyntaxRange[]): DecorationSet {
-  return Decoration.set(
-    ranges
+  return (pass: SyntaxPass) => ({
+    decorations: pass.specs.flatMap((spec) => specToRanges(spec, context)),
+    atomic: pass.atomic
       .filter((range) => range.to > range.from)
       .map((range) => atomicMark.range(range.from, range.to)),
-    true,
-  );
+  });
 }

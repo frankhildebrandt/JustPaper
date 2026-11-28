@@ -7,21 +7,14 @@ import type {
   ParagraphBlock,
   TodoBlock,
 } from "../ast";
+import { BlockRegion, type RegionSpan } from "./blockRegion";
 import { lineAlignedStart, lineEndAfter, lineStartAt } from "./lineBounds";
 import { childNodes, inlineSpans, type MapContext } from "./mapInline";
 import { quoteBlock } from "./mapQuote";
 import { tableBlock } from "./mapTable";
 
-/** The blocks mapped from one top-level syntax node. */
-export type BlockRegion = {
-  name: string;
-  from: number;
-  to: number;
-  blocks: Block[];
-};
-
-/** Returns earlier blocks for an unchanged top-level node, if known. */
-export type RegionReuse = (node: SyntaxNode) => Block[] | undefined;
+/** Returns the earlier region of an unchanged top-level node, if known. */
+export type RegionReuse = (span: RegionSpan) => BlockRegion | undefined;
 
 /**
  * Flattens the Lezer tree into the editor's block list, one region per
@@ -36,10 +29,14 @@ export function regionsFromTree(
 ): BlockRegion[] {
   const regions: BlockRegion[] = [];
   for (let node = tree.topNode.firstChild; node; node = node.nextSibling) {
-    const blocks = reuse?.(node) ?? topLevelBlocks(node, cx);
-    regions.push({ name: node.name, from: node.from, to: node.to, blocks });
+    regions.push(reuse?.(node) ?? freshRegion(node, cx));
   }
   return regions;
+}
+
+function freshRegion(node: SyntaxNode, cx: MapContext): BlockRegion {
+  const blocks = topLevelBlocks(node, cx);
+  return new BlockRegion(node.name, node.from, node.to, true, blocks);
 }
 
 function topLevelBlocks(node: SyntaxNode, cx: MapContext): Block[] {

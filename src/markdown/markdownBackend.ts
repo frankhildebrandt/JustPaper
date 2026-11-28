@@ -12,11 +12,15 @@ import {
   graphicField,
   showMarksField,
 } from "./editorFields";
-import type { LanguageBackend, LinkTarget } from "./languageBackend";
+import type {
+  LanguageBackend,
+  LinkTarget,
+  SyntaxPass,
+} from "./languageBackend";
 import { externalLinkAt, wikiLinkSpanAt } from "./linkAt";
 import type { Block } from "./parse";
-import { docSource, markdownBlocks } from "./parsedDoc";
-import { atomicRangesOf } from "./syntaxReveal";
+import { docSource, markdownBlocks, markdownParse } from "./parsedDoc";
+import { atomicRangesOf, type RevealTrace } from "./syntaxReveal";
 import { todoToggleOnLine } from "./todoToggle";
 
 const ATOMIC_KINDS = new Set<DecorationKind>(["hide"]);
@@ -26,20 +30,37 @@ function blocksOf(state: EditorState): Block[] {
 }
 
 /**
- * Markdown on top of the cached Lezer parse.
+ * Decoration specs and atomic ranges of `blocks` for the caret at `caret`.
+ */
+function decorate(
+  state: EditorState,
+  blocks: Block[],
+  caret: number,
+  trace: RevealTrace,
+): SyntaxPass {
+  const specs = decorationSpecs(blocks, {
+    showMarks: state.field(showMarksField),
+    graphic: state.field(graphicField),
+    source: docSource(state.doc),
+    caret,
+    trace,
+  });
+  const fixed = [...headingPrefixRanges(blocks), ...todoBoxRanges(blocks)];
+  return { specs, atomic: atomicRangesOf(specs, ATOMIC_KINDS, fixed) };
+}
+
+/**
+ * Markdown on top of the cached Lezer parse, one region per top-level node.
  */
 export const markdownBackend: LanguageBackend = {
-  decorate(state, caret, trace) {
-    const blocks = blocksOf(state);
-    const specs = decorationSpecs(blocks, {
-      showMarks: state.field(showMarksField),
-      graphic: state.field(graphicField),
-      source: docSource(state.doc),
-      caret,
-      trace,
-    });
-    const fixed = [...headingPrefixRanges(blocks), ...todoBoxRanges(blocks)];
-    return { specs, atomic: atomicRangesOf(specs, ATOMIC_KINDS, fixed) };
+  regions(state) {
+    const parse = markdownParse(state.doc, state.field(featuresField));
+    return parse.regions.map((region) => ({
+      from: region.from,
+      to: region.to,
+      fresh: region.fresh,
+      decorate: (caret, trace) => decorate(state, region.blocks, caret, trace),
+    }));
   },
 
   linkAt(state, offset): LinkTarget | undefined {

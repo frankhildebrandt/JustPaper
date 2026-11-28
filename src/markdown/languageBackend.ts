@@ -24,12 +24,25 @@ export type SyntaxPass = {
 };
 
 /**
+ * A part of the document whose decorations are built on their own. All
+ * decorations and caret questions of a region stay inside `[from, to + 1)`.
+ */
+export type SyntaxRegion = {
+  from: number;
+  to: number;
+  /** Re-parsed for this document version, so earlier decorations are stale. */
+  fresh: boolean;
+  /** Decorations for the caret at `caret`; caret questions go to `trace`. */
+  decorate(caret: number, trace: RevealTrace): SyntaxPass;
+};
+
+/**
  * Everything the paper editor needs from a document language, so the
  * editor itself never branches on the language.
  */
 export type LanguageBackend = {
-  /** Decorations for the caret at `caret`; caret questions go to `trace`. */
-  decorate(state: EditorState, caret: number, trace: RevealTrace): SyntaxPass;
+  /** The document's decoration regions in order. */
+  regions(state: EditorState): SyntaxRegion[];
   /** The link, wiki link or include to follow at `offset`. */
   linkAt(state: EditorState, offset: number): LinkTarget | undefined;
   /** Headings for headline highlighting, from the cached parse. */

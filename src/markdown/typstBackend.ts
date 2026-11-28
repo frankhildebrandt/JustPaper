@@ -14,9 +14,13 @@ import {
   showMarksField,
   typstFeaturesField,
 } from "./editorFields";
-import type { LanguageBackend, LinkTarget } from "./languageBackend";
+import type {
+  LanguageBackend,
+  LinkTarget,
+  SyntaxPass,
+} from "./languageBackend";
 import { docSource, typstBlocks } from "./parsedDoc";
-import { atomicRangesOf } from "./syntaxReveal";
+import { atomicRangesOf, type RevealTrace } from "./syntaxReveal";
 
 const ATOMIC_KINDS = new Set<DecorationKind>([
   "hide",
@@ -32,21 +36,38 @@ function blocksOf(state: EditorState): TypstBlock[] {
 }
 
 /**
- * Typst on top of the cached Typst parse. It has no graphic blocks or todos.
+ * Decoration specs and atomic ranges of the whole Typst document.
+ */
+function decorate(
+  state: EditorState,
+  caret: number,
+  trace: RevealTrace,
+): SyntaxPass {
+  const blocks = blocksOf(state);
+  const specs = typstDecorationSpecs(blocks, {
+    showMarks: state.field(showMarksField),
+    caret,
+    source: docSource(state.doc),
+    projectRoot: state.field(assetBaseField).projectRoot ?? undefined,
+    trace,
+  });
+  const fixed = typstHeadingPrefixRanges(blocks);
+  return { specs, atomic: atomicRangesOf(specs, ATOMIC_KINDS, fixed) };
+}
+
+/**
+ * Typst on top of the cached Typst parse, decorated as one region that is
+ * rebuilt as a whole. It has no graphic blocks or todos.
  */
 export const typstBackend: LanguageBackend = {
-  decorate(state, caret, trace) {
-    const blocks = blocksOf(state);
-    const specs = typstDecorationSpecs(blocks, {
-      showMarks: state.field(showMarksField),
-      caret,
-      source: docSource(state.doc),
-      projectRoot: state.field(assetBaseField).projectRoot ?? undefined,
-      trace,
-    });
-    const fixed = typstHeadingPrefixRanges(blocks);
-    return { specs, atomic: atomicRangesOf(specs, ATOMIC_KINDS, fixed) };
-  },
+  regions: (state) => [
+    {
+      from: 0,
+      to: state.doc.length,
+      fresh: true,
+      decorate: (caret, trace) => decorate(state, caret, trace),
+    },
+  ],
 
   linkAt(state, offset): LinkTarget | undefined {
     const features = state.field(typstFeaturesField);

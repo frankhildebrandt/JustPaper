@@ -40,9 +40,19 @@ export function docSource(doc: Text): string {
  * A version reached through tracked edits re-parses only the edited regions.
  */
 export function markdownBlocks(doc: Text, features: MarkdownFeatures): Block[] {
+  return markdownParse(doc, features).blocks;
+}
+
+/**
+ * Returns the cached markdown parse of `doc` with its top-level regions.
+ */
+export function markdownParse(
+  doc: Text,
+  features: MarkdownFeatures,
+): MarkdownParse {
   const hit = markdownCache.get(doc);
   if (hit && hit.features === features) {
-    return hit.parsed.blocks;
+    return hit.parsed;
   }
   const parsed = parseMarkdownDoc(
     doc,
@@ -52,7 +62,7 @@ export function markdownBlocks(doc: Text, features: MarkdownFeatures): Block[] {
   );
   markdownCache.set(doc, { features, parsed });
   lineage.delete(doc);
-  return parsed.blocks;
+  return parsed;
 }
 
 /**

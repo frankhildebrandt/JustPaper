@@ -12,12 +12,14 @@ import {
   typstFeaturesField,
   type PaperLanguage,
 } from "./editorFields";
+import { trackDocEdits } from "./parsedDoc";
 import { RevealTrace } from "./syntaxReveal";
 
 function stateOf(doc: string, language: PaperLanguage = "markdown"): EditorState {
   const state = EditorState.create({
     doc,
     extensions: [
+      trackDocEdits(),
       showMarksField,
       featuresField,
       typstFeaturesField,
@@ -31,11 +33,16 @@ function stateOf(doc: string, language: PaperLanguage = "markdown"): EditorState
   }).state;
 }
 
+function atomicAt(state: EditorState, caret: number) {
+  return backendFor(state)
+    .regions(state)
+    .flatMap((region) => region.decorate(caret, new RevealTrace()).atomic);
+}
+
 describe("markdown backend", () => {
   it("makes hidden marks, heading prefixes and todo boxes atomic", () => {
     const state = stateOf("# Hi **x**\n- [ ] t");
-    const { atomic } = backendFor(state).decorate(state, 0, new RevealTrace());
-    expect(atomic).toEqual(
+    expect(atomicAt(state, 0)).toEqual(
       expect.arrayContaining([
         { from: 0, to: 2 },
         { from: 13, to: 16 },
@@ -78,6 +85,28 @@ describe("markdown backend", () => {
   });
 });
 
+describe("markdown regions", () => {
+  it("has one region per top-level node and marks only re-parsed ones fresh", () => {
+    const state = stateOf("---\na: 1\n---\n# A\n\ntext\n\n- [ ] t");
+    expect(
+      backendFor(state)
+        .regions(state)
+        .map((region) => [region.from, region.to, region.fresh]),
+    ).toEqual([
+      [0, 12, true],
+      [13, 16, true],
+      [18, 22, true],
+      [24, 31, true],
+    ]);
+    const edited = state.update({ changes: { from: 20, insert: "x" } }).state;
+    expect(
+      backendFor(edited)
+        .regions(edited)
+        .map((region) => region.fresh),
+    ).toEqual([false, false, true, false]);
+  });
+});
+
 describe("typst backend", () => {
   it("uses = headings, has no todos and makes the prefix atomic", () => {
     const state = stateOf("= Title", "typst");
@@ -85,8 +114,7 @@ describe("typst backend", () => {
     expect(backend.headingKey).toBe("=");
     expect(backend.toggleTodo(state, 0)).toBeUndefined();
     expect(backend.graphicBlocks(state)).toEqual([]);
-    const { atomic } = backend.decorate(state, 7, new RevealTrace());
-    expect(atomic).toContainEqual({ from: 0, to: 2 });
+    expect(atomicAt(state, 7)).toContainEqual({ from: 0, to: 2 });
     expect(backend.headings(state)).toEqual([{ level: 1, from: 0 }]);
   });
 

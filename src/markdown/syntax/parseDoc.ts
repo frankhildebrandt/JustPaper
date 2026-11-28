@@ -4,23 +4,31 @@ import type { Block, InlineSpan } from "../ast";
 import type { MarkdownFeatures } from "../features";
 import { frontmatterEndOf } from "../parseFrontmatter";
 import { DocInput } from "./docInput";
-import {
-  regionsFromTree,
-  type BlockRegion,
-  type RegionReuse,
-} from "./mapBlocks";
+import { lineStartAt } from "./lineBounds";
+import { BlockRegion, type RegionSpan } from "./blockRegion";
+import { regionsFromTree, type RegionReuse } from "./mapBlocks";
 import { childNodes, inlineSpans } from "./mapInline";
 import { inlineParserFor, markdownParserFor } from "./markdownParser";
-import { shiftBlocks } from "./shiftBlocks";
 
-export type MarkdownParse = {
-  /** Lezer tree of the whole document (frontmatter blanked). */
-  tree: Tree;
-  frontmatterEnd: number | undefined;
-  /** Blocks per top-level node, kept so the next parse can reuse them. */
-  regions: BlockRegion[];
-  blocks: Block[];
-};
+/**
+ * One parsed document version: the Lezer tree (frontmatter blanked), the
+ * blocks per top-level region, and the flat block list built on demand.
+ */
+export class MarkdownParse {
+  private flat: Block[] | undefined;
+
+  constructor(
+    readonly tree: Tree,
+    readonly frontmatterEnd: number | undefined,
+    readonly regions: readonly BlockRegion[],
+  ) {}
+
+  /** All blocks in document order. */
+  get blocks(): Block[] {
+    this.flat ??= this.regions.flatMap((region) => region.blocks);
+    return this.flat;
+  }
+}
 
 /** An earlier parse with the same features and the edits since then. */
 export type PreviousParse = {
@@ -47,43 +55,55 @@ export function parseMarkdownDoc(
     new DocInput(doc, frontmatterEnd),
     reusableFragments(previous, frontmatterEnd),
   );
-  const regions = regionsFromTree(
-    tree,
-    { source, features },
-    previous && regionReuse(previous),
-  );
-  const blocks = regions.flatMap((region) => region.blocks);
+  const reuse = previous && regionReuse(previous, source);
+  const regions = regionsFromTree(tree, { source, features }, reuse);
   if (frontmatterEnd !== undefined) {
-    blocks.unshift({ kind: "frontmatter", from: 0, to: frontmatterEnd });
+    regions.unshift(frontmatterRegion(source, frontmatterEnd, reuse));
   }
-  return { tree, frontmatterEnd, regions, blocks };
+  return new MarkdownParse(tree, frontmatterEnd, regions);
 }
 
 /**
- * Reuses the blocks of a top-level node whose text and surroundings the
- * edits did not touch and that spans the same text as before.
+ * The frontmatter as a region that, like syntax nodes, ends before its
+ * newline; its block still includes the newline.
  */
-function regionReuse({ parse, changes }: PreviousParse): RegionReuse {
+function frontmatterRegion(
+  source: string,
+  end: number,
+  reuse: RegionReuse | undefined,
+): BlockRegion {
+  const to = source[end - 1] === "\n" ? end - 1 : end;
+  const span = { name: "Frontmatter", from: 0, to };
+  const block = { kind: "frontmatter" as const, from: 0, to: end };
+  return reuse?.(span) ?? new BlockRegion(span.name, 0, to, true, [block]);
+}
+
+/**
+ * Reuses the blocks of a top-level node whose lines and following newline
+ * the edits did not touch and that spans the same text as before.
+ */
+function regionReuse(
+  { parse, changes }: PreviousParse,
+  source: string,
+): RegionReuse {
   const byFrom = new Map(parse.regions.map((region) => [region.from, region]));
   const changed = changedRanges(changes);
-  return (node) => {
-    if (changed.some((range) => nearRange(range, node.from, node.to))) {
+  const backwards = changes.invertedDesc;
+  return (span: RegionSpan) => {
+    const lineFrom = lineStartAt(source, span.from);
+    if (changed.some((range) => touches(range, lineFrom, span.to + 1))) {
       return undefined;
     }
-    const from = changes.invertedDesc.mapPos(node.from);
-    const region = byFrom.get(from);
+    const region = byFrom.get(backwards.mapPos(span.from));
     const same =
-      region?.name === node.name && region.to - region.from === node.to - node.from;
-    return same ? shiftBlocks(region.blocks, node.from - from) : undefined;
+      region?.name === span.name &&
+      region.to - region.from === span.to - span.from;
+    return same ? region.movedTo(span.from, span.to) : undefined;
   };
 }
 
-/** Context a node's mapping reads around it: its line indent and next char. */
-const LOOK_BEHIND = 4;
-const LOOK_AHEAD = 1;
-
-function nearRange(range: ChangedRange, from: number, to: number): boolean {
-  return range.fromB <= to + LOOK_AHEAD && range.toB >= from - LOOK_BEHIND;
+function touches(range: ChangedRange, from: number, to: number): boolean {
+  return range.fromB <= to && range.toB >= from;
 }
 
 /**

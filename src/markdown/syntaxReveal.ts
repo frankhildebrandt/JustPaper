@@ -5,16 +5,20 @@
  */
 export class RevealTrace {
   private readonly bounds: number[] = [];
+  private low = Infinity;
+  private high = -Infinity;
 
   /** Whether `caret` lies in `[from, to]`; the question is recorded. */
   within(caret: number, from: number, to: number): boolean {
     this.bounds.push(from, to);
+    this.low = Math.min(this.low, from);
+    this.high = Math.max(this.high, to);
     return caret >= from && caret <= to;
   }
 
   /** True when carets `a` and `b` answer every recorded question alike. */
   agrees(a: number, b: number): boolean {
-    if (a === b) {
+    if (a === b || (this.outside(a) && this.outside(b))) {
       return true;
     }
     for (let index = 0; index < this.bounds.length; index += 2) {
@@ -25,6 +29,11 @@ export class RevealTrace {
       }
     }
     return true;
+  }
+
+  /** A caret outside every recorded range answers all questions with "no". */
+  private outside(caret: number): boolean {
+    return caret < this.low || caret > this.high;
   }
 }
 
