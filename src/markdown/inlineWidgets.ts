@@ -1,6 +1,5 @@
 import { EditorView, WidgetType } from "@codemirror/view";
-import { toggleTodoCheck } from "./parseTodo";
-import { isPrimaryClick } from "./todoToggle";
+import { isPrimaryClick, toggleTodoCheck } from "./todoToggle";
 
 /** Accessible name of a task checkbox; its state comes from `aria-checked`. */
 export const TODO_BOX_LABEL = "Aufgabe erledigt";

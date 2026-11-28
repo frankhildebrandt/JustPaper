@@ -1,3 +1,4 @@
+import { baseName, dirName, normalizeFsPath } from "./projectPath";
 const UNTITLED = "Untitled";
 
 /**
@@ -7,7 +8,7 @@ export function displayName(path: string | null): string {
   if (path === null) {
     return UNTITLED;
   }
-  const name = basename(path);
+  const name = baseName(path);
   if (name.toLowerCase().endsWith(".md")) {
     return name.slice(0, -3);
   }
@@ -28,7 +29,7 @@ export function renamePath(
   if (next === undefined) {
     return undefined;
   }
-  const parent = dirname(currentPath);
+  const parent = dirName(currentPath);
   return parent === "" ? next : `${parent}/${next}`;
 }
 
@@ -44,7 +45,7 @@ export function untitledCreatePath(
   if (next === undefined) {
     return undefined;
   }
-  const root = normalizePath(projectRoot).replace(/\/+$/, "");
+  const root = normalizeFsPath(projectRoot).replace(/\/+$/, "");
   return `${root}/${next}`;
 }
 
@@ -89,7 +90,7 @@ export function hasFileExtension(name: string): boolean {
 }
 
 function extensionOf(path: string): string {
-  const name = basename(path);
+  const name = baseName(path);
   const dot = name.lastIndexOf(".");
   if (dot <= 0) {
     return "";
@@ -97,23 +98,3 @@ function extensionOf(path: string): string {
   return name.slice(dot);
 }
 
-function basename(path: string): string {
-  const parts = normalizePath(path).split("/").filter(Boolean);
-  return parts[parts.length - 1] ?? path;
-}
-
-/**
- * Returns the parent directory of a file path.
- */
-export function dirname(path: string): string {
-  const trimmed = normalizePath(path).replace(/\/+$/, "");
-  const slash = trimmed.lastIndexOf("/");
-  if (slash <= 0) {
-    return slash === 0 ? "/" : "";
-  }
-  return trimmed.slice(0, slash);
-}
-
-function normalizePath(path: string): string {
-  return path.replace(/\\/g, "/");
-}

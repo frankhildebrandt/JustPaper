@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MARKDOWN_FEATURES } from "./features";
-import { parseTable } from "./parseTable";
+import { parseMarkdown, type TableBlock } from "./parse";
 import { richTableGrid } from "./tableCells";
+
+/**
+ * The table block starting at `from` in `doc`, as the editor parses it.
+ */
+function tableAt(doc: string, from: number): TableBlock | undefined {
+  return parseMarkdown(doc).find(
+    (block): block is TableBlock => block.kind === "table" && block.from === from,
+  );
+}
+
 
 describe("richTableGrid", () => {
   it("keeps plain cells as text nodes", () => {
     const source = "| a | b |\n| --- | --- |\n| 1 | 2 |";
-    const table = parseTable(source, 0)!;
+    const table = tableAt(source, 0)!;
     expect(richTableGrid(source, table)).toEqual({
       header: [[{ kind: "text", text: "a" }], [{ kind: "text", text: "b" }]],
       rows: [
@@ -18,8 +27,8 @@ describe("richTableGrid", () => {
   it("parses inline code and strong inside cells", () => {
     const source =
       "| Feld | Relevanz |\n| --- | --- |\n| `id` | **Delta** |";
-    const table = parseTable(source, 0)!;
-    expect(richTableGrid(source, table, DEFAULT_MARKDOWN_FEATURES)).toEqual({
+    const table = tableAt(source, 0)!;
+    expect(richTableGrid(source, table)).toEqual({
       header: [
         [{ kind: "text", text: "Feld" }],
         [{ kind: "text", text: "Relevanz" }],
@@ -40,7 +49,7 @@ describe("richTableGrid", () => {
 
   it("nests inline code inside strong in a cell", () => {
     const source = "|x|\n|-|\n|**`idoit.info`**|";
-    const table = parseTable(source, 0)!;
+    const table = tableAt(source, 0)!;
     expect(richTableGrid(source, table).rows[0][0]).toEqual([
       {
         kind: "strong",

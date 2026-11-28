@@ -1,47 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkedParserModeItems, parserModeForPath } from "./parserMode";
-
-describe("checkedParserModeItems", () => {
-  it("checks only Nur Text", () => {
-    expect(checkedParserModeItems("plain")).toEqual({
-      plain: true,
-      markdownEdit: false,
-      markdownView: false,
-      typstEdit: false,
-      typstView: false,
-    });
-  });
-
-  it("checks only Markdown Edit", () => {
-    expect(checkedParserModeItems("markdownEdit")).toEqual({
-      plain: false,
-      markdownEdit: true,
-      markdownView: false,
-      typstEdit: false,
-      typstView: false,
-    });
-  });
-
-  it("checks only Markdown View", () => {
-    expect(checkedParserModeItems("markdownView")).toEqual({
-      plain: false,
-      markdownEdit: false,
-      markdownView: true,
-      typstEdit: false,
-      typstView: false,
-    });
-  });
-
-  it("checks only Typst Edit", () => {
-    expect(checkedParserModeItems("typstEdit")).toEqual({
-      plain: false,
-      markdownEdit: false,
-      markdownView: false,
-      typstEdit: true,
-      typstView: false,
-    });
-  });
-});
+import { parserModeForPath } from "./parserMode";
 
 describe("parserModeForPath", () => {
   it("leaves Nur Text unchanged", () => {

@@ -1,4 +1,5 @@
 import { forgetRecent, rememberRecent } from "./recentFiles";
+import { dirName } from "./projectPath";
 
 export type DocumentSession = {
   path: string | null;
@@ -110,7 +111,7 @@ export function applyOpenTypstDocument(
 ): DocumentSession {
   return {
     ...session,
-    projectRoot: parentDir(mainPath),
+    projectRoot: dirName(mainPath),
     typstMain: mainPath,
   };
 }
@@ -129,11 +130,3 @@ export function applyRename(
   return { ...session, path, recents, typstMain };
 }
 
-function parentDir(path: string): string {
-  const trimmed = path.replace(/\\/g, "/").replace(/\/+$/, "");
-  const slash = trimmed.lastIndexOf("/");
-  if (slash <= 0) {
-    return slash === 0 ? "/" : "";
-  }
-  return trimmed.slice(0, slash);
-}

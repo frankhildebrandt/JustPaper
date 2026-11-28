@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isPrimaryClick, todoToggleOnLine } from "./todoToggle";
+import { parseMarkdown } from "./parse";
+import {
+  isPrimaryClick,
+  todoToggleOnLine,
+  toggleTodoCheck,
+} from "./todoToggle";
 
 describe("todoToggleOnLine", () => {
   it("checks an open task on the caret line", () => {
     const source = "intro\n- [ ] buy milk";
-    expect(todoToggleOnLine(source, 6, source.length)).toEqual({
+    expect(todoToggleOnLine(parseMarkdown(source), 6, source.length)).toEqual({
       from: 9,
       to: 10,
       insert: "x",
@@ -12,15 +17,24 @@ describe("todoToggleOnLine", () => {
   });
 
   it("unchecks a done task", () => {
-    expect(todoToggleOnLine("* [X] done", 0, 10)).toEqual({
+    expect(todoToggleOnLine(parseMarkdown("* [X] done"), 0, 10)).toEqual({
       from: 3,
       to: 4,
       insert: " ",
     });
   });
 
+  it("toggles a nested task on its own line", () => {
+    const source = "- a\n  - [ ] sub";
+    expect(todoToggleOnLine(parseMarkdown(source), 4, source.length)).toEqual({
+      from: 9,
+      to: 10,
+      insert: "x",
+    });
+  });
+
   it("ignores lines that are not tasks", () => {
-    expect(todoToggleOnLine("plain [ ] text", 0, 14)).toBeUndefined();
+    expect(todoToggleOnLine(parseMarkdown("plain [ ] text"), 0, 14)).toBeUndefined();
   });
 });
 
@@ -40,5 +54,25 @@ describe("isPrimaryClick", () => {
   it("rejects ctrl-click on macOS, which opens the context menu", () => {
     expect(isPrimaryClick(click(0, true), true)).toBe(false);
     expect(isPrimaryClick(click(0, true), false)).toBe(true);
+  });
+});
+
+describe("toggleTodoCheck", () => {
+  it("checks an open box and unchecks a done box", () => {
+    expect(toggleTodoCheck("- [ ] milk", 2)).toEqual({
+      from: 3,
+      to: 4,
+      insert: "x",
+    });
+    expect(toggleTodoCheck("- [x] milk", 2)).toEqual({
+      from: 3,
+      to: 4,
+      insert: " ",
+    });
+    expect(toggleTodoCheck("- [ ] milk", 4)?.insert).toBe("x");
+  });
+
+  it("returns undefined when the range is not a task box", () => {
+    expect(toggleTodoCheck("- milk", 0)).toBeUndefined();
   });
 });

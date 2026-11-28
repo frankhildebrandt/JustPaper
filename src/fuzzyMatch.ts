@@ -1,3 +1,4 @@
+import { baseName } from "./projectPath";
 const WORD_SEPARATOR = /[\s\-_./\\]/;
 
 export type NoteTags = {
@@ -135,7 +136,7 @@ function tokenMatchScore(haystack: string, token: string): number | undefined {
   if (!isSubsequence(haystack, token)) {
     return undefined;
   }
-  const base = basename(haystack);
+  const base = baseName(haystack);
   const basenamePenalty = isSubsequence(base, token) ? 0 : 2;
   const consecutive = haystack.includes(token) ? 0 : 1;
   return basenamePenalty + consecutive + wordStartPenalty(haystack, base, token);
@@ -174,7 +175,3 @@ function isSubsequence(haystack: string, needle: string): boolean {
   return true;
 }
 
-function basename(path: string): string {
-  const parts = path.split(/[/\\]/).filter(Boolean);
-  return parts[parts.length - 1] ?? path;
-}

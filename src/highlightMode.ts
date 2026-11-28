@@ -11,27 +11,6 @@ export type HighlightGesture =
   | { type: "keydown"; key: string }
   | { type: "click" };
 
-export type CheckedHighlightModeItems = {
-  none: boolean;
-  paragraph: boolean;
-  sentence: boolean;
-  headline: boolean;
-};
-
-/**
- * Returns which highlight-mode menu items should be checked.
- */
-export function checkedHighlightModeItems(
-  mode: HighlightMode,
-): CheckedHighlightModeItems {
-  return {
-    none: mode === "none",
-    paragraph: mode === "paragraph",
-    sentence: mode === "sentence",
-    headline: mode === "headline",
-  };
-}
-
 /**
  * Returns whether highlight painting should stay off after a user gesture.
  * Wheel suspends; a click or non-modifier key resumes.

@@ -9,6 +9,14 @@ export type SourceRange = {
   to: number;
 };
 
+export type SectionHeading = {
+  level: number;
+  from: number;
+};
+
+/** Supplies the document's headings; only called in headline mode. */
+export type HeadingProvider = () => readonly SectionHeading[];
+
 /**
  * Returns the in-focus source range for the caret, or undefined when
  * nothing should be dimmed.
@@ -17,7 +25,7 @@ export function focusRange(
   source: string,
   caret: number,
   mode: HighlightMode,
-  language: HeadlineLanguage = "markdown",
+  headings: HeadingProvider = () => headingsOf(source),
 ): SourceRange | undefined {
   if (mode === "none") {
     return undefined;
@@ -30,7 +38,7 @@ export function focusRange(
     return rangeAtCaret(sentenceRanges(source, paragraph), caret);
   }
   if (mode === "headline") {
-    return headlineRange(source, caret, language);
+    return headlineRange(source, caret, headings());
   }
   return undefined;
 }
@@ -42,9 +50,9 @@ export function dimRanges(
   source: string,
   caret: number,
   mode: HighlightMode,
-  language: HeadlineLanguage = "markdown",
+  headings: HeadingProvider = () => headingsOf(source),
 ): SourceRange[] {
-  const focus = focusRange(source, caret, mode, language);
+  const focus = focusRange(source, caret, mode, headings);
   if (!focus || (focus.from <= 0 && focus.to >= source.length)) {
     return [];
   }
@@ -148,9 +156,8 @@ function abbreviationPeriods(
 function headlineRange(
   source: string,
   caret: number,
-  language: HeadlineLanguage,
+  headings: readonly SectionHeading[],
 ): SourceRange | undefined {
-  const headings = headingSections(source, language);
   if (headings.length === 0) {
     return undefined;
   }
@@ -176,20 +183,28 @@ function headlineRange(
   return { from: current.from, to: sectionEnd };
 }
 
-type SectionHeading = {
-  level: number;
-  from: number;
-};
-
-function headingSections(
+/**
+ * Parses `source` and returns its headings. Editors pass their cached
+ * parse instead; this serves one-off callers such as the textarea.
+ */
+export function headingsOf(
   source: string,
-  language: HeadlineLanguage,
+  language: HeadlineLanguage = "markdown",
 ): SectionHeading[] {
   const blocks =
     language === "typst" ? parseTypst(source) : parseMarkdown(source);
+  return sectionHeadings(blocks);
+}
+
+/**
+ * Picks the headings out of parsed markdown or Typst blocks.
+ */
+export function sectionHeadings(
+  blocks: ReadonlyArray<{ kind: string; from: number; level?: number }>,
+): SectionHeading[] {
   const headings: SectionHeading[] = [];
   for (const block of blocks) {
-    if (block.kind === "heading") {
+    if (block.kind === "heading" && block.level !== undefined) {
       headings.push({ level: block.level, from: block.from });
     }
   }

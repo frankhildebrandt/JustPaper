@@ -1,4 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isTauriRuntime } from "./runtime";
 
 export const WINDOW_CONTROLS_EDGE_PX = 40;
 const VISIBLE_CLASS = "is-visible";
@@ -50,10 +51,6 @@ export function zoomAction(
     return "maximize";
   }
   return altKey ? "maximize" : "fullscreen";
-}
-
-function isTauriRuntime(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
 export type WindowChromeOptions = {

@@ -156,46 +156,6 @@ export function applyTheme(root: ThemeRoot, settings: AppSettings): void {
   root.setAttribute("data-accent", settings.highlightColor);
 }
 
-/**
- * Returns which font-size menu items should be checked.
- */
-export function checkedFontSizeItems(size: FontSize): Record<FontSize, boolean> {
-  return {
-    xs: size === "xs",
-    s: size === "s",
-    m: size === "m",
-    l: size === "l",
-    xl: size === "xl",
-  };
-}
-
-/**
- * Returns which highlight-color menu items should be checked.
- */
-export function checkedHighlightColorItems(
-  color: HighlightColor,
-): Record<HighlightColor, boolean> {
-  return {
-    blue: color === "blue",
-    orange: color === "orange",
-    red: color === "red",
-    pink: color === "pink",
-    green: color === "green",
-  };
-}
-
-/**
- * Returns which appearance menu items should be checked.
- */
-export function checkedAppearanceItems(
-  appearance: Appearance,
-): Record<Appearance, boolean> {
-  return {
-    light: appearance === "light",
-    dark: appearance === "dark",
-  };
-}
-
 function asFontSize(value: unknown): FontSize {
   return value === "xs" ||
     value === "s" ||

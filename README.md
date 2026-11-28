@@ -8,6 +8,8 @@ Open a single note, or a folder as a project. Then jump with **⌘P** / **Ctrl+P
 
 Release binaries are published for **macOS** (Apple Silicon), **Windows**, **Ubuntu** (`.deb`), and generic Linux (**AppImage**, also the Arch path).
 
+The macOS, Windows, and AppImage builds update themselves: a few seconds after launch JustPaper checks for a signed release and asks before installing. `.deb` and Arch installs update through their package manager.
+
 ### macOS (Homebrew Cask)
 
 ```bash

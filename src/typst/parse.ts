@@ -930,7 +930,7 @@ function skipNamedArg(
   }
   cursor = skipSpaces(source, cursor + 1, to);
   if (source[cursor] === "[") {
-    return readContentCell(source, cursor, DEFAULT_TYPST_FEATURES).to;
+    return contentEnd(source, cursor);
   }
   if (source[cursor] === "(" || source[cursor] === "{") {
     return consumeCodeBalanced(source, cursor) ?? to;
@@ -1176,32 +1176,18 @@ function findUnescaped(
   return undefined;
 }
 
+/**
+ * Returns the offset of the `]` closing a content block whose body starts at
+ * `from`, or undefined when it never closes. Nested hashes are skipped
+ * structurally (see `hashEnd`) instead of being parsed, which keeps deep
+ * nesting linear per level rather than exponential.
+ */
 function findContentClose(source: string, from: number): number | undefined {
   let cursor = from;
   while (cursor < source.length) {
-    const escaped = escapeLength(source, cursor);
-    if (escaped > 0) {
-      cursor += escaped;
-      continue;
-    }
-    const comment = matchComment(source, cursor);
-    if (comment) {
-      cursor = comment.to;
-      continue;
-    }
-    const raw = matchRaw(source, cursor);
-    if (raw) {
-      cursor = raw.to;
-      continue;
-    }
-    const math = matchMath(source, cursor);
-    if (math) {
-      cursor = math.to;
-      continue;
-    }
-    const hash = matchHash(source, cursor, DEFAULT_TYPST_FEATURES);
-    if (hash) {
-      cursor = hash.to;
+    const skipped = skipMarkupAtom(source, cursor);
+    if (skipped > cursor) {
+      cursor = skipped;
       continue;
     }
     if (source[cursor] === "]") {
@@ -1210,6 +1196,93 @@ function findContentClose(source: string, from: number): number | undefined {
     cursor += 1;
   }
   return undefined;
+}
+
+/**
+ * Returns the end of the escape, comment, raw, math, or hash starting at
+ * `from`, or `from` itself when none starts there.
+ */
+function skipMarkupAtom(source: string, from: number): number {
+  const escaped = escapeLength(source, from);
+  if (escaped > 0) {
+    return from + escaped;
+  }
+  const atom = matchComment(source, from) ?? matchRaw(source, from) ?? matchMath(source, from);
+  if (atom) {
+    return atom.to;
+  }
+  return hashEnd(source, from) ?? from;
+}
+
+/**
+ * Returns the end offset of the hash expression at `from` without building
+ * spans, mirroring the structure `matchHash` recognises.
+ */
+function hashEnd(source: string, from: number): number | undefined {
+  if (source[from] !== "#" || from + 1 >= source.length) {
+    return undefined;
+  }
+  const opener = source[from + 1];
+  if (opener === "[") {
+    return contentEnd(source, from + 1);
+  }
+  if (opener === "(" || opener === "{") {
+    return consumeCodeBalanced(source, from + 1);
+  }
+  const ident = readIdent(source, from + 1);
+  if (!ident) {
+    return undefined;
+  }
+  let cursor = ident.to;
+  while (source[cursor] === ".") {
+    const field = readIdent(source, cursor + 1);
+    if (!field) {
+      break;
+    }
+    cursor = field.to;
+  }
+  if (STATEMENT_KEYWORDS.has(ident.name)) {
+    return statementEnd(source, cursor);
+  }
+  if (source[cursor] === "(") {
+    cursor = consumeCodeBalanced(source, cursor) ?? source.length;
+  }
+  if (source[cursor] === "[") {
+    return contentEnd(source, cursor);
+  }
+  if (source[cursor] === "{") {
+    return consumeCodeBalanced(source, cursor);
+  }
+  return cursor;
+}
+
+/**
+ * Returns the offset just past the content block opened at `openAt`.
+ */
+function contentEnd(source: string, openAt: number): number {
+  const closeAt = findContentClose(source, openAt + 1);
+  return closeAt === undefined ? source.length : closeAt + 1;
+}
+
+/**
+ * Returns where a `#let`/`#set`/... statement ends: the line end, skipping
+ * balanced code and content blocks that may span lines.
+ */
+function statementEnd(source: string, from: number): number {
+  let cursor = from;
+  while (cursor < source.length && source[cursor] !== "\n") {
+    const skipped = skipCodeAtom(source, cursor);
+    if (skipped > cursor) {
+      cursor = skipped;
+    } else if (source[cursor] === "(" || source[cursor] === "{") {
+      cursor = consumeCodeBalanced(source, cursor) ?? source.length;
+    } else if (source[cursor] === "[") {
+      cursor = contentEnd(source, cursor);
+    } else {
+      cursor += 1;
+    }
+  }
+  return cursor;
 }
 
 function consumeCodeBalanced(source: string, from: number): number | undefined {

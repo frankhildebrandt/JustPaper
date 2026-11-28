@@ -10,6 +10,7 @@ import {
   type ViewModeBinding,
 } from "./viewMode";
 import { wikiLinkAt } from "./wikiLink";
+import { baseName } from "./projectPath";
 
 export type ParserMode =
   | "plain"
@@ -19,27 +20,6 @@ export type ParserMode =
   | "typstView";
 
 export const DEFAULT_PARSER_MODE: ParserMode = "plain";
-
-export type CheckedParserModeItems = {
-  plain: boolean;
-  markdownEdit: boolean;
-  markdownView: boolean;
-  typstEdit: boolean;
-  typstView: boolean;
-};
-
-/**
- * Returns which parser-mode menu items should be checked.
- */
-export function checkedParserModeItems(mode: ParserMode): CheckedParserModeItems {
-  return {
-    plain: mode === "plain",
-    markdownEdit: mode === "markdownEdit",
-    markdownView: mode === "markdownView",
-    typstEdit: mode === "typstEdit",
-    typstView: mode === "typstView",
-  };
-}
 
 /**
  * Maps a file path onto the current edit/view surface, leaving Nur Text alone.
@@ -63,7 +43,7 @@ export function parserModeForPath(
 }
 
 function pathExtension(path: string): string {
-  const name = path.split(/[/\\]/).pop() ?? path;
+  const name = baseName(path);
   const dot = name.lastIndexOf(".");
   if (dot <= 0) {
     return "";

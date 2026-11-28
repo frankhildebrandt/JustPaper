@@ -1,10 +1,7 @@
-export type CalloutFold = "none" | "open" | "closed";
-
 export type CalloutHead = {
   rawType: string;
   type: string;
   title: string | undefined;
-  fold: CalloutFold;
   /** End offset of `[!type]` / `[!type]+` within the line content. */
   markerTo: number;
 };
@@ -55,6 +52,7 @@ export function resolveCalloutType(raw: string): string {
 
 /**
  * Parses an Obsidian callout head from quote-line content (after `>`).
+ * A fold mark (`+`/`-`) belongs to the marker but is not modelled.
  */
 export function parseCalloutHead(content: string): CalloutHead | undefined {
   const match = content.match(CALLOUT_HEAD);
@@ -64,13 +62,10 @@ export function parseCalloutHead(content: string): CalloutHead | undefined {
   const rawType = match[1];
   const foldMark = match[2];
   const title = match[3]?.length ? match[3] : undefined;
-  const fold: CalloutFold =
-    foldMark === "+" ? "open" : foldMark === "-" ? "closed" : "none";
   return {
     rawType,
     type: resolveCalloutType(rawType),
     title,
-    fold,
     markerTo: 2 + rawType.length + 1 + (foldMark ? 1 : 0),
   };
 }

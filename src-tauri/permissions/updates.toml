@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-can-self-update"
+description = "Ask whether this install can update itself."
+commands.allow = ["can_self_update"]

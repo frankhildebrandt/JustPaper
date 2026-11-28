@@ -1,0 +1,50 @@
+export type SearchHit = {
+  path: string;
+  line: number;
+  text: string;
+};
+
+export type ProjectNote = {
+  path: string;
+  content: string;
+};
+
+export type DocumentContent = {
+  getText: () => string;
+  setText: (text: string, caretLine?: number, resetUndo?: boolean) => void;
+  getCaretOffset: () => number;
+  setCaretOffset: (offset: number) => void;
+  revealCaret: () => void;
+  focus: () => void;
+  onChange: (listener: () => void) => () => void;
+  onCaretOrDoc: (listener: () => void) => () => void;
+};
+
+export type DocumentBinding = {
+  newDocument: () => Promise<void>;
+  open: () => Promise<void>;
+  openFolder: () => Promise<void>;
+  openTypstDocument: () => Promise<void>;
+  save: () => Promise<boolean>;
+  saveAs: () => Promise<boolean>;
+  rename: (nextDisplayName: string) => Promise<boolean>;
+  openRecent: (path: string) => Promise<void>;
+  openProjectFile: (relativePath: string, caretLine?: number) => Promise<void>;
+  followWiki: (target: string) => Promise<void>;
+  followTypstInclude: (includePath: string) => Promise<void>;
+  listFiles: () => Promise<string[]>;
+  listAssets: () => Promise<string[]>;
+  readNotes: () => Promise<ProjectNote[]>;
+  search: (query: string) => Promise<SearchHit[]>;
+  tagsFor: (relativePath: string) => string[];
+  path: () => string | null;
+  projectRoot: () => string | null;
+  typstMain: () => string | null;
+  recents: () => string[];
+  prepareToQuit: () => Promise<boolean>;
+  goBack: () => Promise<void>;
+  goForward: () => Promise<void>;
+  onRecentsChange: (listener: () => void) => () => void;
+  onSessionChange: (listener: () => void) => () => void;
+  disconnect: () => void;
+};

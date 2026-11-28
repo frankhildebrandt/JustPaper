@@ -56,13 +56,6 @@ function overlappingTickTopsPx(
 }
 
 /**
- * Returns whether the Absatzmarkierungen menu item should be checked.
- */
-export function checkedParagraphNav(enabled: boolean): { paragraphNav: boolean } {
-  return { paragraphNav: enabled };
-}
-
-/**
  * Returns the paragraph index to highlight. A pointer offset from
  * scrolling wins over the caret.
  */

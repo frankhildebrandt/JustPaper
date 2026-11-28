@@ -10,8 +10,18 @@ import {
   tableWidgetRange,
   type GraphicSpan,
 } from "./graphicNav";
-import { parseMarkdown } from "./parse";
-import { cellContentRanges, parseTable } from "./parseTable";
+import { parseMarkdown, type TableBlock } from "./parse";
+import { cellContentRanges } from "./parseTable";
+
+/**
+ * The table block starting at `from` in `doc`, as the editor parses it.
+ */
+function tableAt(doc: string, from: number): TableBlock | undefined {
+  return parseMarkdown(doc).find(
+    (block): block is TableBlock => block.kind === "table" && block.from === from,
+  );
+}
+
 
 /**
  * Deterministic PRNG so failures are reproducible.
@@ -364,7 +374,7 @@ describe("fuzzy cell click mapping", () => {
       const before = rand() < 0.5 ? "lead\n\n" : "lead\n";
       const table = randomTable(rand);
       const doc = `${before}${table}\nafter`;
-      const parsed = parseTable(doc, before.length);
+      const parsed = tableAt(doc, before.length);
       if (!parsed) {
         failures.push(`trial ${trial}: not parsed`);
         continue;
@@ -775,7 +785,7 @@ describe("fuzzy cursor navigation", () => {
       "| `x` |\n|---|\n| **y** |",
     ];
     for (const doc of cases) {
-      const parsed = parseTable(doc, 0);
+      const parsed = tableAt(doc, 0);
       if (!parsed) {
         failures.push(`parse failed: ${doc}`);
         continue;

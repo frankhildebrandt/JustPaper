@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { verticalOriginPaddingPx } from "./pageLayout";
-import { checkedViewModeItems, verticalPaddingPx } from "./viewMode";
+import { verticalPaddingPx } from "./viewMode";
 
 describe("verticalPaddingPx", () => {
   it("insets the first line enough for the filename above it", () => {
@@ -25,18 +25,3 @@ describe("verticalPaddingPx", () => {
   });
 });
 
-describe("checkedViewModeItems", () => {
-  it("checks only Normal", () => {
-    expect(checkedViewModeItems("normal")).toEqual({
-      normal: true,
-      typewriter: false,
-    });
-  });
-
-  it("checks only Schreibmaschine", () => {
-    expect(checkedViewModeItems("typewriter")).toEqual({
-      normal: false,
-      typewriter: true,
-    });
-  });
-});

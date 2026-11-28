@@ -87,3 +87,24 @@ export function isSafeProjectRelative(path: string): boolean {
   }
   return depth > 0;
 }
+
+/**
+ * Returns the last segment of a `/` or `\` separated path.
+ */
+export function baseName(path: string): string {
+  const parts = normalizeFsPath(path).split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? path;
+}
+
+/**
+ * Returns the parent folder of `path`: "/" for top-level absolute paths and
+ * "" for bare names without a folder.
+ */
+export function dirName(path: string): string {
+  const trimmed = trimTrailingSlashes(normalizeFsPath(path));
+  const slash = trimmed.lastIndexOf("/");
+  if (slash <= 0) {
+    return slash === 0 ? "/" : "";
+  }
+  return trimmed.slice(0, slash);
+}

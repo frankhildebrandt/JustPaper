@@ -39,3 +39,17 @@ describe("workflow security", () => {
     );
   });
 });
+
+describe("workflow coverage", () => {
+  it("lints and tests the Rust backend on every pull request", () => {
+    const workflow = readWorkflow(".github/workflows/ci.yml");
+    expect(workflow).toContain("cargo fmt --check");
+    expect(workflow).toContain("cargo clippy --locked --all-targets -- -D warnings");
+    expect(workflow).toContain("cargo test --locked");
+  });
+
+  it("runs the Rust tests before building release binaries", () => {
+    const workflow = readWorkflow(".github/workflows/release.yml");
+    expect(workflow).toContain("cargo test --locked --manifest-path src-tauri/Cargo.toml");
+  });
+});
