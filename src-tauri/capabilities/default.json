@@ -2,7 +2,9 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-close",
@@ -31,17 +33,203 @@
     {
       "identifier": "opener:allow-open-url",
       "allow": [
-        { "url": "https://*" },
-        { "url": "http://*" }
+        {
+          "url": "https://*"
+        },
+        {
+          "url": "http://*"
+        }
+      ]
+    },
+    "opener:allow-reveal-item-in-dir",
+    {
+      "identifier": "opener:allow-open-path",
+      "allow": [
+        {
+          "path": "$HOME/**/*.pdf"
+        },
+        {
+          "path": "$HOME/**/*.PDF"
+        },
+        {
+          "path": "$HOME/**/*.png"
+        },
+        {
+          "path": "$HOME/**/*.PNG"
+        },
+        {
+          "path": "$HOME/**/*.jpg"
+        },
+        {
+          "path": "$HOME/**/*.JPG"
+        },
+        {
+          "path": "$HOME/**/*.jpeg"
+        },
+        {
+          "path": "$HOME/**/*.JPEG"
+        },
+        {
+          "path": "$HOME/**/*.gif"
+        },
+        {
+          "path": "$HOME/**/*.GIF"
+        },
+        {
+          "path": "$HOME/**/*.webp"
+        },
+        {
+          "path": "$HOME/**/*.WEBP"
+        },
+        {
+          "path": "$HOME/**/*.heic"
+        },
+        {
+          "path": "$HOME/**/*.HEIC"
+        },
+        {
+          "path": "$HOME/**/*.tif"
+        },
+        {
+          "path": "$HOME/**/*.TIF"
+        },
+        {
+          "path": "$HOME/**/*.tiff"
+        },
+        {
+          "path": "$HOME/**/*.TIFF"
+        },
+        {
+          "path": "$HOME/**/*.bmp"
+        },
+        {
+          "path": "$HOME/**/*.BMP"
+        },
+        {
+          "path": "$HOME/**/*.mp3"
+        },
+        {
+          "path": "$HOME/**/*.MP3"
+        },
+        {
+          "path": "$HOME/**/*.m4a"
+        },
+        {
+          "path": "$HOME/**/*.M4A"
+        },
+        {
+          "path": "$HOME/**/*.wav"
+        },
+        {
+          "path": "$HOME/**/*.WAV"
+        },
+        {
+          "path": "$HOME/**/*.flac"
+        },
+        {
+          "path": "$HOME/**/*.FLAC"
+        },
+        {
+          "path": "$HOME/**/*.ogg"
+        },
+        {
+          "path": "$HOME/**/*.OGG"
+        },
+        {
+          "path": "$HOME/**/*.mp4"
+        },
+        {
+          "path": "$HOME/**/*.MP4"
+        },
+        {
+          "path": "$HOME/**/*.m4v"
+        },
+        {
+          "path": "$HOME/**/*.M4V"
+        },
+        {
+          "path": "$HOME/**/*.mov"
+        },
+        {
+          "path": "$HOME/**/*.MOV"
+        },
+        {
+          "path": "$HOME/**/*.webm"
+        },
+        {
+          "path": "$HOME/**/*.WEBM"
+        },
+        {
+          "path": "$HOME/**/*.csv"
+        },
+        {
+          "path": "$HOME/**/*.CSV"
+        },
+        {
+          "path": "$HOME/**/*.rtf"
+        },
+        {
+          "path": "$HOME/**/*.RTF"
+        },
+        {
+          "path": "$HOME/**/*.epub"
+        },
+        {
+          "path": "$HOME/**/*.EPUB"
+        },
+        {
+          "path": "$HOME/**/*.docx"
+        },
+        {
+          "path": "$HOME/**/*.DOCX"
+        },
+        {
+          "path": "$HOME/**/*.xlsx"
+        },
+        {
+          "path": "$HOME/**/*.XLSX"
+        },
+        {
+          "path": "$HOME/**/*.pptx"
+        },
+        {
+          "path": "$HOME/**/*.PPTX"
+        },
+        {
+          "path": "$HOME/**/*.odt"
+        },
+        {
+          "path": "$HOME/**/*.ODT"
+        },
+        {
+          "path": "$HOME/**/*.ods"
+        },
+        {
+          "path": "$HOME/**/*.ODS"
+        },
+        {
+          "path": "$HOME/**/*.odp"
+        },
+        {
+          "path": "$HOME/**/*.ODP"
+        }
       ]
     },
     {
-      "identifier": "opener:allow-open-path",
-      "allow": [{ "path": "$HOME/**" }]
-    },
-    {
       "identifier": "fs:scope",
-      "allow": [{ "path": "$HOME/**" }]
+      "allow": [
+        {
+          "path": "$HOME/**"
+        }
+      ],
+      "deny": [
+        {
+          "path": "$HOME/Library/LaunchAgents/**"
+        },
+        {
+          "path": "$HOME/AppData/**"
+        }
+      ]
     }
   ]
 }
