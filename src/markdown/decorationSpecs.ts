@@ -1,13 +1,10 @@
-import { caretRevealsTable, tableWidgetRange } from "./graphicTable";
+import { graphicRevealRanges } from "./graphicNav";
+import { tableWidgetRange } from "./graphicTable";
 import type { Block, HeadingLevel, InlineSpan } from "./parse";
-import { parseInlineMarkdown } from "./parse";
-import {
-  DEFAULT_MARKDOWN_FEATURES,
-  type MarkdownFeatures,
-} from "./features";
 import type { CellNode } from "./tableCells";
 import { richTableGrid, cellNodesFromSpans } from "./tableCells";
 import { cellContentRanges } from "./parseTable";
+import { caretReveals, caretWithin, type RevealTrace } from "./syntaxReveal";
 
 export type DecorationKind =
   | `line-h${HeadingLevel}`
@@ -73,7 +70,8 @@ export type DecorationOptions = {
   graphic?: boolean;
   source?: string;
   caret?: number;
-  features?: MarkdownFeatures;
+  /** Collects the caret questions asked, to tell when a rebuild is needed. */
+  trace?: RevealTrace;
 };
 
 /**
@@ -211,8 +209,7 @@ export function decorationSpecs(
     if (block.kind === "table") {
       if (graphicBlock(options, block)) {
         const source = options.source;
-        const features = options.features ?? DEFAULT_MARKDOWN_FEATURES;
-        const grid = richTableGrid(source, block, features);
+        const grid = richTableGrid(source, block);
         const range = tableWidgetRange(source, block);
         specs.push({
           kind: "table-widget",
@@ -247,11 +244,7 @@ export function decorationSpecs(
           });
         }
       }
-      if (options.source !== undefined) {
-        specs.push(
-          ...tableCellInlineSpecs(options.source, block, options),
-        );
-      }
+      specs.push(...tableCellInlineSpecs(block, options));
       if (hideTo !== undefined && hideTo > block.delimiter.from) {
         specs.push({
           kind: "hide",
@@ -347,55 +340,6 @@ export function todoBoxRanges(
   return ranges;
 }
 
-/**
- * Fingerprint of which marks/widgets are revealed for the current caret.
- * Stable while the caret stays inside the same construct.
- */
-export function decorationRevealKey(
-  blocks: Block[],
-  options: DecorationOptions,
-): string {
-  return decorationSpecs(blocks, options)
-    .filter((spec) => isRevealSpec(spec.kind))
-    .map((spec) => `${spec.kind}:${spec.from}:${spec.to}`)
-    .join("|");
-}
-
-/**
- * Ranges the caret must skip: ATX prefix, todo box, and currently hidden marks.
- */
-export function atomicSyntaxRanges(
-  blocks: Block[],
-  options: DecorationOptions,
-): { from: number; to: number }[] {
-  const ranges = [
-    ...headingPrefixRanges(blocks),
-    ...todoBoxRanges(blocks),
-  ];
-  for (const spec of decorationSpecs(blocks, options)) {
-    if (spec.kind === "hide" && spec.to > spec.from) {
-      ranges.push({ from: spec.from, to: spec.to });
-    }
-  }
-  return ranges;
-}
-
-function isRevealSpec(kind: DecorationKind): boolean {
-  return (
-    kind === "hide" ||
-    kind === "mark" ||
-    kind === "atx" ||
-    kind === "fence" ||
-    kind === "frontmatter" ||
-    kind === "table-widget" ||
-    kind === "code-widget" ||
-    kind === "quote-widget" ||
-    kind === "image-widget" ||
-    kind === "todo-widget" ||
-    kind === "hr-widget"
-  );
-}
-
 function graphicSource(
   options: DecorationOptions,
 ): options is DecorationOptions & { source: string } {
@@ -413,10 +357,20 @@ function graphicBlock(
   if (options.graphic !== true || options.source === undefined) {
     return false;
   }
-  if (options.showMarks && caretRevealsTable(options.source, block, options.caret)) {
-    return false;
-  }
-  return true;
+  return !(options.showMarks && caretOpensBlock(options, options.source, block));
+}
+
+/**
+ * Whether the caret sits where an edited graphic block shows its source.
+ */
+function caretOpensBlock(
+  options: DecorationOptions,
+  source: string,
+  block: { from: number; to: number },
+): boolean {
+  return graphicRevealRanges(source, block).some((range) =>
+    caretWithin(options, range.from, range.to),
+  );
 }
 
 function widgetTo(source: string, to: number): number {
@@ -435,41 +389,17 @@ function marksShown(
   from: number,
   to: number,
 ): boolean {
-  if (options.graphic !== true) {
-    return true;
-  }
-  if (!options.showMarks) {
-    return false;
-  }
-  if (options.caret === undefined) {
-    return true;
-  }
-  return options.caret >= from && options.caret <= to;
+  return options.graphic !== true || caretReveals(options, from, to);
 }
 
 /**
  * Emits inline decorations for markdown inside table cells (source mode).
  */
 function tableCellInlineSpecs(
-  source: string,
   block: Extract<Block, { kind: "table" }>,
   options: DecorationOptions,
 ): DecorationSpec[] {
-  const features = options.features ?? DEFAULT_MARKDOWN_FEATURES;
-  const specs: DecorationSpec[] = [];
-  for (const row of [block.header, ...block.rows]) {
-    for (const cell of cellContentRanges(source, row)) {
-      for (const span of parseInlineMarkdown(
-        source,
-        cell.from,
-        cell.to,
-        features,
-      )) {
-        specs.push(...inlineSpecs(span, options));
-      }
-    }
-  }
-  return specs;
+  return block.cells.flat(2).flatMap((span) => inlineSpecs(span, options));
 }
 
 /**

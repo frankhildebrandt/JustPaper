@@ -1,0 +1,69 @@
+import { Prec, type EditorState, type Extension } from "@codemirror/state";
+import { EditorView, keymap, type KeyBinding } from "@codemirror/view";
+import { backendFor } from "./backendFor";
+import type { TextEdit } from "./languageBackend";
+
+type EditAt = (state: EditorState, pos: number) => TextEdit | undefined;
+
+/**
+ * Heading keys: the language's heading mark adds a level at the line
+ * start, Backspace in the prefix removes one.
+ */
+export function headingKeymap(): Extension {
+  const addWith = (key: string): KeyBinding => ({
+    key,
+    run: (view) => {
+      const backend = backendFor(view.state);
+      return backend.headingKey === key && applyHeadingEdit(view, backend.addHeading);
+    },
+  });
+  return Prec.high(
+    keymap.of([
+      addWith("#"),
+      addWith("="),
+      {
+        key: "Backspace",
+        run: (view) =>
+          applyHeadingEdit(view, backendFor(view.state).removeHeading),
+      },
+    ]),
+  );
+}
+
+/**
+ * Mod-Enter flips the task box on the caret line (editable documents only).
+ */
+export const toggleTodoKey: KeyBinding = {
+  key: "Mod-Enter",
+  run: (view) => {
+    const state = view.state;
+    if (state.readOnly) {
+      return false;
+    }
+    const toggle = backendFor(state).toggleTodo(state, state.selection.main.head);
+    if (!toggle) {
+      return false;
+    }
+    view.dispatch({ changes: toggle });
+    return true;
+  },
+};
+
+/**
+ * Applies a heading edit at an empty selection in an editable view.
+ */
+function applyHeadingEdit(view: EditorView, editAt: EditAt): boolean {
+  const selection = view.state.selection.main;
+  if (!view.state.facet(EditorView.editable) || !selection.empty) {
+    return false;
+  }
+  const edit = editAt(view.state, selection.head);
+  if (!edit) {
+    return false;
+  }
+  view.dispatch({
+    changes: { from: edit.from, to: edit.to, insert: edit.insert },
+    selection: edit.caret === undefined ? undefined : { anchor: edit.caret },
+  });
+  return true;
+}

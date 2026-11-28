@@ -7,7 +7,17 @@ import {
   graphicSelection,
   tableClickPos,
 } from "./graphicNav";
-import { parseTable } from "./parseTable";
+import { parseMarkdown, type TableBlock } from "./parse";
+
+/**
+ * The table block starting at `from` in `doc`, as the editor parses it.
+ */
+function tableAt(doc: string, from: number): TableBlock | undefined {
+  return parseMarkdown(doc).find(
+    (block): block is TableBlock => block.kind === "table" && block.from === from,
+  );
+}
+
 
 const source = "|a|\n|-|\n|b|\nnext";
 const table = { from: 0, to: 11 };
@@ -129,7 +139,7 @@ describe("enterGraphicAcross", () => {
 describe("tableClickPos", () => {
   it("maps a clicked header or body cell to its content offset", () => {
     const doc = "| a | b |\n| --- | --- |\n| 1 | 2 |";
-    const parsed = parseTable(doc, 0)!;
+    const parsed = tableAt(doc, 0)!;
     expect(tableClickPos(doc, parsed, 0, 0)).toBe(2);
     expect(tableClickPos(doc, parsed, 0, 1)).toBe(6);
     expect(tableClickPos(doc, parsed, 1, 0)).toBe(26);

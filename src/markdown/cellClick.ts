@@ -5,6 +5,7 @@ import {
 import type { InlineSpan } from "./parse";
 import { parseInlineMarkdown } from "./parse";
 import { nativeCaretFromPoint } from "./caretPoint";
+import { glyphRanges } from "./glyphRanges";
 
 /**
  * Maps a displayed-character index inside a rendered cell to a source offset
@@ -106,45 +107,53 @@ export function displayOffsetFromPoint(
   return 0;
 }
 
+/** Left edge of a visible glyph and its display offset in the cell text. */
+type GlyphEdge = { left: number; offset: number };
+
+/**
+ * Display offset of the glyph whose left edge is nearest to `clientX`, or
+ * the text end when the pointer is right of the last glyph.
+ */
 function offsetFromGlyphEdges(
-  edges: number[],
+  edges: GlyphEdge[],
   textLength: number,
   clientX: number,
 ): number {
   if (edges.length === 0) {
     return 0;
   }
-  let best = 0;
-  let bestDist = Infinity;
-  for (let index = 0; index < edges.length; index += 1) {
-    const dist = Math.abs(edges[index] - clientX);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = index;
+  let best = edges[0];
+  for (const edge of edges) {
+    if (Math.abs(edge.left - clientX) < Math.abs(best.left - clientX)) {
+      best = edge;
     }
   }
-  const last = edges[edges.length - 1];
-  if (clientX > last + 1) {
+  if (clientX > edges[edges.length - 1].left + 1) {
     return textLength;
   }
-  return best;
+  return best.offset;
 }
 
-function glyphLeftEdges(cell: HTMLElement): number[] {
-  const edges: number[] = [];
+/**
+ * Visible glyph edges in display order; emoji count as one glyph.
+ */
+function glyphLeftEdges(cell: HTMLElement): GlyphEdge[] {
+  const edges: GlyphEdge[] = [];
   const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  let seen = 0;
   let node = walker.nextNode();
   while (node) {
     const text = node.textContent ?? "";
-    for (let index = 0; index < text.length; index += 1) {
+    for (const glyph of glyphRanges(text)) {
       const range = document.createRange();
-      range.setStart(node, index);
-      range.setEnd(node, index + 1);
+      range.setStart(node, glyph.from);
+      range.setEnd(node, glyph.to);
       const rect = range.getBoundingClientRect();
       if (rect.width > 0 || rect.height > 0) {
-        edges.push(rect.left);
+        edges.push({ left: rect.left, offset: seen + glyph.from });
       }
     }
+    seen += text.length;
     node = walker.nextNode();
   }
   return edges;

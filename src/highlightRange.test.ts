@@ -3,6 +3,7 @@ import {
   activeParagraphIndex,
   dimRanges,
   focusRange,
+  headingsOf,
   paragraphRanges,
 } from "./highlightRange";
 
@@ -103,7 +104,9 @@ describe("focusRange", () => {
   });
 
   it("keeps a Typst heading section in focus", () => {
-    expect(focusRange("= Title\nhello", 9, "headline", "typst")).toEqual({
+    expect(focusRange("= Title\nhello", 9, "headline", () =>
+        headingsOf("= Title\nhello", "typst"),
+      )).toEqual({
       from: 0,
       to: 13,
     });

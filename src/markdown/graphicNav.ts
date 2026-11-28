@@ -30,6 +30,22 @@ export function graphicEnterEnd(source: string, span: GraphicSpan): number {
 }
 
 /**
+ * Inclusive caret ranges that reveal a graphic block's source: the replaced
+ * range, plus the document end when the file ends at the block.
+ */
+export function graphicRevealRanges(
+  source: string,
+  span: GraphicSpan,
+): GraphicSpan[] {
+  const range = tableWidgetRange(source, span);
+  const ranges = [{ from: range.from, to: range.to - 1 }];
+  if (span.to === source.length) {
+    ranges.push({ from: span.to, to: span.to });
+  }
+  return ranges;
+}
+
+/**
  * Returns true when the caret sits inside the block and the source should show.
  */
 export function caretRevealsTable(
@@ -40,12 +56,9 @@ export function caretRevealsTable(
   if (caret === undefined) {
     return false;
   }
-  const range = tableWidgetRange(source, span);
-  if (caret >= range.from && caret < range.to) {
-    return true;
-  }
-  // File ends at the block: keep source open with the caret at EOF.
-  return caret === span.to && caret === source.length;
+  return graphicRevealRanges(source, span).some(
+    (range) => caret >= range.from && caret <= range.to,
+  );
 }
 
 /**

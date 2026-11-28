@@ -12,26 +12,35 @@ import { bindLinkFollow, followHrefAt, linkElement } from "./widgetLinks";
 /**
  * Renders a GFM table as a real HTML table. In Edit a click opens the source;
  * links follow on Cmd/Ctrl-click. `features` are the ones the cells were
- * rendered with, so clicks map back onto the right source offset.
+ * rendered with, so clicks map back onto the right source offset. Cell
+ * positions are kept relative to the widget start (`from`), so an edit
+ * above the table does not force a DOM rebuild.
  */
 export class TableWidget extends WidgetType {
+  readonly cellOffsets: Array<Array<{ from: number; to: number }>>;
+
   constructor(
     readonly header: CellNode[][],
     readonly rows: CellNode[][][],
-    readonly cellPositions: Array<Array<{ from: number; to: number }>>,
+    cellPositions: Array<Array<{ from: number; to: number }>>,
+    from: number,
     readonly opensSource: boolean,
     readonly features: MarkdownFeatures,
   ) {
     super();
+    this.cellOffsets = cellPositions.map((row) =>
+      row.map((cell) => ({ from: cell.from - from, to: cell.to - from })),
+    );
   }
 
+  /** Same cells, layout and behaviour, wherever the table sits. */
   eq(other: TableWidget): boolean {
     return (
       this.opensSource === other.opensSource &&
       this.features === other.features &&
-      JSON.stringify(this.header) === JSON.stringify(other.header) &&
-      JSON.stringify(this.rows) === JSON.stringify(other.rows) &&
-      JSON.stringify(this.cellPositions) === JSON.stringify(other.cellPositions)
+      sameData(this.header, other.header) &&
+      sameData(this.rows, other.rows) &&
+      sameData(this.cellOffsets, other.cellOffsets)
     );
   }
 
@@ -43,11 +52,11 @@ export class TableWidget extends WidgetType {
     const table = document.createElement("table");
     table.className = "md-table-graphic";
     const thead = document.createElement("thead");
-    thead.append(rowEl("th", this.header, this.cellPositions[0]));
+    thead.append(rowEl("th", this.header, this.cellOffsets[0]));
     table.append(thead);
     const tbody = document.createElement("tbody");
     this.rows.forEach((row, index) => {
-      tbody.append(rowEl("td", row, this.cellPositions[index + 1]));
+      tbody.append(rowEl("td", row, this.cellOffsets[index + 1]));
     });
     table.append(tbody);
     wrap.append(table);
@@ -57,6 +66,7 @@ export class TableWidget extends WidgetType {
         return (
           sourcePosFromTablePoint(
             (from, to) => view.state.doc.sliceString(from, to),
+            view.posAtDOM(wrap),
             wrap,
             event.clientX,
             event.clientY,
@@ -75,21 +85,28 @@ export class TableWidget extends WidgetType {
 
 /**
  * Renders a fenced code block as a numbered card. In Edit a click opens source.
+ * The body offset is kept relative to the widget start, so an edit above
+ * the block does not force a DOM rebuild.
  */
 export class CodeWidget extends WidgetType {
+  readonly bodyOffset: number;
+
   constructor(
     readonly language: string,
     readonly body: string,
-    readonly opensSource = false,
-    readonly bodyFrom = 0,
+    readonly opensSource: boolean,
+    bodyFrom: number,
+    from: number,
   ) {
     super();
+    this.bodyOffset = bodyFrom - from;
   }
 
+  /** Same code, language and behaviour, wherever the block sits. */
   eq(other: CodeWidget): boolean {
     return (
       this.opensSource === other.opensSource &&
-      this.bodyFrom === other.bodyFrom &&
+      this.bodyOffset === other.bodyOffset &&
       this.language === other.language &&
       this.body === other.body
     );
@@ -134,7 +151,7 @@ export class CodeWidget extends WidgetType {
     if (this.opensSource) {
       bindOpenSource(wrap, view, (event) =>
         sourcePosFromCodeClick(
-          this.bodyFrom,
+          view.posAtDOM(wrap) + this.bodyOffset,
           this.body,
           wrap,
           event.clientX,
@@ -353,6 +370,13 @@ function nodeToDom(node: CellNode): Node {
     return el;
   }
   return document.createTextNode("");
+}
+
+/**
+ * Structural equality of plain widget data (cell trees, offsets).
+ */
+function sameData(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 function sameCells(left: string[], right: string[]): boolean {
