@@ -17,11 +17,13 @@ export const POINTER_GESTURE_END_EVENTS: ReadonlyArray<{
 /**
  * Calls `end` once on the first gesture-ending event on `target` and detaches
  * all listeners. The returned function detaches them without calling `end`.
+ * Capture is passed as an options object: Node's EventTarget (used by the
+ * tests) ignores a boolean capture flag when removing listeners.
  */
 export function onGestureEnd(target: EventTarget, end: () => void): () => void {
   const detach = (): void => {
     for (const { type, capture } of POINTER_GESTURE_END_EVENTS) {
-      target.removeEventListener(type, finish, capture);
+      target.removeEventListener(type, finish, { capture });
     }
   };
   const finish = (): void => {
@@ -29,7 +31,7 @@ export function onGestureEnd(target: EventTarget, end: () => void): () => void {
     end();
   };
   for (const { type, capture } of POINTER_GESTURE_END_EVENTS) {
-    target.addEventListener(type, finish, capture);
+    target.addEventListener(type, finish, { capture });
   }
   return detach;
 }
