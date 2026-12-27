@@ -72,7 +72,8 @@
     "category": "Productivity",
     "resources": {
       "HyprTools.json": "HyprTools.json",
-      "../src/rhymes/data/SOURCES.md": "RhymeSources.md"
+      "../src/rhymes/data/SOURCES.md": "RhymeSources.md",
+      "../src/synonyms/data/SOURCES.md": "SynonymSources.md"
     },
     "fileAssociations": [
       {

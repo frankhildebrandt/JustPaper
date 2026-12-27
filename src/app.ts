@@ -31,6 +31,7 @@ import { installSettingsPage } from "./settingsPage";
 import { ASSISTANT_SECTION } from "./settingsPage/assistantSection";
 import { bindStartHint } from "./startHint";
 import { bindStatusBar } from "./statusBar";
+import { bindSynonyms } from "./synonyms/synonymPanel";
 import { bindTextPanel } from "./textPanel";
 import { bindTheme } from "./theme";
 import { bindUpdates } from "./updates/bindUpdates";
@@ -145,6 +146,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   const textPanel = bindTextPanel(textPanelRoot, () => resumeWriting(editor));
   keepCaretAbove(textPanelRoot, editor, host);
   const rhymes = bindRhymes(editor, createWordPanel(textPanel, "Reime"), settings);
+  const synonyms = bindSynonyms(editor, createWordPanel(textPanel, "Synonyme"), settings);
   const assistant = createAssistant({
     editor,
     panel: bindAssistantPanel(textPanel),
@@ -170,6 +172,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       openCommands: () => openCommands(palette, specs, windows),
       openOutline: () => openOutline(palette, editor),
       openRhymes: rhymes.open,
+      openSynonyms: synonyms.open,
     });
   const menu = bindAppMenu(specs, appWindows);
   const refreshStartHint = installStartHint(editor, paperDoc, project, windows);
@@ -196,6 +199,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
 
   paperDoc.onSessionChange(() => {
     rhymes.close();
+    synonyms.close();
     syncDocument();
     syncLinkHelper.forgetFiles();
     menu.rebuild();

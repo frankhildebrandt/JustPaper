@@ -124,7 +124,7 @@ it("offers crude words only with the setting, from the next opening on", async (
   const { start, look, settings } = mountRhymes("");
   await start();
   expect(await look("Barsch")).not.toContain("Arsch");
-  settings.crudeRhymes = true;
+  settings.crudeWords = true;
   await start();
   expect(await look("Barsch")).toContain("Arsch");
 });

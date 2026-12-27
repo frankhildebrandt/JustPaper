@@ -55,6 +55,13 @@
   color: var(--accent);
 }
 
+/* Long words break before they make the panel scroll sideways. */
+.word-panel-effect,
+.word-panel-note,
+.word-panel-word {
+  overflow-wrap: anywhere;
+}
+
 .word-panel-effect,
 .word-panel-note {
   margin: 0 0 8px;
@@ -71,6 +78,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+}
+
+/* Meanings without a heading are told apart by a thin line. */
+.word-panel-group + .word-panel-group:not(:has(.word-panel-group-title)) {
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.word-panel-results > .word-panel-note:not(:last-child) {
+  margin: 0;
 }
 
 .word-panel-group-title {
@@ -92,4 +109,10 @@
 .text-panel .word-panel-word {
   font-family: var(--prose-font);
   font-size: 15px;
+}
+
+.text-panel .word-panel-label {
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  font-family: var(--ui-font);
+  font-size: 11px;
 }

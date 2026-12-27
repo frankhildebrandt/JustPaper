@@ -1,7 +1,7 @@
 import { EditorSelection, Transaction, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
-/** Marks text the writer picked: a suggestion of the AI or the spelling check, or a rhyme. */
+/** Marks text the writer picked: a suggestion of the AI or the spelling check, or another word. */
 export const PICKED_SUGGESTION = "input.suggestion";
 
 const REVISIONS = ["delete", "undo", "redo", "move", "input.replace"];

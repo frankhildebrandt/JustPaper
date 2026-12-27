@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isCrude, isSlur } from "../../scripts/rhyme-words-rude.mjs";
+import { isCrude, isSlur } from "../../scripts/rude-words.mjs";
 import german from "./data/de.txt?raw";
 import english from "./data/en.txt?raw";
 import { readWordList } from "./wordList";
@@ -25,4 +25,11 @@ it.each([
   ["en", ["white", "space", "pontiff", "mickey", "gay", "jewish"]],
 ] as const)("leaves neutral words alone in %s", (language, words) => {
   expect(words.filter((word) => isSlur(word, language))).toEqual([]);
+});
+
+it.each([
+  ["de", ["poppen", "notgeil", "Pussys"]],
+  ["en", ["crap", "crappy", "blowjob"]],
+] as const)("marks words that count as crude among the synonyms too in %s", (language, words) => {
+  expect(words.filter((word) => !LISTS[language].isCrude(word))).toEqual([]);
 });
