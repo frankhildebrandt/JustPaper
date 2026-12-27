@@ -7,6 +7,8 @@ const quoted = (name: string): string => `„${name}“`;
  */
 export const messages = {
   cannotSave: (name: string) => `${quoted(name)} konnte nicht gespeichert werden.`,
+  unreadable: (name: string) =>
+    `${quoted(name)} kann nicht gelesen werden und wurde deshalb nicht überschrieben. Der Text im Editor ist nicht gespeichert. „Speichern unter …“ ist weiter möglich.`,
   cannotOpen: (name: string) => `${quoted(name)} konnte nicht geöffnet werden.`,
   tooLarge: (name: string) =>
     `${quoted(name)} ist größer als ${MAX_DOCUMENT_MEGABYTES} MB.`,

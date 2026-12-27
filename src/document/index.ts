@@ -90,6 +90,7 @@ export function bindDocument(
     buffer,
     queue,
     overwrite: (path) => saving.overwrite(path),
+    reportUnreadable: (path) => saving.reportUnreadable(path),
   });
   const saving = bindSaving({
     store,

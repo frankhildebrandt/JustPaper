@@ -14,7 +14,8 @@ type WatchOptions = {
 
 /**
  * File system access the document layer needs; every path is absolute.
- * `readText` throws `DocumentTooLargeError` above the document size budget.
+ * `readText` throws `DocumentTooLargeError` above the document size budget and
+ * `DocumentMissingError` only when there is certainly no file.
  */
 export type FileSystemPort = {
   readText: (path: string) => Promise<string>;
