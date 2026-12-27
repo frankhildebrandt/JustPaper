@@ -4,7 +4,7 @@ import { backendFor } from "./backendFor";
 import {
   assetBaseField,
   DECORATION_EFFECTS,
-  featuresField,
+  externalImagesField,
   pointerSelectingField,
   setPointerSelecting,
   showMarksField,
@@ -85,7 +85,7 @@ function followsCaret(transaction: Transaction): boolean {
 function passRanges(state: EditorState): PassRanges {
   const context = {
     assetBase: state.field(assetBaseField).dir,
-    features: state.field(featuresField),
+    externalImages: state.field(externalImagesField),
     editable: state.field(showMarksField),
   };
   return (pass: SyntaxPass) => ({

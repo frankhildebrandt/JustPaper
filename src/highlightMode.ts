@@ -1,6 +1,6 @@
 import { isModifierKey } from "./editorEvents";
 
-export type HighlightMode = "none" | "paragraph" | "sentence" | "headline";
+export type HighlightMode = "none" | "line" | "sentence" | "paragraph" | "headline";
 
 type HighlightModeBinding = {
   setHighlightMode: (mode: HighlightMode) => void;

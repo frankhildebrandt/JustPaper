@@ -1,9 +1,8 @@
 import { expect, it } from "vitest";
-import { DEFAULT_TYPST_FEATURES } from "./features";
 import { parseTypst } from "./parse";
 
-function inline(source: string, features = DEFAULT_TYPST_FEATURES) {
-  const block = parseTypst(source, features)[0];
+function inline(source: string) {
+  const block = parseTypst(source)[0];
   if (!block || block.kind === "codeblock") throw new Error("Expected inline content");
   return block.children;
 }
@@ -14,11 +13,6 @@ it("keeps raw, math, escaped hashes and function arguments out of typographic su
   const substitutions = spans.filter((s) => s.kind === "symbol" || s.kind === "smartquote");
   expect(substitutions.map((s) => s.glyph)).toEqual(["“", "—", "”"]);
   expect(spans.filter((s) => s.kind === "hash").map((s) => s.name)).toEqual(["rect"]);
-  expect(
-    inline(source, { ...DEFAULT_TYPST_FEATURES, smartquote: false, symbols: false }).some(
-      (s) => s.kind === "symbol" || s.kind === "smartquote",
-    ),
-  ).toBe(false);
 });
 
 it("resumes parsing after a multiline content block with nested calls and quoted brackets", () => {

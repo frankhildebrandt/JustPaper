@@ -28,8 +28,13 @@
   flex: none;
 }
 
+.status-bar > :empty:not(.status-path) {
+  display: none;
+}
+
 @media (max-width: 460px) {
-  .status-words {
+  .status-words,
+  .status-speech {
     display: none;
   }
 }

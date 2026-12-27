@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import { DEFAULT_MARKDOWN_FEATURES } from "./features";
 import { parseMarkdown } from "./parse";
 
 it("interrupts a paragraph for a table and leaves the next non-table line alone", () => {
@@ -51,17 +50,4 @@ it("keeps heading syntax inside frontmatter and unclosed code out of the outline
   expect(blocks.map((b) => b.kind)).toEqual(["frontmatter", "heading", "codeblock"]);
   expect(blocks.at(-1)).toMatchObject({ language: "js", to: source.length, close: undefined });
   expect(parseMarkdown("---\n# Title").map((b) => b.kind)).toEqual(["hr", "heading"]);
-});
-
-it("leaves disabled syntax as text without swallowing enabled nested constructs", () => {
-  const features = {
-    ...DEFAULT_MARKDOWN_FEATURES,
-    heading: false,
-    wiki: false,
-    table: false,
-    todo: false,
-  };
-  const blocks = parseMarkdown("# [[Title]] **ok**\n\n| x |\n| - |\n\n- [x] item", features);
-  expect(blocks.map((block) => block.kind)).toEqual(["paragraph", "paragraph", "paragraph"]);
-  expect(blocks[0]).toMatchObject({ children: [{ kind: "text" }, { kind: "strong" }] });
 });

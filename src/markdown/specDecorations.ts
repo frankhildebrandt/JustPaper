@@ -2,7 +2,6 @@ import type { Range } from "@codemirror/state";
 import { Decoration } from "@codemirror/view";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { DecorationSpec } from "./decorationSpecs";
-import type { MarkdownFeatures } from "./features";
 import {
   CodeWidget,
   HrWidget,
@@ -53,7 +52,7 @@ function memoized(
 /** Editor state that widgets need beyond the spec itself. */
 type WidgetContext = {
   assetBase: string | null;
-  features: MarkdownFeatures;
+  externalImages: boolean;
   editable: boolean;
 };
 
@@ -100,7 +99,7 @@ export function specToRanges(
           displayImageSrc(
             spec.href,
             context.assetBase,
-            context.features.externalImage,
+            context.externalImages,
           ),
           spec.alt,
         ),

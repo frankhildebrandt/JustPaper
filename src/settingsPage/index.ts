@@ -3,7 +3,7 @@ import { isTauriRuntime } from "../runtime";
 import type { SettingsBinding } from "../settings";
 import type { UpdateController } from "../updates/updateController";
 import { bindSettingsPage, type SettingsPage } from "./bindSettingsPage";
-import { appearanceSection, editorSection, markdownSection, typstSection } from "./sections";
+import { appearanceSection, writingSection } from "./sections";
 import { updatesSection } from "./updatesSection";
 
 type SettingsPageDeps = {
@@ -23,10 +23,8 @@ export function installSettingsPage(deps: SettingsPageDeps): SettingsPage {
   let version = "…";
   const page = bindSettingsPage(deps.root, {
     sections: () => [
+      writingSection(settings),
       appearanceSection(settings),
-      editorSection(settings),
-      markdownSection(settings),
-      typstSection(settings),
       updatesSection({ settings, updates, version }),
     ],
     background: deps.background,

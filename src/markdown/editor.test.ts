@@ -3,7 +3,6 @@ import { undo } from "@codemirror/commands";
 import { runScopeHandlers } from "@codemirror/view";
 import { afterEach, expect, it, vi } from "vitest";
 import { mountEditor } from "./editor.testkit";
-import { DEFAULT_MARKDOWN_FEATURES } from "./features";
 import { graphicWidgetFromDomPos } from "./graphicWidgetDom";
 import { ImageWidget } from "./inlineWidgets";
 import { domPosFromGlyphPoint } from "./visualPos";
@@ -53,7 +52,7 @@ it.each([
   },
 );
 
-it("recomputes section focus when the language or heading support changes", () => {
+it("recomputes section focus when the language changes", () => {
   const { editor, parent } = mountEditor();
   editor.setDocument("# A\n\n= Intro\n\nparagraph\n\n# B\n\nother\n\n= End", 5, true);
   editor.setHighlightMode("headline");
@@ -65,8 +64,6 @@ it("recomputes section focus when the language or heading support changes", () =
   expect(dimmed()).toContain("End");
   editor.setPath("note.md");
   expect(dimmed()).toContain("other");
-  editor.setMarkdownFeatures({ ...DEFAULT_MARKDOWN_FEATURES, heading: false });
-  expect(dimmed()).toBe("");
 });
 
 it("switches editable quote lines to a formatted callout without duplicating its title", () => {
@@ -209,4 +206,32 @@ it("leaves heading marks typed on an empty line as typed", () => {
   editor.replaceRange(6, 6, "#");
   expect(press("#")).toBe(false);
   expect(editor.getDocument()).toBe("text\n\n#");
+});
+
+it("marks filler words and counts syllables in prose, but not in code or headings", () => {
+  const { editor, parent } = mountEditor();
+  editor.setDocument("# Eigentlich\n\nDas ist eigentlich gut.\n\n```\neigentlich\n```", 1, true);
+  const fillers = () => Array.from(parent.querySelectorAll(".style-filler"), (node) => node.textContent);
+  const syllables = () =>
+    Array.from(parent.querySelectorAll<HTMLElement>(".syllable-line"), (node) => node.dataset.syllables);
+  expect(fillers()).toEqual([]);
+  editor.setWritingAid("fillerWords", true);
+  editor.setWritingAid("syllables", true);
+  expect(fillers()).toEqual(["Eigentlich", "eigentlich"]);
+  expect(syllables()).toEqual(["6"]);
+  editor.setPath("main.lua");
+  expect(fillers()).toEqual([]);
+  expect(syllables()).toEqual([]);
+});
+
+it("asks the system to check spelling in prose only", () => {
+  const { editor, view } = mountEditor();
+  const checked = () => view.contentDOM.getAttribute("spellcheck");
+  expect(checked()).toBe("false");
+  editor.setSpelling(true);
+  expect(checked()).toBe("true");
+  editor.setPath("main.lua");
+  expect(checked()).toBe("false");
+  editor.setPath("rede.md");
+  expect(checked()).toBe("true");
 });

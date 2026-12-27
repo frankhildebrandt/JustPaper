@@ -2,7 +2,7 @@ import { EditorState, RangeSet, type TransactionSpec } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 import {
   assetBaseField,
-  featuresField,
+  externalImagesField,
   graphicField,
   formattedField,
   kindField,
@@ -10,7 +10,6 @@ import {
   setGraphicEffect,
   setPointerSelecting,
   showMarksField,
-  typstFeaturesField,
 } from "./editorFields";
 import { markdownBlocks, trackDocEdits } from "./parsedDoc";
 import { syntaxDecorations } from "./syntaxDecorations";
@@ -19,9 +18,8 @@ const EXTENSIONS = [
   trackDocEdits(),
   showMarksField,
   pointerSelectingField,
-  featuresField,
-  typstFeaturesField,
   assetBaseField,
+  externalImagesField,
   graphicField,
   formattedField,
   kindField,
@@ -117,8 +115,8 @@ describe("syntaxDecorations", () => {
         const expected = fresh.field(syntaxDecorations);
         const where = `step ${step}: ${JSON.stringify(state.doc.toString())} @${state.selection.main.head}`;
         if (state.doc !== fresh.doc) {
-          expect(markdownBlocks(state.doc, state.field(featuresField)), where).toEqual(
-            markdownBlocks(fresh.doc, fresh.field(featuresField)),
+          expect(markdownBlocks(state.doc), where).toEqual(
+            markdownBlocks(fresh.doc),
           );
         }
         expect(RangeSet.eq([actual.decorations], [expected.decorations]), where).toBe(true);

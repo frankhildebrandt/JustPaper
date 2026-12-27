@@ -1918,6 +1918,7 @@ name = "justpaper"
 version = "0.3.2"
 dependencies = [
  "ignore",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "tauri",

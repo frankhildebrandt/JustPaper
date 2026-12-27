@@ -1,7 +1,6 @@
 import { lineEndAfter, lineEndAt } from "../markdown/syntax/lineBounds";
 import type { CodeblockBlock, HeadingLevel, MarkRange, TextSpan } from "../markdown/ast";
 import { parseFence } from "../markdown/parseFence";
-import { DEFAULT_TYPST_FEATURES, type TypstFeatures } from "./features";
 
 type MarkedSpan = {
   kind: "strong" | "em" | "code" | "math";
@@ -132,26 +131,20 @@ const MARKUP_ESCAPE = /[\\\[\]{}()*_`$#<>@\/"'~\-.=+?]/;
 
 /**
  * Splits Typst markup into blocks with source offsets.
- * Disabled features are left as ordinary paragraph text.
  */
-export function parseTypst(
-  source: string,
-  features: TypstFeatures = DEFAULT_TYPST_FEATURES,
-): Block[] {
+export function parseTypst(source: string): Block[] {
   const blocks: Block[] = [];
   let lineStart = 0;
   while (lineStart < source.length) {
-    if (features.codeblock) {
-      const fence = parseFence(source, lineStart);
-      if (fence) {
-        blocks.push({ kind: "codeblock", ...fence });
-        lineStart = fence.to;
-        continue;
-      }
+    const fence = parseFence(source, lineStart);
+    if (fence) {
+      blocks.push({ kind: "codeblock", ...fence });
+      lineStart = fence.to;
+      continue;
     }
 
     const lineEnd = lineEndAt(source, lineStart);
-    const block = parseLine(source, lineStart, lineEnd, features);
+    const block = parseLine(source, lineStart, lineEnd);
     if (block) blocks.push(block);
     // A multiline hash call can consume more than the starting line.
     lineStart = block && block.to > lineEnd ? lineEndAfter(source, block.to) : lineEnd + 1;
@@ -163,24 +156,15 @@ function parseLine(
   source: string,
   from: number,
   to: number,
-  features: TypstFeatures,
 ): Block | undefined {
   if (from === to) {
     return undefined;
   }
-  if (features.heading) {
-    const heading = parseHeadingLine(source, from, to, features);
-    if (heading) {
-      return heading;
-    }
+  const marked = parseHeadingLine(source, from, to) ?? parseListLine(source, from, to);
+  if (marked) {
+    return marked;
   }
-  if (features.list) {
-    const list = parseListLine(source, from, to, features);
-    if (list) {
-      return list;
-    }
-  }
-  const children = parseInline(source, from, to, features);
+  const children = parseInline(source, from, to);
   const end = spanEnd(children, to);
   return {
     kind: "paragraph",
@@ -194,7 +178,6 @@ function parseHeadingLine(
   source: string,
   from: number,
   to: number,
-  features: TypstFeatures,
 ): HeadingBlock | undefined {
   const line = source.slice(from, to);
   const match = HEADING.exec(line);
@@ -205,7 +188,7 @@ function parseHeadingLine(
   const level = marks.length as HeadingLevel;
   const atxTo = from + marks.length;
   const contentFrom = atxTo + 1;
-  const children = parseInline(source, contentFrom, to, features);
+  const children = parseInline(source, contentFrom, to);
   return {
     kind: "heading",
     level,
@@ -221,12 +204,11 @@ function parseListLine(
   source: string,
   from: number,
   to: number,
-  features: TypstFeatures,
 ): ListBlock | undefined {
   const marker = LIST_MARK.exec(source.slice(from, to));
   if (!marker) return undefined;
   const markTo = from + marker[0].length;
-  const children = parseInline(source, markTo, to, features);
+  const children = parseInline(source, markTo, to);
   return {
     kind: "list",
     from,
@@ -250,7 +232,6 @@ function parseInline(
   source: string,
   from: number,
   to: number,
-  features: TypstFeatures,
 ): InlineSpan[] {
   if (from >= to) {
     return [];
@@ -265,7 +246,7 @@ function parseInline(
       cursor += escaped;
       continue;
     }
-    const wrapped = matchInline(source, cursor, limit, features);
+    const wrapped = matchInline(source, cursor, limit);
     if (!wrapped || wrapped.from !== cursor) {
       cursor += 1;
       continue;
@@ -293,78 +274,21 @@ function matchInline(
   source: string,
   from: number,
   limit: number,
-  features: TypstFeatures,
 ): InlineSpan | undefined {
-  if (features.comment) {
-    const comment = matchComment(source, from);
-    if (comment) {
-      return comment;
-    }
-  }
-  if (features.inlineCode) {
-    const raw = matchRaw(source, from);
-    if (raw) {
-      return raw;
-    }
-  }
-  if (features.math) {
-    const math = matchMath(source, from);
-    if (math) {
-      return math;
-    }
-  }
-  if (features.hash) {
-    const hash = matchHash(source, from, features);
-    if (hash) {
-      return hash;
-    }
-  }
-  if (features.linebreak) {
-    const linebreak = matchLinebreak(source, from);
-    if (linebreak) {
-      return linebreak;
-    }
-  }
-  if (features.link && source[from] === "h") {
-    const link = matchLink(source, from, limit);
-    if (link) {
-      return link;
-    }
-  }
-  if (features.label) {
-    const label = matchLabel(source, from);
-    if (label) {
-      return label;
-    }
-  }
-  if (features.ref) {
-    const ref = matchRef(source, from);
-    if (ref) {
-      return ref;
-    }
-  }
-  if (features.symbols) {
-    const symbol = matchSymbol(source, from);
-    if (symbol) {
-      return symbol;
-    }
-  }
-  if (features.strong) {
-    const strong = matchMarked(source, from, "*", "strong", features);
-    if (strong) {
-      return strong;
-    }
-  }
-  if (features.em) {
-    const em = matchMarked(source, from, "_", "em", features);
-    if (em) {
-      return em;
-    }
-  }
-  if (features.smartquote) {
-    return matchSmartQuote(source, from);
-  }
-  return undefined;
+  return (
+    matchComment(source, from) ??
+    matchRaw(source, from) ??
+    matchMath(source, from) ??
+    matchHash(source, from) ??
+    matchLinebreak(source, from) ??
+    (source[from] === "h" ? matchLink(source, from, limit) : undefined) ??
+    matchLabel(source, from) ??
+    matchRef(source, from) ??
+    matchSymbol(source, from) ??
+    matchMarked(source, from, "*", "strong") ??
+    matchMarked(source, from, "_", "em") ??
+    matchSmartQuote(source, from)
+  );
 }
 
 function matchLinebreak(source: string, from: number): LinebreakSpan | undefined {
@@ -491,7 +415,6 @@ function matchMath(source: string, from: number): MarkedSpan | undefined {
 function matchHash(
   source: string,
   from: number,
-  features: TypstFeatures,
 ): HashSpan | undefined {
   if (source[from] !== "#") {
     return undefined;
@@ -502,7 +425,7 @@ function matchHash(
   }
   const opener = source[after];
   if (opener === "(" || opener === "[" || opener === "{") {
-    return hashWithOpener(source, from, after, opener, features);
+    return hashWithOpener(source, from, after, opener);
   }
   const ident = readIdent(source, after);
   if (!ident) {
@@ -517,7 +440,7 @@ function matchHash(
     cursor = field.to;
   }
   if (STATEMENT_KEYWORDS.has(ident.name)) {
-    return hashStatement(source, from, cursor, features);
+    return hashStatement(source, from, cursor);
   }
   let paren: { from: number; to: number } | undefined;
   if (source[cursor] === "(") {
@@ -526,7 +449,7 @@ function matchHash(
     paren = { from: open, to: cursor };
   }
   if (source[cursor] === "[") {
-    return hashWithContent(source, from, cursor, features);
+    return hashWithContent(source, from, cursor);
   }
   if (source[cursor] === "{") {
     cursor = consumeCodeBalanced(source, cursor) ?? source.length;
@@ -542,7 +465,6 @@ function matchHash(
       contentClose: undefined,
       children: [],
     },
-    features,
     paren,
   );
 }
@@ -552,10 +474,9 @@ function hashWithOpener(
   from: number,
   openerAt: number,
   opener: string,
-  features: TypstFeatures,
 ): HashSpan {
   if (opener === "[") {
-    return hashWithContent(source, from, openerAt, features);
+    return hashWithContent(source, from, openerAt);
   }
   const end = consumeCodeBalanced(source, openerAt) ?? source.length;
   return finishHash(source, {
@@ -573,7 +494,6 @@ function hashWithContent(
   source: string,
   from: number,
   openAt: number,
-  features: TypstFeatures,
 ): HashSpan {
   const closeAt = findContentClose(source, openAt + 1);
   const innerTo = closeAt === undefined ? source.length : closeAt;
@@ -585,7 +505,7 @@ function hashWithContent(
     code: { from, to: openAt },
     contentOpen: { from: openAt, to: openAt + 1 },
     contentClose: closed ? { from: closeAt, to: closeAt + 1 } : undefined,
-    children: parseInline(source, openAt + 1, innerTo, features),
+    children: parseInline(source, openAt + 1, innerTo),
   });
 }
 
@@ -593,7 +513,6 @@ function hashStatement(
   source: string,
   from: number,
   afterIdent: number,
-  features: TypstFeatures,
 ): HashSpan {
   let cursor = afterIdent;
   let contentOpen: MarkRange | undefined;
@@ -613,7 +532,7 @@ function hashStatement(
       continue;
     }
     if (source[cursor] === "[") {
-      const hash = hashWithContent(source, from, cursor, features);
+      const hash = hashWithContent(source, from, cursor);
       contentOpen = hash.contentOpen;
       contentClose = hash.contentClose;
       children = hash.children;
@@ -639,13 +558,12 @@ function hashStatement(
 function finishHash(
   source: string,
   span: Omit<HashSpan, "name" | "includePath" | "imageSrc" | "textStyle" | "table">,
-  features?: TypstFeatures,
   paren?: { from: number; to: number },
 ): HashSpan {
   const name = hashIdentName(source, span.from);
   const table =
-    paren !== undefined && features !== undefined && isTableName(name)
-      ? parseTypstTable(source, paren.from + 1, paren.to - 1, features)
+    paren !== undefined && isTableName(name)
+      ? parseTypstTable(source, paren.from + 1, paren.to - 1)
       : undefined;
   return {
     ...span,
@@ -672,7 +590,6 @@ function parseTypstTable(
   source: string,
   from: number,
   to: number,
-  features: TypstFeatures,
 ): TypstTableGrid | undefined {
   let columns: number | undefined;
   let header: TypstTableCell[] | undefined;
@@ -690,7 +607,7 @@ function parseTypstTable(
       cursor = namedColumns.to;
       continue;
     }
-    const headerCall = readTableHeader(source, cursor, to, features);
+    const headerCall = readTableHeader(source, cursor, to);
     if (headerCall) {
       header = headerCall.cells;
       cursor = headerCall.to;
@@ -702,7 +619,7 @@ function parseTypstTable(
       continue;
     }
     if (source[cursor] === "[") {
-      const cell = readContentCell(source, cursor, features);
+      const cell = readContentCell(source, cursor);
       cells.push(cell);
       cursor = cell.to;
       continue;
@@ -760,7 +677,6 @@ function readTableHeader(
   source: string,
   from: number,
   to: number,
-  features: TypstFeatures,
 ): { cells: TypstTableCell[]; to: number } | undefined {
   const ident = readIdent(source, from);
   if (ident?.name !== "table") {
@@ -781,7 +697,7 @@ function readTableHeader(
   }
   const end = consumeCodeBalanced(source, cursor) ?? to;
   return {
-    cells: collectContentCells(source, cursor + 1, end - 1, features),
+    cells: collectContentCells(source, cursor + 1, end - 1),
     to: end,
   };
 }
@@ -816,7 +732,6 @@ function collectContentCells(
   source: string,
   from: number,
   to: number,
-  features: TypstFeatures,
 ): TypstTableCell[] {
   const cells: TypstTableCell[] = [];
   let cursor = from;
@@ -827,7 +742,7 @@ function collectContentCells(
       continue;
     }
     if (source[cursor] === "[") {
-      const cell = readContentCell(source, cursor, features);
+      const cell = readContentCell(source, cursor);
       cells.push(cell);
       cursor = cell.to;
       continue;
@@ -844,14 +759,13 @@ function collectContentCells(
 function readContentCell(
   source: string,
   openAt: number,
-  features: TypstFeatures,
 ): TypstTableCell {
   const closeAt = findContentClose(source, openAt + 1);
   const innerTo = closeAt === undefined ? source.length : closeAt;
   return {
     from: openAt,
     to: closeAt === undefined ? source.length : closeAt + 1,
-    children: parseInline(source, openAt + 1, innerTo, features),
+    children: parseInline(source, openAt + 1, innerTo),
   };
 }
 
@@ -980,7 +894,6 @@ function matchMarked(
   from: number,
   mark: string,
   kind: "strong" | "em",
-  features: TypstFeatures,
 ): MarkedSpan | undefined {
   if (source[from] !== mark) {
     return undefined;
@@ -999,7 +912,7 @@ function matchMarked(
     to: close + 1,
     markOpen: { from, to: afterOpen },
     markClose: { from: close, to: close + 1 },
-    children: parseInline(source, afterOpen, close, features),
+    children: parseInline(source, afterOpen, close),
   };
 }
 

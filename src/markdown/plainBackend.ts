@@ -27,6 +27,7 @@ export const plainBackend: LanguageBackend = {
     return wiki ? { kind: "wiki", target: wiki.target } : webLinkAt(state, offset);
   },
   headings: () => [],
+  nonProse: () => [],
   graphicBlocks: () => [],
   headingKey: "",
   addHeading: () => undefined,

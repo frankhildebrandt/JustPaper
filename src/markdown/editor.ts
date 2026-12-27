@@ -6,30 +6,31 @@ import { offsetAtLine } from "../caret";
 import { codeExtensions } from "../code/codeExtensions";
 import { documentKind, type DocumentKind } from "../documentKind";
 import type { HighlightMode } from "../highlightMode";
+import type { SectionHeading } from "../highlightRange";
 import { revealCaretLine, type TypewriterTarget } from "../typewriter";
-import type { TypstFeatures } from "../typst/features";
+import { backendFor } from "./backendFor";
 import { loadDocument } from "./documentLoad";
 import {
   assetBaseField,
-  featuresField,
+  externalImagesField,
   formattedField,
   graphicField,
   highlightModeField,
   kindField,
   pointerSelectingField,
   setAssetBaseEffect,
-  setFeaturesEffect,
+  setExternalImagesEffect,
   setFormattedEffect,
   setGraphicEffect,
   setHighlightModeEffect,
   setKindEffect,
   setShowMarks,
-  setTypstFeaturesEffect,
+  setWritingAidsEffect,
   showMarksField,
-  typstFeaturesField,
+  writingAidsField,
+  type WritingAids,
 } from "./editorFields";
 import { paperTheme } from "./editorTheme";
-import type { MarkdownFeatures } from "./features";
 import { goalColumnField } from "./goalColumn";
 import { graphicNavKeymap } from "./graphicArrowNav";
 import { applyHeadingCssVars } from "./headingStyle";
@@ -43,6 +44,7 @@ import { searchExtensions } from "./search";
 import { syntaxDecorations } from "./syntaxDecorations";
 import { headingKeymap, toggleTodoKey } from "./syntaxKeymap";
 import { tabKey } from "./tabKey";
+import { writingAids } from "./writingAids";
 
 type CaretScreenBox = {
   left: number;
@@ -62,6 +64,8 @@ export type PaperEditor = {
   setPath: (path: string | null) => void;
   kind: () => DocumentKind;
   getDocument: () => string;
+  getSelectedText: () => string;
+  headings: () => SectionHeading[];
   setDocument: (text: string, caretLine?: number, resetUndo?: boolean) => void;
   getCaretOffset: () => number;
   setCaretOffset: (offset: number) => void;
@@ -75,9 +79,11 @@ export type PaperEditor = {
   setReading: (reading: boolean) => void;
   setFormatted: (formatted: boolean) => void;
   setHighlightMode: (mode: HighlightMode) => void;
-  setMarkdownFeatures: (features: MarkdownFeatures) => void;
+  setExternalImages: (enabled: boolean) => void;
+  /** Turns the system's spelling and grammar marks on, except in source code. */
+  setSpelling: (enabled: boolean) => void;
+  setWritingAid: (aid: keyof WritingAids, enabled: boolean) => void;
   setMarkdownGraphic: (enabled: boolean) => void;
-  setTypstFeatures: (features: TypstFeatures) => void;
   setAssetBase: (dir: string | null, projectRoot?: string | null) => void;
   setLinkHelperKeys: (handler: LinkHelperKeys | undefined) => void;
   setWikiFollow: (handler: FollowLink | undefined) => void;
@@ -106,12 +112,14 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
   const editable = new Compartment();
   const undoHistory = new Compartment();
   const codeSupport = new Compartment();
+  const spellcheck = new Compartment();
   const caretListeners = new Set<() => void>();
   const changeListeners = new Set<() => void>();
   const surfaceListeners = new Set<() => void>();
   const linkHandlers: LinkFollowHandlers = {};
   let linkHelperKeys: LinkHelperKeys | undefined;
   let reading = false;
+  let spelling = false;
 
   const view = new EditorView({
     parent,
@@ -120,8 +128,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         trackDocEdits(),
         showMarksField,
         pointerSelectingField,
-        featuresField,
-        typstFeaturesField,
+        externalImagesField,
         assetBaseField,
         graphicField,
         kindField,
@@ -130,6 +137,8 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         syntaxDecorations,
         highlightModeField,
         highlightDecorations,
+        writingAidsField,
+        writingAids,
         headingKeymap(),
         graphicNavKeymap(),
         undoHistory.of(history()),
@@ -145,7 +154,8 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         drawSelection({ cursorBlinkRate: 2000 }),
         EditorView.lineWrapping,
         EditorState.tabSize.of(4),
-        EditorView.contentAttributes.of({ spellcheck: "false", "aria-label": "Text" }),
+        EditorView.contentAttributes.of({ "aria-label": "Text" }),
+        spellcheck.of(spellcheckOf(false)),
         codeSupport.of([]),
         editable.of(editability(true)),
         paperTheme,
@@ -184,12 +194,16 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
 
   const onCaretOrDoc = (listener: () => void): (() => void) => subscribe(caretListeners, listener);
 
+  const spellcheckAttribute = (kind = view.state.field(kindField)) =>
+    spellcheckOf(spelling && kind !== "code");
+
   return {
     setPath: (path) => {
       const kind = documentKind(path);
       view.dispatch({
         effects: [
           setKindEffect.of(kind),
+          spellcheck.reconfigure(spellcheckAttribute(kind)),
           codeSupport.reconfigure(
             kind === "code" && path !== null ? codeExtensions(path, docSource(view.state.doc)) : [],
           ),
@@ -199,6 +213,11 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
     },
     kind: () => view.state.field(kindField),
     getDocument: () => docSource(view.state.doc),
+    getSelectedText: () => {
+      const { from, to } = view.state.selection.main;
+      return view.state.sliceDoc(from, to);
+    },
+    headings: () => backendFor(view.state).headings(view.state),
     setDocument: (text, caretLine, resetUndo) =>
       loadDocument(
         view,
@@ -256,14 +275,19 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
     setHighlightMode: (mode) => {
       view.dispatch({ effects: setHighlightModeEffect.of(mode) });
     },
-    setMarkdownFeatures: (features) => {
-      view.dispatch({ effects: setFeaturesEffect.of(features) });
+    setExternalImages: (enabled) => {
+      view.dispatch({ effects: setExternalImagesEffect.of(enabled) });
+    },
+    setSpelling: (enabled) => {
+      spelling = enabled;
+      view.dispatch({ effects: spellcheck.reconfigure(spellcheckAttribute()) });
+    },
+    setWritingAid: (aid, enabled) => {
+      const aids = { ...view.state.field(writingAidsField), [aid]: enabled };
+      view.dispatch({ effects: setWritingAidsEffect.of(aids) });
     },
     setMarkdownGraphic: (enabled) => {
       view.dispatch({ effects: setGraphicEffect.of(enabled) });
-    },
-    setTypstFeatures: (features) => {
-      view.dispatch({ effects: setTypstFeaturesEffect.of(features) });
     },
     setAssetBase: (dir, projectRoot = null) => {
       view.dispatch({ effects: setAssetBaseEffect.of({ dir, projectRoot }) });
@@ -347,6 +371,10 @@ function editability(enabled: boolean) {
     EditorState.readOnly.of(!enabled),
     EditorView.contentAttributes.of(enabled ? {} : { tabindex: "0" }),
   ];
+}
+
+function spellcheckOf(enabled: boolean) {
+  return EditorView.contentAttributes.of({ spellcheck: String(enabled) });
 }
 
 /**

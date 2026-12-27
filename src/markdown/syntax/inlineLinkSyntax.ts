@@ -2,8 +2,6 @@ import type { Element, InlineContext, MarkdownConfig } from "@lezer/markdown";
 import { bracketPairs } from "./bracketPairs";
 import { parseLinkTail, parseSpacedImageTail, type LinkTail } from "./linkTail";
 
-type InlineLinkKinds = { links: boolean; images: boolean };
-
 const OPEN_BRACKET = 91;
 const BANG = 33;
 
@@ -16,26 +14,20 @@ const pairsByContext = new WeakMap<InlineContext, Map<number, number>>();
  * Reference links are not supported, so a bare `[label]` stays text. Images
  * also accept bare spaces in their path (see `parseSpacedImageTail`).
  */
-export function inlineLinkSyntax(kinds: InlineLinkKinds): MarkdownConfig {
-  return {
-    remove: ["Link", "Image", "LinkEnd"],
-    parseInline: [
-      {
-        name: "InlineLink",
-        parse(cx, next, pos) {
-          const image = next === BANG && cx.char(pos + 1) === OPEN_BRACKET;
-          if (image) {
-            return kinds.images ? parseLinkAt(cx, pos, "Image") : -1;
-          }
-          if (next !== OPEN_BRACKET || !kinds.links) {
-            return -1;
-          }
-          return parseLinkAt(cx, pos, "Link");
-        },
+export const inlineLinkSyntax: MarkdownConfig = {
+  remove: ["Link", "Image", "LinkEnd"],
+  parseInline: [
+    {
+      name: "InlineLink",
+      parse(cx, next, pos) {
+        if (next === BANG && cx.char(pos + 1) === OPEN_BRACKET) {
+          return parseLinkAt(cx, pos, "Image");
+        }
+        return next === OPEN_BRACKET ? parseLinkAt(cx, pos, "Link") : -1;
       },
-    ],
-  };
-}
+    },
+  ],
+};
 
 /**
  * Adds a link or image element starting at `start` and returns its end, or -1.

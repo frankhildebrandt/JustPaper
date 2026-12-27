@@ -1,12 +1,10 @@
 import type { SyntaxNode } from "@lezer/common";
 import { parseWikiLink } from "../../wikiLink";
 import type { InlineSpan, LinkSpan, MarkedSpan, WikiSpan } from "../ast";
-import type { MarkdownFeatures } from "../features";
 
-/** What mapping needs: the parsed source text and the feature flags. */
+/** What mapping needs: the parsed source text. */
 export type MapContext = {
   source: string;
-  features: MarkdownFeatures;
 };
 
 /** Inline node names that map to something other than plain text. */
@@ -60,18 +58,14 @@ export function inlineSpans(
 }
 
 /**
- * Maps one inline node; disabled or invalid constructs fall back to text.
+ * Maps one inline node; invalid constructs fall back to text.
  */
 function inlineNode(node: SyntaxNode, cx: MapContext): InlineSpan[] {
   switch (node.name) {
     case "Emphasis":
-      return cx.features.em
-        ? [markedSpan(node, "em", cx)]
-        : flattened(node, cx);
+      return [markedSpan(node, "em", cx)];
     case "StrongEmphasis":
-      return cx.features.strong
-        ? [markedSpan(node, "strong", cx)]
-        : flattened(node, cx);
+      return [markedSpan(node, "strong", cx)];
     case "InlineCode":
       return [markedSpan(node, "code", cx)];
     case "Link":

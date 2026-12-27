@@ -9,7 +9,6 @@ import type { DecorationKind } from "./decorationSpecs";
 import {
   assetBaseField,
   showMarksField,
-  typstFeaturesField,
 } from "./editorFields";
 import type { LanguageBackend, SyntaxPass } from "./languageBackend";
 import { docSource, typstBlocks } from "./parsedDoc";
@@ -26,7 +25,7 @@ const ATOMIC_KINDS = new Set<DecorationKind>([
 
 /** The cached Typst blocks of `state`. */
 function blocksOf(state: EditorState): TypstBlock[] {
-  return typstBlocks(state.doc, state.field(typstFeaturesField));
+  return typstBlocks(state.doc);
 }
 
 /**
@@ -67,21 +66,17 @@ export const typstBackend: LanguageBackend = {
 
   headings: (state) => sectionHeadings(blocksOf(state)),
 
+  nonProse: (state) => blocksOf(state).filter((block) => block.kind === "codeblock"),
+
   graphicBlocks: () => [],
 
   headingKey: "=",
 
   addHeading(state, pos) {
-    if (!state.field(typstFeaturesField).heading) {
-      return undefined;
-    }
     return addHeadingMark(docSource(state.doc), blocksOf(state), pos, "=");
   },
 
   removeHeading(state, pos) {
-    if (!state.field(typstFeaturesField).heading) {
-      return undefined;
-    }
     return removeHeadingMark(blocksOf(state), pos, "=");
   },
 

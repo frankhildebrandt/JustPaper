@@ -40,7 +40,7 @@ export function appSubmenuSpec(windows: boolean, commands: AppMenuCommands): Sub
 /**
  * Describes the Edit menu: native clipboard and undo items plus find and replace.
  */
-export function editMenuSpec(editor: Pick<PaperEditor, "openSearch" | "openGotoLine">): SubmenuSpec {
+export function editMenuSpec(editor: Pick<PaperEditor, "openSearch">): SubmenuSpec {
   return {
     text: "Bearbeiten",
     entries: [
@@ -53,7 +53,6 @@ export function editMenuSpec(editor: Pick<PaperEditor, "openSearch" | "openGotoL
       { kind: "native", item: "SelectAll", text: "Alles auswählen" },
       separator,
       { kind: "action", id: "edit-find", text: "Suchen und Ersetzen …", accelerator: "CmdOrCtrl+F", run: editor.openSearch },
-      { kind: "action", id: "edit-goto-line", text: "Gehe zu Zeile …", accelerator: "CmdOrCtrl+L", run: editor.openGotoLine },
     ],
   };
 }

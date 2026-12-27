@@ -3,16 +3,12 @@ import { expect, it } from "vitest";
 import { backendFor } from "./backendFor";
 import {
   assetBaseField,
-  featuresField,
   graphicField,
   formattedField,
   kindField,
   setGraphicEffect,
-  setFeaturesEffect,
   setKindEffect,
-  setTypstFeaturesEffect,
   showMarksField,
-  typstFeaturesField,
 } from "./editorFields";
 import type { DocumentKind } from "../documentKind";
 import { trackDocEdits } from "./parsedDoc";
@@ -24,8 +20,6 @@ function stateOf(doc: string, language: DocumentKind = "markdown"): EditorState 
     extensions: [
       trackDocEdits(),
       showMarksField,
-      featuresField,
-      typstFeaturesField,
       assetBaseField,
       graphicField,
       kindField,
@@ -71,10 +65,6 @@ it("reuses untouched regions across consecutive edits and invalidates them on fe
     doc.lastIndexOf("A **", from) + 1,
   ]);
   expect(backend.headings(edited)).toEqual([{ from: 0, level: 2 }]);
-  const disabled = edited.update({
-    effects: setFeaturesEffect.of({ ...edited.field(featuresField), heading: false }),
-  }).state;
-  expect(backend.headings(disabled)).toEqual([]);
 });
 
 it("follows an include only when it is active Typst syntax", () => {
@@ -84,10 +74,6 @@ it("follows an include only when it is active Typst syntax", () => {
   const pos = doc.indexOf("layout");
   expect(backend.linkAt(state, doc.indexOf("skip"))).toBeUndefined();
   expect(backend.linkAt(state, pos)).toEqual({ kind: "include", path: "layout.typ" });
-  const plain = state.update({
-    effects: setTypstFeaturesEffect.of({ ...state.field(typstFeaturesField), hash: false }),
-  }).state;
-  expect(backend.linkAt(plain, pos)).toBeUndefined();
 });
 
 it("resolves nested links in formatted content while ignoring raw code", () => {

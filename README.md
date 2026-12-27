@@ -1,6 +1,6 @@
 # JustPaper
 
-A text editor on a sheet of paper. Frameless windows for Markdown, Typst, configuration, and source files. No cloud and no file tree.
+A text editor on a sheet of paper, made for writing speeches, lyrics, and books by hand. It also opens Typst, configuration, and source files. No cloud and no file tree.
 
 Open a single file, or a folder as a project. The text keeps its size and a readable width in every window, from a quarter tile to full screen. Autosave keeps the current file on disk.
 
@@ -9,8 +9,18 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 | **⇧⌘P** | **Ctrl+Shift+P** | every command |
 | **⌘P** / **⇧⌘F** | **Ctrl+P** / **Ctrl+Shift+F** | find a file / search the project; **⌘↩** opens the hit in a new window |
 | **⌘F** | **Ctrl+F** | find and replace |
+| **⌘K** | **Ctrl+K** | jump to a chapter; shows the words of each |
+| **⇧⌘T** | **Ctrl+Shift+T** | typewriter: the line you write stays in the middle |
 | **⇧⌘N** | **Ctrl+Shift+N** | new window |
 | **⇧⌘R** / **⇧⌘M** | **Ctrl+Shift+R** / **Ctrl+Shift+M** | reading mode / raw source |
+
+The **Schreiben** menu keeps only the current line, sentence, paragraph, or chapter in focus. It also turns on help in the text:
+
+- spelling and grammar, checked by the operating system while you type
+- filler words, repeated words, and long sentences (German and English)
+- syllables per line, for lyrics and verse
+
+The status line counts words and estimates the speaking time, for the selection as well.
 
 Markdown and Typst are styled while you write, and `[[wikilinks]]` are followed with **⌘↩**. Source files get line numbers and highlighting.
 

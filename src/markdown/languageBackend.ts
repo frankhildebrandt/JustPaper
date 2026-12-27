@@ -1,5 +1,5 @@
 import type { EditorState } from "@codemirror/state";
-import type { SectionHeading } from "../highlightRange";
+import type { SectionHeading, SourceRange } from "../highlightRange";
 import type { DecorationSpec } from "./decorationSpecs";
 import type { Block } from "./parse";
 import type { RevealTrace, SyntaxRange } from "./syntaxReveal";
@@ -47,11 +47,13 @@ export type LanguageBackend = {
   linkAt(state: EditorState, offset: number): LinkTarget | undefined;
   /** Headings for headline highlighting, from the cached parse. */
   headings(state: EditorState): SectionHeading[];
+  /** Code, tables, and frontmatter, which the writing aids skip. */
+  nonProse(state: EditorState): SourceRange[];
   /** Markdown blocks drawn as graphic widgets (tables, code, rules). */
   graphicBlocks(state: EditorState): Block[];
   /** Key that adds a heading level (`#` / `=`). */
   headingKey: string;
-  /** Adds a heading level at `pos`, if the language and features allow. */
+  /** Adds a heading level at `pos`, if the language allows. */
   addHeading(state: EditorState, pos: number): TextEdit | undefined;
   /** Removes a heading level at `pos`, if the caret sits in the prefix. */
   removeHeading(state: EditorState, pos: number): TextEdit | undefined;
