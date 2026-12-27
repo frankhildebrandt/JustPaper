@@ -1,6 +1,6 @@
 # Sources of the rhyme lists
 
-`de.txt` and `en.txt` are word lists, the most frequent words first; `en.txt` also holds how each word sounds. They were selected, sorted, and re-encoded from the sources below by [`scripts/rhyme-words.mjs`](https://github.com/frankhildebrandt/JustPaper/blob/main/scripts/rhyme-words.mjs), slurs against groups of people were taken out, and vulgar words and insults carry a `!` in front. Rebuild them with `node scripts/rhyme-words.mjs <empty folder>`.
+`de.txt` and `en.txt` are word lists, the most frequent words first; `en.txt` also holds how each word sounds. They were selected, sorted, and re-encoded from the sources below by [`scripts/rhyme-words.mjs`](https://github.com/frankhildebrandt/JustPaper/blob/main/scripts/rhyme-words.mjs), slurs for origin, faith, disability, or sexuality were taken out, and vulgar words and insults carry a `!` in front. Rebuild them with `node scripts/rhyme-words.mjs <empty folder>`.
 
 The data in `de.txt` and `en.txt` is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), because the words are chosen and sorted by FrequencyWords, by Hermit Dave, from OpenSubtitles 2018. We changed the data: we filtered, reordered, and re-encoded it. JustPaper's code stays under AGPL-3.0-only. The sounds in `en.txt` come from CMUdict, whose license is printed at the end.
 
