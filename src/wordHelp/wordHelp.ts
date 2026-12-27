@@ -44,7 +44,6 @@ export function bindWordHelp(
     }
     const target = findTarget(editor);
     const language = guessLanguage(editor.getDocument().slice(Math.max(0, target.from - CONTEXT), target.to + CONTEXT));
-    const { crudeWords } = settings.get();
     const words = editor.follow(target);
     const showEffect = (): void => {
       const place = words.place();
@@ -56,7 +55,7 @@ export function bindWordHelp(
     panel.open({
       title,
       queries: target.queries,
-      load: (query) => load(query, language, crudeWords),
+      load: (query) => load(query, language, settings.get().crudeWords),
       onPick: (word) => {
         const place = words.place() ?? caretOf(editor);
         insertWord(editor, place, fit(word, editor, place));

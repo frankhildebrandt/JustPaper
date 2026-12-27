@@ -105,13 +105,12 @@ it("replaces the word while drafting and follows it while the writer goes on", a
   expect(editor.getDocument()).toBe("Mein Heim steht");
 });
 
-it("offers crude words only with the setting, from the next opening on", async () => {
-  const { settings, help, buttons } = await mountSynonyms("Hintern");
+it("offers crude words only with the setting, from the next search on", async () => {
+  const { settings, look, buttons } = await mountSynonyms("Hintern");
   const words = () => buttons().map((button) => button.firstChild!.textContent);
   expect(words()).not.toContain("Arsch");
   settings.crudeWords = true;
-  help.open();
-  await settle();
+  await look("Hintern");
   expect(words()).toContain("Arsch");
 });
 

@@ -120,12 +120,11 @@ it("groups the rhymes, with those over several syllables first for long words", 
   expect(texts("h3")[0]).toBe("Rein");
 });
 
-it("offers crude words only with the setting, from the next opening on", async () => {
+it("offers crude words only with the setting, from the next search on", async () => {
   const { start, look, settings } = mountRhymes("");
   await start();
   expect(await look("Barsch")).not.toContain("Arsch");
   settings.crudeWords = true;
-  await start();
   expect(await look("Barsch")).toContain("Arsch");
 });
 
