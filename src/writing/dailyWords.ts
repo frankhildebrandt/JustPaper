@@ -1,15 +1,15 @@
 export const DAILY_WORDS_KEY = "justpaper.dailyWords";
 
-/** Names the local calendar day of `time`, so a new day starts at midnight. */
-export function localDay(time: number): string {
-  return new Date(time).toDateString();
+/** Names the local calendar day, so a new one starts at midnight. */
+function today(): string {
+  return new Date().toDateString();
 }
 
 /** The words written by hand today, in every window. */
 export function wordsToday(): number {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(DAILY_WORDS_KEY) ?? "null");
-    return isDailyWords(saved) && saved.day === localDay(Date.now()) ? saved.words : 0;
+    return isDailyWords(saved) && saved.day === today() ? saved.words : 0;
   } catch {
     return 0;
   }
@@ -22,7 +22,7 @@ export function wordsToday(): number {
 export function addWordsToday(delta: number): void {
   const words = Math.max(0, wordsToday() + delta);
   try {
-    localStorage.setItem(DAILY_WORDS_KEY, JSON.stringify({ day: localDay(Date.now()), words }));
+    localStorage.setItem(DAILY_WORDS_KEY, JSON.stringify({ day: today(), words }));
   } catch {
     // Counting is best-effort in restricted/private WebViews.
   }

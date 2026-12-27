@@ -43,6 +43,7 @@ import {
   isWindowsChrome,
 } from "./windowChrome";
 import type { AppWindows, Opening } from "./windows/appWindows";
+import { DAILY_WORDS_KEY } from "./writing/dailyWords";
 
 const CARET_GAP_PX = 4;
 const FALLBACK_MIN_PX = 12;
@@ -212,7 +213,11 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     settings.reload();
     paperDoc.reloadRecents();
   };
-  window.addEventListener("storage", adoptSharedState);
+  window.addEventListener("storage", ({ key }) => {
+    if (key !== DAILY_WORDS_KEY) {
+      adoptSharedState();
+    }
+  });
   appWindows.onFocus(() => {
     adoptSharedState();
     menu.rebuild();
