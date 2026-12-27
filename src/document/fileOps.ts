@@ -1,7 +1,6 @@
 import {
   applyForgetRecent,
   applyNew,
-  isDirty,
   recordSnapshot,
   applyOpenFolder,
   applyOpenTypstDocument,
@@ -19,6 +18,8 @@ import type { SessionStore } from "./sessionStore";
 import type { WriteQueue } from "./writeQueue";
 
 const DOCUMENT_START_LINE = 1;
+
+type ShowOptions = { caretLine?: number; asTypstMain?: boolean };
 
 export type FileOps = {
   switchTo: (path: string, caretLine?: number) => Promise<boolean>;
@@ -51,8 +52,8 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   let latestRequest = 0;
 
   /**
-   * Starts a request to open a file; the returned check says whether no later
-   * one has replaced it.
+   * Starts a request to change the open document; the returned check says
+   * whether no later one has replaced it.
    */
   const startRequest = (): (() => boolean) => {
     latestRequest += 1;
@@ -61,12 +62,19 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   /**
-   * Reads a file to open, forgetting it from recents unless it was merely too large.
+   * Reads a file to open, forgetting it from recents unless it was merely too
+   * large. A request that was replaced meanwhile fails silently.
    */
-  const readForOpening = async (path: string): Promise<string | undefined> => {
+  const readForOpening = async (
+    path: string,
+    isLatest: () => boolean,
+  ): Promise<string | undefined> => {
     try {
       return await fs.readText(path);
     } catch (error) {
+      if (!isLatest()) {
+        return undefined;
+      }
       const tooLarge = error instanceof DocumentTooLargeError;
       if (!tooLarge) {
         store.set(applyForgetRecent(store.get(), path));
@@ -76,7 +84,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     }
   };
 
-  const show = (path: string, raw: string, caretLine?: number): void => {
+  const show = (path: string, raw: string, { caretLine, asTypstMain }: ShowOptions = {}): void => {
     const text = toLf(raw);
     const previous = store.get();
     buffer.load(text, {
@@ -85,7 +93,8 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       caretOffset: caretLine === undefined ? carets.offsetFor(path) : undefined,
     });
     history.remember(previous.path, path);
-    store.set(recordSnapshot(store.get(), path, text));
+    const session = recordSnapshot(store.get(), path, text);
+    store.set(asTypstMain ? applyOpenTypstDocument(session, path) : session);
     buffer.content.focus();
     buffer.content.revealCaret();
   };
@@ -105,32 +114,28 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     return saving.confirmProceed();
   };
 
-  const unsavedText = (): string | null =>
-    isDirty(store.get(), buffer.text()) ? buffer.text() : null;
-
   /**
-   * Replaces the open document with the file at `path`. Text typed while that
-   * file was being read is settled like any other, and the file read again. The
+   * Replaces the open document with the file at `path`. When the text changed
+   * while that file was being read, it is settled and the file read again. The
    * exchange is a queue step, so that no write is under way when it happens.
    */
   const adopt = async (
     path: string,
     isLatest: () => boolean,
-    caretLine?: number,
+    options?: ShowOptions,
   ): Promise<boolean> => {
     while (isLatest() && (await settle())) {
-      const discarded = unsavedText();
-      const raw = await readForOpening(path);
+      const revision = buffer.revision();
+      const raw = await readForOpening(path, isLatest);
       if (raw === undefined) {
         return false;
       }
       const shown = await queue.run(async () => {
-        const unsaved = unsavedText();
-        if (!isLatest() || (unsaved !== null && unsaved !== discarded)) {
-          return false;
+        const current = isLatest() && buffer.revision() === revision;
+        if (current) {
+          show(path, raw, options);
         }
-        show(path, raw, caretLine);
-        return true;
+        return current;
       });
       if (shown) {
         return true;
@@ -150,20 +155,22 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       buffer.content.focus();
       return true;
     }
-    return adopt(path, isLatest, caretLine);
+    return adopt(path, isLatest, { caretLine });
   };
 
   /**
    * Reopens the last file at startup unless the user already started typing.
    */
   const restore = async (path: string): Promise<void> => {
-    const raw = await readForOpening(path);
-    if (raw !== undefined && store.get().path === null && buffer.text() === "") {
+    const isLatest = startRequest();
+    const raw = await readForOpening(path, isLatest);
+    if (raw !== undefined && isLatest() && store.get().path === null && buffer.text() === "") {
       show(path, raw);
     }
   };
 
   const newDocument = async (): Promise<void> => {
+    startRequest();
     if (!(await settle())) {
       return;
     }
@@ -174,11 +181,12 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   const openDocument = async (): Promise<void> => {
     const path = await dialogs.pickFile("document");
     if (path !== null) {
-      await adopt(path, startRequest(), DOCUMENT_START_LINE);
+      await adopt(path, startRequest(), { caretLine: DOCUMENT_START_LINE });
     }
   };
 
   const openRoot = async (root: string): Promise<void> => {
+    startRequest();
     if (!(await settle())) {
       return;
     }
@@ -199,8 +207,8 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
 
   const openTypstDocument = async (): Promise<void> => {
     const path = await dialogs.pickFile("typst");
-    if (path !== null && (await adopt(path, startRequest(), DOCUMENT_START_LINE))) {
-      store.set(applyOpenTypstDocument(store.get(), path));
+    if (path !== null) {
+      await adopt(path, startRequest(), { caretLine: DOCUMENT_START_LINE, asTypstMain: true });
     }
   };
 
@@ -213,7 +221,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       if (parent) {
         await fs.mkdir(parent);
       }
-      await fs.writeText(path, "");
+      await fs.createFile(path);
       return true;
     } catch {
       await dialogs.showError(messages.cannotCreate(baseName(path)));

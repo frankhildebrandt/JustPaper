@@ -205,6 +205,7 @@ export function bindDocument(
       tags.disconnect();
       stopStore();
       stopChange();
+      buffer.disconnect();
       stopCaret();
       unlistenClose?.();
       recentsListeners.clear();

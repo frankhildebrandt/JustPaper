@@ -99,6 +99,11 @@ export function createFakeFileSystem(
       fs.writes.push(path);
       notify(found);
     },
+    createFile: async (path) => {
+      if (key(path) === undefined) {
+        await fs.writeText(path, "");
+      }
+    },
     exists: async (path) => key(path) !== undefined,
     lstat: async (path): Promise<FileInfo> => {
       const found = key(path);

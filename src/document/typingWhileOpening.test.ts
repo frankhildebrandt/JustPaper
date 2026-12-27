@@ -154,3 +154,86 @@ it("stays with the open file when it is picked again during a slow switch", asyn
   await first;
   expect(h.doc.path()).toBe(A);
 });
+
+it("asks again about text retyped after other text was saved in between", async () => {
+  const h = await start(A);
+  h.content.type("draft");
+  vi.spyOn(h.ports.fs, "writeText").mockRejectedValueOnce(new Error("disk full"));
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("discard");
+  const slowRead = h.ports.fs.gateRead(B);
+  const opening = h.doc.openRecent(B);
+  await settle();
+  expect(ask).toHaveBeenCalledTimes(1);
+  h.content.type("other");
+  await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+  h.content.type("draft");
+  slowRead.release();
+  await opening;
+  expect(diskText(h, A)).toBe("draft");
+  expect(h.doc.path()).toBe(B);
+});
+
+it("shows text saved while the open file was being opened again", async () => {
+  const h = await start(A);
+  const slowRead = h.ports.fs.gateRead(A);
+  const opening = openFile(h, A);
+  await settle();
+  h.content.type("a and more");
+  await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+  slowRead.release();
+  await opening;
+  expect(diskText(h, A)).toBe("a and more");
+  expect(h.content.getText()).toBe("a and more");
+});
+
+it("ends at the new document although a file was still being opened", async () => {
+  const h = await start(A);
+  const slowRead = h.ports.fs.gateRead(B);
+  const opening = h.doc.openRecent(B);
+  await settle();
+  await h.doc.newDocument();
+  slowRead.release();
+  await opening;
+  expect(h.doc.path()).toBeNull();
+  expect(h.content.getText()).toBe("");
+});
+
+it("ends at the opened folder although a file was still being opened", async () => {
+  const h = await start(A);
+  const slowRead = h.ports.fs.gateRead(B);
+  const opening = h.doc.openRecent(B);
+  await settle();
+  h.ports.dialogs.nextPick = "/other";
+  await h.doc.openFolder();
+  slowRead.release();
+  await opening;
+  expect(h.doc.projectRoot()).toBe("/other");
+  expect(h.doc.path()).toBeNull();
+});
+
+it("keeps quiet about a replaced file that cannot be read", async () => {
+  const h = await start(B);
+  await openFile(h, A);
+  let fail = (): void => undefined;
+  vi.spyOn(h.ports.fs, "readText").mockImplementationOnce(
+    () => new Promise((_, reject) => {
+      fail = () => reject(new Error("Permission denied"));
+    }),
+  );
+  const opening = h.doc.openRecent(B);
+  await settle();
+  await h.doc.openRecent(C);
+  fail();
+  await opening;
+  expect(h.ports.dialogs.errors).toEqual([]);
+  expect(h.doc.recents()).toEqual([C, A, B]);
+});
+
+it("publishes a Typst project and its document together", async () => {
+  const h = await start(A);
+  const seen: unknown[] = [];
+  h.doc.onSessionChange(() => seen.push([h.doc.path(), h.doc.typstMain()]));
+  h.ports.dialogs.nextPick = B;
+  await h.doc.openTypstDocument();
+  expect(seen).toEqual([[B, B]]);
+});

@@ -20,6 +20,8 @@ type WatchOptions = {
 export type FileSystemPort = {
   readText: (path: string) => Promise<string>;
   writeText: (path: string, text: string, mode?: number) => Promise<void>;
+  /** Creates an empty file; one that is already there stays as it is. */
+  createFile: (path: string) => Promise<void>;
   exists: (path: string) => Promise<boolean>;
   lstat: (path: string) => Promise<FileInfo>;
   mkdir: (path: string) => Promise<void>;
