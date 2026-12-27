@@ -17,6 +17,21 @@ export function trimmed(source: string, { from, to }: SourceRange): Passage {
 }
 
 /**
+ * Returns the part of `passage` that says `claim`, with the punctuation that
+ * ends it, or the whole passage if the claim is worded differently.
+ */
+export function partSaying(passage: Passage, claim: string): Passage {
+  const start = claim === "" ? -1 : passage.text.indexOf(claim);
+  if (start < 0) {
+    return passage;
+  }
+  const [end] = passage.text.slice(start + claim.length).match(/^[.!?…“”"»]*/) ?? [""];
+  const text = claim + end;
+  const from = passage.from + start;
+  return { from, to: from + text.length, text };
+}
+
+/**
  * Finds `passage` again after the text around it may have changed: the
  * occurrence closest to its old place, or undefined if it is gone.
  */

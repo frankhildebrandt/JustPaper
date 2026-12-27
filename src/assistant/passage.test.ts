@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { findPassage, passageAt } from "./passage";
+import { findPassage, partSaying, passageAt } from "./passage";
 
 const source = "Eins.\n\nZwei hier.\n\nDrei.";
 
@@ -14,4 +14,12 @@ it("finds a passage that moved, at the occurrence closest to its old place", () 
   expect(findPassage("ja .......... ja ....", passage)).toEqual({ from: 14, to: 16 });
   expect(findPassage("..... ja .................. ja", passage)).toEqual({ from: 6, to: 8 });
   expect(findPassage("nein", passage)).toBeUndefined();
+});
+
+it("finds the sentence that says a claim, or keeps the passage if it is worded differently", () => {
+  const passage = { from: 10, to: 36, text: "Er stand 1889. Sie „1900“." };
+  expect(partSaying(passage, "Er stand 1889")).toEqual({ from: 10, to: 24, text: "Er stand 1889." });
+  expect(partSaying(passage, "Sie „1900")).toEqual({ from: 25, to: 36, text: "Sie „1900“." });
+  expect(partSaying(passage, "Er wurde 1889 gebaut")).toBe(passage);
+  expect(partSaying(passage, "")).toBe(passage);
 });

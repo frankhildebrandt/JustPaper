@@ -72,7 +72,7 @@ export function checkRequest(passage: string): AssistantRequest {
     CLAIMS,
     true,
     `Check the factual claims in the passage, in their order. Skip opinions, images, and fiction. Return no claims if there is nothing to check.
-"claim" repeats the claim in the language of the passage. "verdict" is "supported" or "contradicted" only if a source says so clearly, otherwise "unclear".
+"claim" quotes the claim word for word from the passage. "verdict" is "supported" or "contradicted" only if a source says so clearly, otherwise "unclear".
 Give one to three sources for each claim.`,
     SOURCE_RULES,
     tagged("passage", passage),

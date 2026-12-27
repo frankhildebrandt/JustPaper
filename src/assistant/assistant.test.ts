@@ -125,7 +125,7 @@ it("shows only the answer to the latest request and cancels when closed", async 
 it("cites a verified source as a footnote in one undo step", async () => {
   const found = "https://a.org/turm";
   answer = reply(
-    { claims: [{ claim: "Satz", verdict: "supported", explanation: "", sources: [{ title: "Turm", url: found, quote: "" }] }] },
+    { claims: [{ claim: "Ein langer Satz", verdict: "supported", explanation: "", sources: [{ title: "Turm", url: found, quote: "" }] }] },
     [found],
   );
   const { check, port } = assistant();

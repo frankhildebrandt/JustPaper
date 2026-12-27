@@ -4,7 +4,7 @@ import { readClaims, readLesson, readSuggestions, type Source, type Suggestions 
 import { asFailure, failureText, type AssistantAnswer, type AssistantPort, type AssistantRequest } from "./assistantPort";
 import { footnoteChanges } from "./footnote";
 import type { AssistantPanel } from "./panel";
-import { findPassage, passageAt, trimmed, type Passage } from "./passage";
+import { findPassage, partSaying, passageAt, trimmed, type Passage } from "./passage";
 import { checkRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
 import { withDecisions, type Decision } from "./styleProfile";
 
@@ -165,7 +165,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
           panel.showNotice({ title, text: "In dieser Stelle steht keine Behauptung, die sich prüfen lässt." });
           return;
         }
-        panel.showClaims(claims, ({ url }) => deps.openUrl(url), (source) => cite(passage, source));
+        panel.showClaims(claims, ({ url }) => deps.openUrl(url), (source, { claim }) => cite(partSaying(passage, claim), source));
       },
     );
   };

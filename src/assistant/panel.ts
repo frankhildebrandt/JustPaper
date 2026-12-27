@@ -14,7 +14,7 @@ export type AssistantPanel = {
   showBusy: (title: string, cancel: () => void) => void;
   showNotice: (options: NoticeOptions) => void;
   showSuggestions: (result: Suggestions, onPick: (index: number) => void, onReject: () => void) => void;
-  showClaims: (claims: readonly Claim[], onOpen: (source: Source) => void, onCite: (source: Source) => void) => void;
+  showClaims: (claims: readonly Claim[], onOpen: (source: Source) => void, onCite: (source: Source, claim: Claim) => void) => void;
   close: () => void;
 };
 
@@ -119,7 +119,7 @@ export function bindAssistantPanel(root: HTMLElement, onClose: () => void): Assi
             el("span", { className: `assistant-verdict is-${claim.verdict}`, text: VERDICTS[claim.verdict] }),
             el("blockquote", { className: "assistant-text", text: claim.claim }),
             el("p", { className: "assistant-detail", text: claim.explanation }),
-            ...claim.sources.map((source) => sourceRow(source, onOpen, onCite)),
+            ...claim.sources.map((source) => sourceRow(source, onOpen, () => onCite(source, claim))),
           ]),
         ),
         paragraph("Die KI kann sich irren. Lies die Quelle nach, bevor du dich auf sie verlässt."),
@@ -145,12 +145,12 @@ function actionRow(actions: readonly PanelAction[]): HTMLElement {
   );
 }
 
-function sourceRow(source: Source, onOpen: (source: Source) => void, onCite: (source: Source) => void): HTMLElement {
+function sourceRow(source: Source, onOpen: (source: Source) => void, onCite: () => void): HTMLElement {
   const link = button("assistant-source", { className: "assistant-link", text: source.title, attrs: { title: source.url } }, () => onOpen(source));
   return el("div", { className: "assistant-source" }, [
     link,
     el("span", { className: "assistant-detail", text: new URL(source.url).host }),
     el("q", { className: "assistant-quote", text: source.quote }),
-    actionRow([{ text: "Als Fußnote", run: () => onCite(source) }]),
+    actionRow([{ text: "Als Fußnote", run: onCite }]),
   ]);
 }
