@@ -2,18 +2,18 @@ import { createTagCache, type TagNote } from "./tagCache";
 
 export const PROJECT_TAG_WATCH_DELAY_MS = 200;
 
-export type StartProjectWatch = (
+type StartProjectWatch = (
   root: string,
   onEvent: (eventPaths: string[]) => void,
 ) => Promise<() => void>;
 
-export type ProjectTagIndexDeps = {
+type ProjectTagIndexDeps = {
   readNotes: (root: string) => Promise<TagNote[]>;
   readFile: (absolutePath: string) => Promise<string | null>;
   startWatch: StartProjectWatch;
 };
 
-export type ProjectTagIndex = {
+type ProjectTagIndex = {
   follow: (root: string | null, restrictTo?: readonly string[]) => void;
   setFile: (relativePath: string, content: string | null) => void;
   tagsFor: (relativePath: string) => string[];

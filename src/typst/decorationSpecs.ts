@@ -1,17 +1,14 @@
+import { codeBlockSpecs, headingSpecs } from "../markdown/blockDecorations";
 import type { DecorationSpec } from "../markdown/decorationSpecs";
-import { caretReveals, type RevealTrace } from "../markdown/syntaxReveal";
-import type { CellNode } from "../markdown/tableCells";
+import { caretReveals, type CaretRevealOptions } from "../markdown/syntaxReveal";
+import type { CellNode, TableCell } from "../markdown/tableCells";
 import type { Block, InlineSpan, TypstTableCell, TypstTableGrid } from "./parse";
 import { typstImageHref } from "./projectPath";
 
-export type TypstDecorationOptions = {
-  showMarks: boolean;
-  caret?: number;
-  source?: string;
-  /** Absolute project root; resolves root-relative `#image("/…")` paths. */
+type TypstDecorationOptions = CaretRevealOptions & {
+  source: string;
+  /** Absolute project root for root-relative image paths. */
   projectRoot?: string;
-  /** Collects the caret questions asked, to tell when a rebuild is needed. */
-  trace?: RevealTrace;
 };
 
 /**
@@ -24,47 +21,11 @@ export function typstDecorationSpecs(
   const specs: DecorationSpec[] = [];
   for (const block of blocks) {
     if (block.kind === "codeblock") {
-      const markKind = caretReveals(options, block.from, block.to)
-        ? "fence"
-        : "hide";
-      specs.push({
-        kind: markKind,
-        from: block.open.from,
-        to: block.open.to,
-      });
-      const bodyFrom = block.open.to;
-      const bodyTo = block.close?.from ?? block.to;
-      if (bodyTo > bodyFrom) {
-        specs.push({ kind: "codeblock", from: bodyFrom, to: bodyTo });
-      }
-      if (block.close) {
-        specs.push({
-          kind: markKind,
-          from: block.close.from,
-          to: block.close.to,
-        });
-      }
+      specs.push(...codeBlockSpecs(block, caretReveals(options, block.from, block.to)));
       continue;
     }
     if (block.kind === "heading") {
-      specs.push({
-        kind: `line-h${block.level}`,
-        from: block.from,
-        to: block.to,
-      });
-      if (caretReveals(options, block.from, block.to)) {
-        specs.push({
-          kind: "atx",
-          from: block.atxFrom,
-          to: block.atxTo + 1,
-        });
-      } else {
-        specs.push({
-          kind: "hide",
-          from: block.atxFrom,
-          to: block.atxTo + 1,
-        });
-      }
+      specs.push(...headingSpecs(block, caretReveals(options, block.from, block.to)));
     }
     if (block.kind === "list") {
       specs.push({
@@ -85,38 +46,14 @@ export function typstDecorationSpecs(
   return specs;
 }
 
-/**
- * Returns equals-plus-space ranges so the caret skips the hidden heading gap.
- */
-export function typstHeadingPrefixRanges(
-  blocks: Block[],
-): { from: number; to: number }[] {
-  const ranges: { from: number; to: number }[] = [];
-  for (const block of blocks) {
-    if (block.kind === "heading") {
-      ranges.push({ from: block.atxFrom, to: block.atxTo + 1 });
-    }
-  }
-  return ranges;
-}
-
-function inlineSpecs(
-  span: InlineSpan,
-  options: TypstDecorationOptions,
-): DecorationSpec[] {
+function inlineSpecs(span: InlineSpan, options: TypstDecorationOptions): DecorationSpec[] {
   if (span.kind === "text") {
     return [];
   }
+  if (span.kind === "comment" || span.kind === "link" || span.kind === "ref") {
+    return [{ kind: span.kind, from: span.from, to: span.to }];
+  }
   const show = caretReveals(options, span.from, span.to);
-  if (span.kind === "comment") {
-    return [{ kind: "comment", from: span.from, to: span.to }];
-  }
-  if (span.kind === "link") {
-    return [{ kind: "link", from: span.from, to: span.to }];
-  }
-  if (span.kind === "ref") {
-    return [{ kind: "ref", from: span.from, to: span.to }];
-  }
   if (span.kind === "linebreak") {
     return [
       {
@@ -164,9 +101,9 @@ function inlineSpecs(
       ];
     }
     if (!show && span.name === "line") {
-      return [{ kind: "hr-widget", from: span.from, to: span.to }];
+      return [{ kind: "hr-widget", from: span.from, to: span.to, opensSource: false }];
     }
-    if (!show && span.table && options.source !== undefined) {
+    if (!show && span.table) {
       return [tableWidgetSpec(span.from, span.to, span.table, options)];
     }
     const specs: DecorationSpec[] = [
@@ -234,39 +171,36 @@ function tableWidgetSpec(
   table: TypstTableGrid,
   options: TypstDecorationOptions,
 ): DecorationSpec {
-  const source = options.source ?? "";
+  const render = (cell: TypstTableCell): TableCell => ({
+    nodes: cellNodesFromTypst(options.source, cell.children, from),
+    end: Math.max(cell.from + 1, cell.to - 1) - from,
+  });
   return {
     kind: "table-widget",
     from,
     to,
-    header: table.header.map((cell) => cellNodesFromTypst(source, cell.children)),
-    rows: table.rows.map((row) =>
-      row.map((cell) => cellNodesFromTypst(source, cell.children)),
-    ),
-    cellPositions: [table.header, ...table.rows].map((row) =>
-      row.map((cell) => cellInnerRange(cell)),
-    ),
+    rows: [table.header, ...table.rows].map((row) => row.map(render)),
     opensSource: options.showMarks,
   };
 }
 
-function cellInnerRange(cell: TypstTableCell): { from: number; to: number } {
-  return { from: cell.from + 1, to: Math.max(cell.from + 1, cell.to - 1) };
-}
-
-function cellNodesFromTypst(source: string, spans: InlineSpan[]): CellNode[] {
+function cellNodesFromTypst(source: string, spans: InlineSpan[], base: number): CellNode[] {
   const nodes: CellNode[] = [];
   for (const span of spans) {
     if (span.kind === "text") {
-      nodes.push({ kind: "text", text: source.slice(span.from, span.to) });
+      nodes.push({
+        kind: "text",
+        text: source.slice(span.from, span.to),
+        offset: span.from - base,
+      });
       continue;
     }
     if (span.kind === "smartquote" || span.kind === "symbol") {
-      nodes.push({ kind: "text", text: span.glyph });
+      nodes.push({ kind: "text", text: span.glyph, offset: span.from - base });
       continue;
     }
     if (span.kind === "linebreak") {
-      nodes.push({ kind: "text", text: " " });
+      nodes.push({ kind: "text", text: " ", offset: span.from - base });
       continue;
     }
     if (span.kind === "code") {
@@ -276,6 +210,7 @@ function cellNodesFromTypst(source: string, spans: InlineSpan[]): CellNode[] {
           {
             kind: "text",
             text: source.slice(span.markOpen.to, span.markClose.from),
+            offset: span.markOpen.to - base,
           },
         ],
       });
@@ -284,7 +219,7 @@ function cellNodesFromTypst(source: string, spans: InlineSpan[]): CellNode[] {
     if (span.kind === "strong" || span.kind === "em") {
       nodes.push({
         kind: span.kind,
-        children: cellNodesFromTypst(source, span.children),
+        children: cellNodesFromTypst(source, span.children, base),
       });
       continue;
     }
@@ -293,20 +228,16 @@ function cellNodesFromTypst(source: string, spans: InlineSpan[]): CellNode[] {
         kind: "link",
         text: source.slice(span.from, span.to),
         href: span.href,
+        offset: span.from - base,
       });
       continue;
     }
     if (span.kind === "hash") {
-      nodes.push(...cellNodesFromTypst(source, span.children));
-      if (span.textStyle && span.contentOpen) {
-        const innerTo = span.contentClose?.from ?? span.to;
-        const text = source.slice(span.contentOpen.to, innerTo);
-        if (text.length > 0 && span.children.length === 0) {
-          nodes.push({
-            kind: span.textStyle,
-            children: [{ kind: "text", text }],
-          });
-        }
+      const children = cellNodesFromTypst(source, span.children, base);
+      if (span.textStyle && children.length) {
+        nodes.push({ kind: span.textStyle, children });
+      } else {
+        nodes.push(...children);
       }
     }
   }

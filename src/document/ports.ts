@@ -7,7 +7,7 @@ export type FileInfo = {
   mode: number | null;
 };
 
-export type WatchOptions = {
+type WatchOptions = {
   delayMs: number;
   recursive?: boolean;
 };

@@ -1,46 +1,27 @@
 import { EditorView, WidgetType } from "@codemirror/view";
 import { codeCard } from "./codeCard";
-import type { MarkdownFeatures } from "./features";
+import { renderedCells } from "./cellClick";
+import type { QuoteContent } from "./decorationSpecs";
 import { graphicSelection } from "./graphicNav";
-import type { CellNode } from "./tableCells";
-import {
-  sourcePosFromCodeClick,
-  sourcePosFromTablePoint,
-} from "./visualPos";
+import type { CellNode, TableCell } from "./tableCells";
+import { sourcePosFromCodeClick, sourcePosFromTablePoint } from "./visualPos";
 import { bindLinkFollow, followHrefAt, linkElement } from "./widgetLinks";
 
 /**
- * Renders a GFM table as a real HTML table. In Edit a click opens the source;
- * links follow on Cmd/Ctrl-click. `features` are the ones the cells were
- * rendered with, so clicks map back onto the right source offset. Cell
- * positions are kept relative to the widget start (`from`), so an edit
- * above the table does not force a DOM rebuild.
+ * Links follow on Cmd/Ctrl-click. Other clicks in Edit reveal the source at
+ * the clicked character, relative to the table's current document position.
  */
 export class TableWidget extends WidgetType {
-  readonly cellOffsets: Array<Array<{ from: number; to: number }>>;
-
   constructor(
-    readonly header: CellNode[][],
-    readonly rows: CellNode[][][],
-    cellPositions: Array<Array<{ from: number; to: number }>>,
-    from: number,
+    readonly rows: TableCell[][],
     readonly opensSource: boolean,
-    readonly features: MarkdownFeatures,
   ) {
     super();
-    this.cellOffsets = cellPositions.map((row) =>
-      row.map((cell) => ({ from: cell.from - from, to: cell.to - from })),
-    );
   }
 
-  /** Same cells, layout and behaviour, wherever the table sits. */
   eq(other: TableWidget): boolean {
     return (
-      this.opensSource === other.opensSource &&
-      this.features === other.features &&
-      sameData(this.header, other.header) &&
-      sameData(this.rows, other.rows) &&
-      sameData(this.cellOffsets, other.cellOffsets)
+      this.opensSource === other.opensSource && sameData(this.rows, other.rows)
     );
   }
 
@@ -52,26 +33,22 @@ export class TableWidget extends WidgetType {
     const table = document.createElement("table");
     table.className = "md-table-graphic";
     const thead = document.createElement("thead");
-    thead.append(rowEl("th", this.header, this.cellOffsets[0]));
+    const [header = [], ...rows] = this.rows;
+    thead.append(rowEl("th", header));
     table.append(thead);
     const tbody = document.createElement("tbody");
-    this.rows.forEach((row, index) => {
-      tbody.append(rowEl("td", row, this.cellOffsets[index + 1]));
-    });
+    for (const row of rows) {
+      tbody.append(rowEl("td", row));
+    }
     table.append(tbody);
     wrap.append(table);
     bindLinkFollow(wrap);
     if (this.opensSource) {
       bindOpenSource(wrap, view, (event) => {
+        const base = view.posAtDOM(wrap);
         return (
-          sourcePosFromTablePoint(
-            (from, to) => view.state.doc.sliceString(from, to),
-            view.posAtDOM(wrap),
-            wrap,
-            event.clientX,
-            event.clientY,
-            this.features,
-          ) ?? view.posAtDOM(wrap)
+          sourcePosFromTablePoint(base, wrap, event.clientX, event.clientY) ??
+          base
         );
       });
     }
@@ -201,36 +178,22 @@ export class HrWidget extends WidgetType {
  * follow on Cmd/Ctrl-click.
  */
 export class QuoteWidget extends WidgetType {
-  constructor(
-    readonly lines: string[],
-    readonly calloutType?: string,
-    readonly calloutTitle?: string,
-    readonly bodyNodes: CellNode[][] = [],
-  ) {
+  constructor(readonly content: QuoteContent) {
     super();
   }
 
   eq(other: QuoteWidget): boolean {
-    return (
-      this.calloutType === other.calloutType &&
-      this.calloutTitle === other.calloutTitle &&
-      sameCells(this.lines, other.lines) &&
-      JSON.stringify(this.bodyNodes) === JSON.stringify(other.bodyNodes)
-    );
+    return sameData(this.content, other.content);
   }
 
   toDOM(): HTMLElement {
-    if (this.calloutType) {
-      return calloutDom(
-        this.calloutType,
-        this.calloutTitle ?? this.calloutType,
-        this.bodyNodes,
-        this.lines,
-      );
+    if ("calloutType" in this.content) {
+      const { calloutType, title, body } = this.content;
+      return calloutDom(calloutType, title, body);
     }
     const quote = document.createElement("blockquote");
     quote.className = "md-quote-graphic";
-    for (const line of this.lines) {
+    for (const line of this.content.lines) {
       const paragraph = document.createElement("p");
       paragraph.textContent = line;
       quote.append(paragraph);
@@ -247,7 +210,6 @@ function calloutDom(
   type: string,
   title: string,
   bodyNodes: CellNode[][],
-  fallbackLines: string[],
 ): HTMLElement {
   const wrap = document.createElement("aside");
   wrap.className = `md-callout md-callout-${type}`;
@@ -258,18 +220,10 @@ function calloutDom(
   wrap.append(titleEl);
   const body = document.createElement("div");
   body.className = "md-callout-body";
-  if (bodyNodes.length > 0) {
-    for (const line of bodyNodes) {
-      const paragraph = document.createElement("p");
-      appendNodes(paragraph, line);
-      body.append(paragraph);
-    }
-  } else {
-    for (const line of fallbackLines) {
-      const paragraph = document.createElement("p");
-      paragraph.textContent = line;
-      body.append(paragraph);
-    }
+  for (const line of bodyNodes) {
+    const paragraph = document.createElement("p");
+    appendNodes(paragraph, line);
+    body.append(paragraph);
   }
   wrap.append(body);
   bindLinkFollow(wrap);
@@ -306,10 +260,7 @@ function bindOpenSource(
 /**
  * Own the whole click gesture so CM cannot reposition after we open source.
  */
-function shouldIgnoreGraphicEvent(
-  event: Event,
-  opensSource: boolean,
-): boolean {
+function shouldIgnoreGraphicEvent(event: Event, opensSource: boolean): boolean {
   if (!opensSource) {
     return false;
   }
@@ -323,22 +274,14 @@ function shouldIgnoreGraphicEvent(
   );
 }
 
-function rowEl(
-  cellTag: "th" | "td",
-  cells: CellNode[][],
-  positions?: Array<{ from: number; to: number }>,
-): HTMLTableRowElement {
+function rowEl(cellTag: "th" | "td", cells: TableCell[]): HTMLTableRowElement {
   const row = document.createElement("tr");
-  cells.forEach((cell, index) => {
+  for (const cell of cells) {
     const el = document.createElement(cellTag);
-    const range = positions?.[index];
-    if (range) {
-      el.dataset.pos = String(range.from);
-      el.dataset.to = String(range.to);
-    }
-    appendNodes(el, cell);
+    renderedCells.set(el, cell);
+    appendNodes(el, cell.nodes);
     row.append(el);
-  });
+  }
   return row;
 }
 
@@ -361,15 +304,10 @@ function nodeToDom(node: CellNode): Node {
     el.textContent = node.text;
     return el;
   }
-  if (node.kind === "strong" || node.kind === "em" || node.kind === "code") {
-    const tag =
-      node.kind === "strong" ? "strong" : node.kind === "em" ? "em" : "code";
-    const el = document.createElement(tag);
-    el.className = `md-${node.kind}`;
-    appendNodes(el, node.children);
-    return el;
-  }
-  return document.createTextNode("");
+  const el = document.createElement(node.kind);
+  el.className = `md-${node.kind}`;
+  appendNodes(el, node.children);
+  return el;
 }
 
 /**
@@ -377,11 +315,4 @@ function nodeToDom(node: CellNode): Node {
  */
 function sameData(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
-}
-
-function sameCells(left: string[], right: string[]): boolean {
-  return (
-    left.length === right.length &&
-    left.every((cell, index) => cell === right[index])
-  );
 }

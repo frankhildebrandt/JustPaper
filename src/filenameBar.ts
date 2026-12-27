@@ -6,13 +6,13 @@ import {
 } from "./filenameLayout";
 import { renderTagBadges } from "./tagBadge";
 
-export type FilenameBarTargets = {
+type FilenameBarTargets = {
   row: HTMLElement;
   input: HTMLInputElement;
   tags: HTMLElement;
 };
 
-export type FilenameBar = {
+type FilenameBar = {
   setPath: (path: string | null) => void;
   setTags: (tags: readonly string[]) => void;
   setScroller: (element: HTMLElement) => void;

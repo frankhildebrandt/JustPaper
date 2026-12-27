@@ -23,8 +23,7 @@ export function headingKeymap(): Extension {
       addWith("="),
       {
         key: "Backspace",
-        run: (view) =>
-          applyHeadingEdit(view, backendFor(view.state).removeHeading),
+        run: (view) => applyHeadingEdit(view, backendFor(view.state).removeHeading),
       },
     ]),
   );
@@ -35,19 +34,18 @@ export function headingKeymap(): Extension {
  */
 export const toggleTodoKey: KeyBinding = {
   key: "Mod-Enter",
-  run: (view) => {
-    const state = view.state;
-    if (state.readOnly) {
-      return false;
-    }
-    const toggle = backendFor(state).toggleTodo(state, state.selection.main.head);
-    if (!toggle) {
-      return false;
-    }
-    view.dispatch({ changes: toggle });
-    return true;
-  },
+  run: (view) => toggleTodoAt(view, view.state.selection.main.head),
 };
+
+/** Keyboard and checkbox clicks use the same parsed task and read-only check. */
+export function toggleTodoAt(view: EditorView, pos: number): boolean {
+  const { state } = view;
+  if (state.readOnly) return false;
+  const toggle = backendFor(state).toggleTodo(state, pos);
+  if (!toggle) return false;
+  view.dispatch({ changes: toggle });
+  return true;
+}
 
 /**
  * Applies a heading edit at an empty selection in an editable view.

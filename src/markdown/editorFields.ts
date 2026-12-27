@@ -8,7 +8,7 @@ export type PaperLanguage = "markdown" | "typst";
 /**
  * Folders that relative and project-absolute (`/…`) asset paths resolve against.
  */
-export type AssetBase = { dir: string | null; projectRoot: string | null };
+type AssetBase = { dir: string | null; projectRoot: string | null };
 
 /**
  * A state field that holds the value of the latest `effect` in a transaction.

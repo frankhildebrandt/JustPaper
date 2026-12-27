@@ -2,7 +2,7 @@
  * Start of the line holding `pos` in `source`.
  */
 export function lineStartAt(source: string, pos: number): number {
-  return source.lastIndexOf("\n", pos - 1) + 1;
+  return pos > 0 ? source.lastIndexOf("\n", pos - 1) + 1 : 0;
 }
 
 /**

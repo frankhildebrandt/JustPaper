@@ -1,38 +1,24 @@
 import { EditorState } from "@codemirror/state";
-import { describe, expect, it } from "vitest";
-import { caretMoveSpec, logicalDirection } from "./caretMove";
+import { expect, it } from "vitest";
+import { caretMoveSpec } from "./caretMove";
 import { goalColumnField } from "./goalColumn";
 
-describe("caretMoveSpec", () => {
-  it("scrolls the moved caret into view as a select event", () => {
-    const state = EditorState.create({ doc: "abc\ndef" });
-    const transaction = state.update(caretMoveSpec(5));
-    expect(transaction.selection?.main.head).toBe(5);
-    expect(transaction.scrollIntoView).toBe(true);
-    expect(transaction.isUserEvent("select")).toBe(true);
+it("carries the target column across a short line until an edit or horizontal move", () => {
+  const start = EditorState.create({
+    doc: "abc\n\nlonger line",
+    extensions: [goalColumnField],
   });
-
-  it("carries the goal column of a vertical move", () => {
-    const state = EditorState.create({
-      doc: "abc\ndef",
-      extensions: [goalColumnField],
-    });
-    const next = state.update(caretMoveSpec(5, 42)).state;
-    expect(next.field(goalColumnField)).toBe(42);
-    expect(state.update(caretMoveSpec(1)).state.field(goalColumnField)).toBe(
-      undefined,
-    );
-  });
-});
-
-describe("logicalDirection", () => {
-  it("keeps the arrow direction in left-to-right text", () => {
-    expect(logicalDirection(1, false)).toBe(1);
-    expect(logicalDirection(-1, false)).toBe(-1);
-  });
-
-  it("flips the arrow direction in right-to-left text", () => {
-    expect(logicalDirection(1, true)).toBe(-1);
-    expect(logicalDirection(-1, true)).toBe(1);
-  });
+  const blank = start.update(caretMoveSpec(4, 120)).state;
+  const next = blank.update(
+    caretMoveSpec(8, blank.field(goalColumnField)),
+  ).state;
+  expect(next.field(goalColumnField)).toBe(120);
+  expect(
+    next.update(caretMoveSpec(9)).state.field(goalColumnField),
+  ).toBeUndefined();
+  expect(
+    next
+      .update({ changes: { from: 8, insert: "x" } })
+      .state.field(goalColumnField),
+  ).toBeUndefined();
 });

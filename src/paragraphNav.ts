@@ -1,16 +1,12 @@
-import {
-  activeParagraphIndex,
-  paragraphRanges,
-} from "./highlightRange";
-import { pointerHitsScrollbar } from "./typewriter";
+import { indexAtCaret, type SourceRange, paragraphRanges } from "./highlightRange";
 
-export const DEFAULT_PARAGRAPH_NAV = true;
+const DEFAULT_PARAGRAPH_NAV = true;
 
-export const TICK_HEIGHT_PX = 2;
-export const TICK_GAP_PX = 8;
-export const TICK_INSET_PX = 12;
+const TICK_HEIGHT_PX = 2;
+const TICK_GAP_PX = 8;
+const TICK_INSET_PX = 12;
 
-export type TickLayout = {
+type TickLayout = {
   count: number;
   viewHeightPx: number;
   tickHeightPx: number;
@@ -30,44 +26,15 @@ export function tickTopsPx(layout: TickLayout): number[] {
   }
 
   const availablePx = Math.max(0, viewHeightPx - 2 * insetPx);
-  if (count > 1 && count * tickHeightPx > availablePx) {
-    return overlappingTickTopsPx(count, availablePx, tickHeightPx, insetPx);
-  }
-  let gapPx = layout.gapPx;
-  const preferredPx = count * tickHeightPx + Math.max(0, count - 1) * gapPx;
-  if (count > 1 && preferredPx > availablePx) {
-    gapPx = Math.max(0, (availablePx - count * tickHeightPx) / (count - 1));
-  }
-
-  const clusterPx = count * tickHeightPx + Math.max(0, count - 1) * gapPx;
-  const startPx = (viewHeightPx - clusterPx) / 2;
-  const stridePx = tickHeightPx + gapPx;
-  return Array.from({ length: count }, (_, index) => startPx + index * stridePx);
+  const preferredStride = tickHeightPx + layout.gapPx;
+  const preferredHeight = tickHeightPx + (count - 1) * preferredStride;
+  const compress = count > 1 && preferredHeight > availablePx;
+  const stride = compress ? Math.max(0, availablePx - tickHeightPx) / (count - 1) : preferredStride;
+  const top = compress ? insetPx : (viewHeightPx - preferredHeight) / 2;
+  return Array.from({ length: count }, (_, index) => top + index * stride);
 }
 
-function overlappingTickTopsPx(
-  count: number,
-  availablePx: number,
-  tickHeightPx: number,
-  insetPx: number,
-): number[] {
-  const stridePx = Math.max(0, availablePx - tickHeightPx) / (count - 1);
-  return Array.from({ length: count }, (_, index) => insetPx + index * stridePx);
-}
-
-/**
- * Returns the paragraph index to highlight. A pointer offset from
- * scrolling wins over the caret.
- */
-export function highlightedParagraphIndex(
-  source: string,
-  caret: number,
-  pointerOffset: number | undefined,
-): number {
-  return activeParagraphIndex(source, pointerOffset ?? caret);
-}
-
-export type ParagraphNavSurface = {
+type ParagraphNavSurface = {
   getDocument: () => string;
   getCaretOffset: () => number;
   setCaretOffset: (offset: number) => void;
@@ -95,35 +62,49 @@ export function bindParagraphNav(
   surface: ParagraphNavSurface,
 ): ParagraphNavBinding {
   let enabled = DEFAULT_PARAGRAPH_NAV;
-  let pointer: { x: number; y: number } | undefined;
+  let pointerY: number | undefined;
   let pointerOffset: number | undefined;
   let followPointer = false;
-  let paintedKey: string | undefined;
+  let lastSource: string | undefined;
+  let ranges: SourceRange[] = [];
+  let paintedHeight = -1;
+  let paintedIndex = -1;
+
+  const paragraphs = (): SourceRange[] => {
+    const source = surface.getDocument();
+    if (source !== lastSource) {
+      lastSource = source;
+      ranges = paragraphRanges(source);
+    }
+    return ranges;
+  };
 
   const paint = (): void => {
     if (!enabled) {
-      paintedKey = undefined;
+      lastSource = undefined;
+      ranges = [];
       host.hidden = true;
       host.replaceChildren();
       return;
     }
 
     host.hidden = false;
-    const source = surface.getDocument();
-    const ranges = paragraphRanges(source);
-    const active = highlightedParagraphIndex(
-      source,
-      surface.getCaretOffset(),
-      pointerOffset,
-    );
-    const key = tickRenderKey(ranges.length, active, host.clientHeight);
-    if (key === paintedKey) {
+    const spans = paragraphs();
+    const active = indexAtCaret(spans, pointerOffset ?? surface.getCaretOffset());
+    const height = host.clientHeight;
+    if (paintedHeight === height && host.childElementCount === spans.length) {
+      if (paintedIndex !== active) {
+        host.children[paintedIndex].classList.remove("is-active");
+        host.children[active].classList.add("is-active");
+        paintedIndex = active;
+      }
       return;
     }
-    paintedKey = key;
+    paintedHeight = height;
+    paintedIndex = active;
     const tops = tickTopsPx({
-      count: ranges.length,
-      viewHeightPx: host.clientHeight,
+      count: spans.length,
+      viewHeightPx: height,
       tickHeightPx: TICK_HEIGHT_PX,
       gapPx: TICK_GAP_PX,
       insetPx: TICK_INSET_PX,
@@ -138,28 +119,26 @@ export function bindParagraphNav(
   };
 
   const applyPointerFocus = (): void => {
-    if (!pointer) {
+    if (pointerY === undefined) {
       return;
     }
     const scroller = surface.scrollElement();
     const rect = scroller.getBoundingClientRect();
     const paddingLeftPx = parseFloat(getComputedStyle(scroller).paddingLeft);
     const x = rect.left + paddingLeftPx + 4;
-    const y = Math.min(Math.max(pointer.y, rect.top + 1), rect.bottom - 1);
+    const y = Math.min(Math.max(pointerY, rect.top + 1), rect.bottom - 1);
     pointerOffset = surface.offsetAtClientPoint(x, y);
     paint();
   };
 
   const onHostClick = (event: MouseEvent): void => {
-    const button = (event.target as HTMLElement | null)?.closest(
-      "button.paragraph-tick",
-    );
+    const button = (event.target as HTMLElement | null)?.closest("button.paragraph-tick");
     if (!(button instanceof HTMLButtonElement)) {
       return;
     }
     event.preventDefault();
     const index = Number(button.dataset.index);
-    const range = paragraphRanges(surface.getDocument())[index];
+    const range = paragraphs()[index];
     if (!range) {
       return;
     }
@@ -172,7 +151,7 @@ export function bindParagraphNav(
   };
 
   const onPointerMove = (event: PointerEvent): void => {
-    pointer = { x: event.clientX, y: event.clientY };
+    pointerY = event.clientY;
   };
 
   const onWheel = (): void => {
@@ -183,12 +162,8 @@ export function bindParagraphNav(
     const scroller = surface.scrollElement();
     const rect = scroller.getBoundingClientRect();
     if (
-      pointerHitsScrollbar(
-        event.clientX - rect.left,
-        event.clientY - rect.top,
-        scroller.clientWidth,
-        scroller.clientHeight,
-      )
+      event.clientX - rect.left >= scroller.clientWidth ||
+      event.clientY - rect.top >= scroller.clientHeight
     ) {
       followPointer = true;
     }
@@ -233,17 +208,6 @@ export function bindParagraphNav(
       document.removeEventListener("wheel", onWheel, true);
     },
   };
-}
-
-/**
- * Identifies a tick rendering; the DOM is rebuilt only when it changes.
- */
-function tickRenderKey(
-  count: number,
-  active: number,
-  viewHeightPx: number,
-): string {
-  return `${count}:${active}:${viewHeightPx}`;
 }
 
 function tickButton(

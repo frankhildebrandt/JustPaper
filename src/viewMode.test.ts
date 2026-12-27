@@ -1,27 +1,21 @@
-import { describe, expect, it } from "vitest";
-import { verticalOriginPaddingPx } from "./pageLayout";
+import { expect, it } from "vitest";
+import { filenameFlowTopPx } from "./filenameLayout";
 import { verticalPaddingPx } from "./viewMode";
 
-describe("verticalPaddingPx", () => {
-  it("insets the first line enough for the filename above it", () => {
-    expect(verticalPaddingPx("normal", 800, 16)).toEqual({ top: 32, bottom: 0 });
-  });
-
-  it("grows the inset when the filename row wraps", () => {
-    expect(verticalPaddingPx("normal", 800, 16, 40)).toEqual({
-      top: 56,
-      bottom: 0,
-    });
-  });
-
-  it("pads both ends so the first line can sit on the vertical center", () => {
-    const originPx = verticalOriginPaddingPx(800, 16);
-
-    expect(originPx).toBe(392);
-    expect(verticalPaddingPx("typewriter", 800, 16)).toEqual({
-      top: originPx,
-      bottom: originPx,
-    });
-  });
+it("reserves room for a wrapped filename in normal view and centers the text in typewriter mode", () => {
+  const height = 800;
+  const line = 16;
+  const filename = 40;
+  const normal = verticalPaddingPx("normal", height, line, filename);
+  expect(
+    filenameFlowTopPx({
+      paddingTopPx: normal.top,
+      scrollTopPx: 0,
+      filenameHeightPx: filename,
+      gapPx: line / 2,
+    }),
+  ).toBeGreaterThanOrEqual(0);
+  const centered = verticalPaddingPx("typewriter", height, line, filename);
+  expect(centered.top + line / 2).toBe(height / 2);
+  expect(centered.bottom).toBe(centered.top);
 });
-

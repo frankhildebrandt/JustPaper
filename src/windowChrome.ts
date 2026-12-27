@@ -1,17 +1,17 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauriRuntime } from "./runtime";
 
-export const WINDOW_CONTROLS_EDGE_PX = 40;
+const WINDOW_CONTROLS_EDGE_PX = 40;
 const VISIBLE_CLASS = "is-visible";
 const FULLSCREEN_CLASS = "is-fullscreen";
 const MAXIMIZED_CLASS = "is-maximized";
 
-export type ZoomAction = "fullscreen" | "maximize";
+type ZoomAction = "fullscreen" | "maximize";
 
 /**
  * Returns whether the pointer is in the top chrome hover strip.
  */
-export function windowControlsVisible(
+function windowControlsVisible(
   mouseY: number,
   threshold: number = WINDOW_CONTROLS_EDGE_PX,
 ): boolean {
@@ -30,9 +30,7 @@ export function isWindowsChrome(
 /**
  * Marks the document root for Windows vs macOS chrome CSS.
  */
-export function applyChromePlatform(
-  root: HTMLElement = document.documentElement,
-): void {
+export function applyChromePlatform(root: HTMLElement = document.documentElement): void {
   if (isWindowsChrome()) {
     root.dataset.chrome = "windows";
   } else {
@@ -43,17 +41,14 @@ export function applyChromePlatform(
 /**
  * Maps a green-button click: Option maximizes on macOS; Windows always maximizes.
  */
-export function zoomAction(
-  altKey: boolean,
-  windows: boolean = false,
-): ZoomAction {
+function zoomAction(altKey: boolean, windows: boolean = false): ZoomAction {
   if (windows) {
     return "maximize";
   }
   return altKey ? "maximize" : "fullscreen";
 }
 
-export type WindowChromeOptions = {
+type WindowChromeOptions = {
   threshold?: number;
   reveal?: HTMLElement[];
   onChange?: (visible: boolean) => void;

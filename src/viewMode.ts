@@ -11,14 +11,14 @@ import {
   type TypewriterTarget,
 } from "./typewriter";
 
-export type LayoutHost = {
+type LayoutHost = {
   layoutElement: HTMLElement;
   typewriter?: TypewriterTarget;
 };
 
 export type ViewMode = "normal" | "typewriter";
 
-export const DEFAULT_VIEW_MODE: ViewMode = "typewriter";
+const DEFAULT_VIEW_MODE: ViewMode = "typewriter";
 
 /**
  * Returns vertical textarea padding for the given view mode.
@@ -42,12 +42,10 @@ export function verticalPaddingPx(
 export type ViewModeBinding = {
   getViewMode: () => ViewMode;
   setViewMode: (mode: ViewMode) => void;
-  getFontSize: () => FontSize;
   setFontSize: (size: FontSize) => void;
   getHost: () => LayoutHost;
   setHost: (host: LayoutHost) => void;
   setFilenameHeight: (heightPx: number) => void;
-  refreshLayout: () => void;
   onHostChange: (listener: () => void) => () => void;
   onLayoutChange: (listener: () => void) => () => void;
   disconnect: () => void;
@@ -56,9 +54,7 @@ export type ViewModeBinding = {
 /**
  * Binds page layout and typewriter scroll to a textarea.
  */
-export function textareaLayoutHost(
-  textarea: HTMLTextAreaElement,
-): LayoutHost {
+export function textareaLayoutHost(textarea: HTMLTextAreaElement): LayoutHost {
   return {
     layoutElement: textarea,
     typewriter: textareaTypewriterTarget(textarea),
@@ -85,34 +81,21 @@ export function bindViewMode(initialHost: LayoutHost): ViewModeBinding {
       lineHeightPx,
       filenameHeightPx > 0 ? filenameHeightPx : undefined,
     );
-  let layout = bindPageLayout(
-    host.layoutElement,
-    padding,
-    () => fontSizeScale(fontSize),
-  );
+  const bindLayout = () =>
+    bindPageLayout(host.layoutElement, padding, () => fontSizeScale(fontSize));
+  let layout = bindLayout();
   let unbindTypewriter: (() => void) | undefined;
 
   const syncTypewriter = (): void => {
     unbindTypewriter?.();
-    unbindTypewriter = undefined;
-    if (mode === "typewriter" && host.typewriter) {
-      unbindTypewriter = bindTypewriterScroll(host.typewriter);
-    }
-  };
-
-  const bindLayout = (): void => {
-    layout = bindPageLayout(host.layoutElement, padding, () =>
-      fontSizeScale(fontSize),
-    );
-    syncTypewriter();
+    unbindTypewriter =
+      mode === "typewriter" && host.typewriter
+        ? bindTypewriterScroll(host.typewriter)
+        : undefined;
   };
 
   const refreshLayout = (): void => {
     layout.apply();
-    notifyLayout();
-  };
-
-  const notifyLayout = (): void => {
     for (const listener of layoutListeners) {
       listener();
     }
@@ -126,13 +109,10 @@ export function bindViewMode(initialHost: LayoutHost): ViewModeBinding {
       if (next === mode) {
         return;
       }
-      unbindTypewriter?.();
-      unbindTypewriter = undefined;
       mode = next;
       refreshLayout();
       syncTypewriter();
     },
-    getFontSize: () => fontSize,
     setFontSize: (next: FontSize): void => {
       if (next === fontSize) {
         return;
@@ -147,14 +127,12 @@ export function bindViewMode(initialHost: LayoutHost): ViewModeBinding {
       filenameHeightPx = heightPx;
       refreshLayout();
     },
-    refreshLayout,
     getHost: () => host,
     setHost: (next: LayoutHost): void => {
-      unbindTypewriter?.();
-      unbindTypewriter = undefined;
       layout.disconnect();
       host = next;
-      bindLayout();
+      layout = bindLayout();
+      syncTypewriter();
       for (const listener of hostListeners) {
         listener();
       }

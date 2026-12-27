@@ -1,31 +1,27 @@
-import { lineAtOffset } from "./caret";
+import type { ProjectNote, SearchHit } from "./document/types";
+import { incomingReferences } from "./searchLines";
 import { codeRangeAt, codeRanges } from "./codeRanges";
 import { hasFileExtension } from "./filename";
-import { baseName, dirName, normalizeFsPath } from "./projectPath";
+import {
+  baseName,
+  dirName,
+  joinRoot,
+  normalizeFsPath,
+  normalizeProjectRelative,
+  relativeFromRoot,
+} from "./projectPath";
 
-export type WikiLink = {
+type WikiLink = {
   target: string;
   alias: string | undefined;
   from: number;
   to: number;
 };
 
-export type OutgoingWikiLink = {
+type OutgoingWikiLink = {
   target: string;
   alias: string | undefined;
   path: string | undefined;
-};
-
-export type IncomingWikiLink = {
-  path: string;
-  line: number;
-  text: string;
-  target: string;
-};
-
-export type NoteContent = {
-  path: string;
-  content: string;
 };
 
 /**
@@ -146,34 +142,12 @@ export function outgoingWikiLinks(
  */
 export function incomingWikiLinks(
   currentRelative: string,
-  notes: readonly NoteContent[],
+  notes: readonly ProjectNote[],
   files: readonly string[],
-): IncomingWikiLink[] {
-  const incoming: IncomingWikiLink[] = [];
-  for (const note of notes) {
-    if (note.path === currentRelative) {
-      continue;
-    }
-    for (const link of wikiLinksIn(note.content)) {
-      const resolved = resolveWikiLink(link.target, files, [], note.path);
-      if (resolved !== currentRelative) {
-        continue;
-      }
-      incoming.push({
-        path: note.path,
-        line: lineAtOffset(note.content, link.from),
-        text: lineContaining(note.content, link.from),
-        target: link.target,
-      });
-    }
-  }
-  return incoming;
-}
-
-function lineContaining(source: string, offset: number): string {
-  const from = source.lastIndexOf("\n", Math.max(offset - 1, 0)) + 1;
-  const to = source.indexOf("\n", offset);
-  return source.slice(from, to === -1 ? source.length : to);
+): SearchHit[] {
+  return incomingReferences(currentRelative, notes, wikiLinksIn, (path, link) =>
+    resolveWikiLink(link.target, files, [], path),
+  );
 }
 
 /**
@@ -260,52 +234,17 @@ export function wikiCreatePath(
   projectRoot: string,
   currentPath: string | null,
 ): string | undefined {
-  const safeTarget = normalizeRelativeTarget(target);
-  if (safeTarget === undefined) {
-    return undefined;
-  }
+  const safeTarget = normalizeProjectRelative(target);
+  if (!safeTarget) return undefined;
   const relative = withMarkdownExtension(safeTarget);
-  const root = normalizeFsPath(projectRoot).replace(/\/+$/, "");
-  if (normalizeFsPath(target).includes("/")) {
-    return `${root}/${relative}`;
+  if (
+    currentPath &&
+    !normalizeFsPath(target).includes("/") &&
+    relativeFromRoot(projectRoot, currentPath)
+  ) {
+    return joinRoot(dirName(currentPath), relative);
   }
-  const current = currentPath === null ? null : normalizeFsPath(currentPath);
-  const comparableRoot = /^[a-z]:(?:\/|$)/i.test(root)
-    ? root.toLowerCase()
-    : root;
-  const comparableCurrent =
-    current !== null && /^[a-z]:(?:\/|$)/i.test(root)
-      ? current.toLowerCase()
-      : current;
-  const currentInsideProject =
-    comparableCurrent !== null &&
-    (comparableCurrent === comparableRoot ||
-      comparableCurrent.startsWith(`${comparableRoot}/`));
-  const dir =
-    currentInsideProject && current !== null ? dirName(current) || root : root;
-  return `${dir}/${baseName(relative)}`;
-}
-
-function normalizeRelativeTarget(target: string): string | undefined {
-  const normalized = normalizeFsPath(target);
-  if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized)) {
-    return undefined;
-  }
-  const parts: string[] = [];
-  for (const part of normalized.split("/")) {
-    if (part === "" || part === ".") {
-      continue;
-    }
-    if (part === "..") {
-      if (parts.length === 0) {
-        return undefined;
-      }
-      parts.pop();
-      continue;
-    }
-    parts.push(part);
-  }
-  return parts.length === 0 ? undefined : parts.join("/");
+  return joinRoot(projectRoot, relative);
 }
 
 function withMarkdownExtension(target: string): string {
@@ -325,4 +264,3 @@ export function noteStem(path: string): string {
 function stripExtension(path: string): string {
   return path.replace(/\.[^./]+$/, "");
 }
-

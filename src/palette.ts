@@ -2,7 +2,7 @@ import { bindDebounce } from "./debounce";
 import { linesPerPage } from "./caret";
 import { renderTagBadges } from "./tagBadge";
 
-export const PALETTE_QUERY_DELAY_MS = 150;
+const PALETTE_QUERY_DELAY_MS = 150;
 const LOAD_ERROR_TEXT = "Ergebnisse konnten nicht geladen werden.";
 
 export type PaletteItem = {
@@ -26,57 +26,6 @@ export type PaletteOpenOptions = {
   emptyText?: string;
 };
 
-export type PaletteStatus = {
-  itemCount: number;
-  failed: boolean;
-  emptyText?: string;
-};
-
-/**
- * Returns the active index after moving a page, clamped to the list.
- */
-export function indexAfterPage(
-  active: number,
-  itemCount: number,
-  direction: 1 | -1,
-  pageSize: number,
-): number {
-  if (itemCount <= 0) {
-    return 0;
-  }
-  const step = Math.max(1, pageSize);
-  return Math.min(itemCount - 1, Math.max(0, active + direction * step));
-}
-
-/**
- * Returns the active index after new results arrive: the first item for a
- * changed query, otherwise the previous index clamped to the list.
- */
-export function activeAfterLoad(
-  active: number,
-  itemCount: number,
-  queryChanged: boolean,
-): number {
-  if (itemCount === 0 || queryChanged) {
-    return 0;
-  }
-  return Math.min(active, itemCount - 1);
-}
-
-/**
- * Returns the German status line for the results area, or undefined when
- * the item list speaks for itself.
- */
-export function paletteStatusText(status: PaletteStatus): string | undefined {
-  if (status.failed) {
-    return LOAD_ERROR_TEXT;
-  }
-  if (status.itemCount === 0) {
-    return status.emptyText;
-  }
-  return undefined;
-}
-
 /**
  * Returns how many palette items Page Up/Down should skip, overlapping one.
  */
@@ -92,14 +41,9 @@ function resultsPageSize(results: HTMLElement): number {
 /**
  * Builds one result row; `onPick` runs on mouse down so focus stays put.
  */
-function itemRow(
-  item: PaletteItem,
-  active: boolean,
-  onPick: (item: PaletteItem) => void,
-): HTMLLIElement {
+function itemRow(item: PaletteItem, onPick: (item: PaletteItem) => void): HTMLLIElement {
   const li = document.createElement("li");
   li.className = "palette-item";
-  li.classList.toggle("is-active", active);
   const title = document.createElement("span");
   title.className = "palette-item-title";
   title.textContent = item.title;
@@ -146,20 +90,25 @@ export function bindPalette(
 ): PaletteBinding {
   let active = 0;
   let items: PaletteItem[] = [];
-  let failed = false;
   let loadedQuery = "";
   let session: PaletteOpenOptions | undefined;
-  let request = 0;
+  // An input, close or new command invalidates both a pending load and
+  // any Enter key that was waiting to pick a result from it.
+  let revision = 0;
+  let pending = Promise.resolve();
   let returnFocus: HTMLElement | undefined;
 
-  const typing = bindDebounce(() => refresh(), PALETTE_QUERY_DELAY_MS);
+  const refresh = (): void => {
+    if (session) pending = load(session, queryInput.value, revision);
+  };
+  const typing = bindDebounce(refresh, PALETTE_QUERY_DELAY_MS);
 
   const close = (restoreFocus = true): void => {
     const wasOpen = !root.hidden;
     typing.cancel();
+    revision++;
     session = undefined;
     items = [];
-    failed = false;
     root.hidden = true;
     queryInput.value = "";
     results.replaceChildren();
@@ -170,68 +119,49 @@ export function bindPalette(
     }
   };
 
-  const render = (): void => {
-    const status = paletteStatusText({
-      itemCount: items.length,
-      failed,
-      emptyText: session?.emptyText,
-    });
-    const rows = items.map((item, index) => itemRow(item, index === active, pick));
-    results.replaceChildren(...(status === undefined ? rows : [statusRow(status)]));
-    const selected = results.children[active];
-    if (selected instanceof HTMLElement) {
-      selected.scrollIntoView({ block: "nearest" });
-    }
-  };
-
   const pick = (item: PaletteItem): void => {
-    const current = session;
+    if (!session || loadedQuery !== queryInput.value) return;
+    const { onPick } = session;
     close();
-    current?.onPick(item);
-  };
-
-  const showResults = (next: PaletteItem[], query: string, loadFailed: boolean): void => {
-    items = next;
-    failed = loadFailed;
-    active = activeAfterLoad(active, items.length, query !== loadedQuery);
-    loadedQuery = query;
-    render();
-  };
-
-  const refresh = async (): Promise<void> => {
-    if (!session) {
-      return;
-    }
-    const current = session;
-    const id = ++request;
-    const query = queryInput.value;
-    const isCurrent = (): boolean => id === request && session === current;
-    try {
-      const next = await current.load(query);
-      if (isCurrent()) {
-        showResults(next, query, false);
-      }
-    } catch {
-      if (isCurrent()) {
-        showResults([], query, true);
-      }
-    }
-  };
-
-  const pickActive = async (): Promise<void> => {
-    await typing.flush();
-    const item = items[active];
-    if (item) {
-      pick(item);
-    }
+    onPick(item);
   };
 
   const moveActive = (next: number): void => {
-    if (items.length === 0) {
+    if (items.length === 0) return;
+    results.children[active]?.classList.remove("is-active");
+    active = Math.max(0, Math.min(next, items.length - 1));
+    const selected = results.children[active];
+    selected.classList.add("is-active");
+    selected.scrollIntoView({ block: "nearest" });
+  };
+
+  async function load(options: PaletteOpenOptions, query: string, id: number): Promise<void> {
+    let next: PaletteItem[];
+    let message = options.emptyText;
+    try {
+      next = await options.load(query);
+    } catch {
+      next = [];
+      message = LOAD_ERROR_TEXT;
+    }
+    if (id !== revision) return;
+    items = next;
+    if (query !== loadedQuery) active = 0;
+    loadedQuery = query;
+    if (!items.length) {
+      results.replaceChildren(...(message ? [statusRow(message)] : []));
       return;
     }
-    active = next;
-    render();
+    results.replaceChildren(...items.map((item) => itemRow(item, pick)));
+    moveActive(active);
+  }
+
+  const pickActive = async (): Promise<void> => {
+    const id = revision;
+    await typing.flush();
+    if (id !== revision) return;
+    await pending;
+    if (id === revision && items[active]) pick(items[active]);
   };
 
   const onWheel = (event: WheelEvent): void => {
@@ -263,14 +193,7 @@ export function bindPalette(
       case "PageDown":
       case "PageUp":
         event.preventDefault();
-        moveActive(
-          indexAfterPage(
-            active,
-            count,
-            event.key === "PageDown" ? 1 : -1,
-            resultsPageSize(results),
-          ),
-        );
+        moveActive(active + (event.key === "PageDown" ? 1 : -1) * resultsPageSize(results));
         return;
       case "Enter":
         event.preventDefault();
@@ -279,6 +202,7 @@ export function bindPalette(
   };
 
   const onInput = (): void => {
+    revision++;
     typing.schedule();
   };
 
@@ -318,15 +242,17 @@ export function bindPalette(
         returnFocus = focusedElement();
       }
       typing.cancel();
+      revision++;
       session = options;
+      items = [];
+      results.replaceChildren();
       active = 0;
-      failed = false;
       loadedQuery = "";
       queryInput.placeholder = options.placeholder;
       queryInput.value = "";
       root.hidden = false;
       queryInput.focus();
-      void refresh();
+      refresh();
     },
     close: (): void => close(),
     disconnect: (): void => {
@@ -343,7 +269,5 @@ export function bindPalette(
 
 function focusedElement(): HTMLElement | undefined {
   const element = document.activeElement;
-  return element instanceof HTMLElement && element !== document.body
-    ? element
-    : undefined;
+  return element instanceof HTMLElement && element !== document.body ? element : undefined;
 }

@@ -1,27 +1,18 @@
 import type { EditorState } from "@codemirror/state";
 import { sectionHeadings } from "../highlightRange";
-import { addAtxHash, removeAtxHash } from "./atxEdit";
+import { headingPrefixRanges } from "./blockDecorations";
+import { addHeadingMark, removeHeadingMark } from "./headingEdit";
 import {
   decorationSpecs,
-  headingPrefixRanges,
   todoBoxRanges,
   type DecorationKind,
 } from "./decorationSpecs";
-import {
-  featuresField,
-  graphicField,
-  showMarksField,
-} from "./editorFields";
-import type {
-  LanguageBackend,
-  LinkTarget,
-  SyntaxPass,
-} from "./languageBackend";
-import { externalLinkAt, wikiLinkSpanAt } from "./linkAt";
+import { featuresField, graphicField, showMarksField } from "./editorFields";
+import type { LanguageBackend, SyntaxPass } from "./languageBackend";
+import { linkAt } from "./linkAt";
 import type { Block } from "./parse";
 import { docSource, markdownBlocks, markdownParse } from "./parsedDoc";
 import { atomicRangesOf, type RevealTrace } from "./syntaxReveal";
-import { todoToggleOnLine } from "./todoToggle";
 
 const ATOMIC_KINDS = new Set<DecorationKind>(["hide"]);
 
@@ -64,15 +55,7 @@ export const markdownBackend: LanguageBackend = {
     }));
   },
 
-  linkAt(state, offset): LinkTarget | undefined {
-    const blocks = blocksOf(state);
-    const wiki = wikiLinkSpanAt(blocks, offset);
-    if (wiki) {
-      return { kind: "wiki", target: wiki.target };
-    }
-    const link = externalLinkAt(blocks, offset);
-    return link && { kind: "external", href: link.href };
-  },
+  linkAt: (state, offset) => linkAt(blocksOf(state), offset),
 
   headings: (state) => sectionHeadings(blocksOf(state)),
 
@@ -90,14 +73,14 @@ export const markdownBackend: LanguageBackend = {
     if (!state.field(featuresField).heading) {
       return undefined;
     }
-    return addAtxHash(docSource(state.doc), pos, blocksOf(state));
+    return addHeadingMark(docSource(state.doc), blocksOf(state), pos, "#");
   },
 
   removeHeading(state, pos) {
     if (!state.field(featuresField).heading) {
       return undefined;
     }
-    return removeAtxHash(docSource(state.doc), pos, blocksOf(state));
+    return removeHeadingMark(blocksOf(state), pos, "#");
   },
 
   toggleTodo(state, pos) {
@@ -105,6 +88,14 @@ export const markdownBackend: LanguageBackend = {
       return undefined;
     }
     const line = state.doc.lineAt(pos);
-    return todoToggleOnLine(blocksOf(state), line.from, line.to);
+    const task = blocksOf(state).find(
+      (block) =>
+        block.kind === "todo" &&
+        block.box.from >= line.from &&
+        block.box.from <= line.to,
+    );
+    if (task?.kind !== "todo") return undefined;
+    const from = task.box.from + 1;
+    return { from, to: from + 1, insert: task.checked ? " " : "x" };
   },
 };

@@ -39,43 +39,17 @@ export class RevealTrace {
 
 export type CaretRevealOptions = {
   showMarks: boolean;
-  caret?: number;
-  trace?: RevealTrace;
+  caret: number;
+  trace: RevealTrace;
 };
 
-/**
- * Whether marks of the construct `[from, to]` stay visible on a surface
- * that hides syntax: never in View, always without a caret, and in Edit
- * only while the caret is inside.
- */
+/** In Edit, reveal markup only for the construct under the caret. */
 export function caretReveals(
   options: CaretRevealOptions,
   from: number,
   to: number,
 ): boolean {
-  if (!options.showMarks) {
-    return false;
-  }
-  if (options.caret === undefined) {
-    return true;
-  }
-  return caretWithin(options, from, to);
-}
-
-/**
- * Whether the caret lies in `[from, to]`, recorded in the options' trace.
- */
-export function caretWithin(
-  options: Pick<CaretRevealOptions, "caret" | "trace">,
-  from: number,
-  to: number,
-): boolean {
-  if (options.caret === undefined) {
-    return false;
-  }
-  return options.trace
-    ? options.trace.within(options.caret, from, to)
-    : options.caret >= from && options.caret <= to;
+  return options.showMarks && options.trace.within(options.caret, from, to);
 }
 
 export type SyntaxRange = { from: number; to: number };

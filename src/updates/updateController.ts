@@ -3,7 +3,7 @@ import { isBusy, type UpdateStatus } from "./updateStatus";
 /** Receives download progress as a 0–1 fraction, or null while the size is unknown. */
 export type DownloadProgress = (fraction: number | null) => void;
 
-export type InstallOptions = {
+type InstallOptions = {
   /** Whether the installer itself may restart the app (Windows). */
   relaunch: boolean;
 };
@@ -23,12 +23,12 @@ export type UpdatePorts = {
   now: () => Date;
 };
 
-export type UpdatePolicy = {
+type UpdatePolicy = {
   autoInstall: () => boolean;
 };
 
 /** Automatic checks may open a dialog; manual ones report on the settings page only. */
-export type CheckTrigger = "automatic" | "manual";
+type CheckTrigger = "automatic" | "manual";
 
 export type UpdateController = {
   status: () => UpdateStatus;

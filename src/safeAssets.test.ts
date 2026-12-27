@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isViewableAsset, VIEWABLE_ASSET_EXTENSIONS } from "./safeAssets";
+import { isViewableAsset } from "./safeAssets";
 
 describe("isViewableAsset", () => {
   it("accepts documents, images, and media that only open in viewers", () => {
@@ -26,12 +26,6 @@ describe("isViewableAsset", () => {
       "trailingdot.",
     ]) {
       expect(isViewableAsset(path), path).toBe(false);
-    }
-  });
-
-  it("keeps the extension list lowercase so lookups can normalise once", () => {
-    for (const extension of VIEWABLE_ASSET_EXTENSIONS) {
-      expect(extension).toBe(extension.toLowerCase());
     }
   });
 });

@@ -1,78 +1,73 @@
 import type { InlineSpan, TableBlock } from "./parse";
 
+/** Offsets are relative to the widget, so an edit above it leaves the DOM reusable. */
 export type CellNode =
-  | { kind: "text"; text: string }
-  | { kind: "strong" | "em" | "code"; children: CellNode[] }
-  | { kind: "wiki" | "link"; text: string; href?: string };
+  | { kind: "text"; text: string; offset: number }
+  | { kind: "wiki"; text: string; offset: number }
+  | { kind: "link"; text: string; href: string; offset: number }
+  | { kind: "strong" | "em" | "code"; children: CellNode[] };
 
-export type RichTableGrid = {
-  header: CellNode[][];
-  rows: CellNode[][][];
+export type TableCell = {
+  nodes: CellNode[];
+  /** A click past the last glyph lands after any closing markup. */
+  end: number;
 };
 
-/**
- * Builds a DOM-ready grid from the parsed inline content of a table's cells.
- */
-export function richTableGrid(
-  source: string,
-  table: Pick<TableBlock, "cells">,
-): RichTableGrid {
-  const [header = [], ...rows] = table.cells.map((row) =>
-    row.map((spans) => cellNodesFromSpans(source, spans)),
+export function tableRows(source: string, block: TableBlock): TableCell[][] {
+  return block.cells.map((row) =>
+    row.map((cell) => ({
+      nodes: cellNodesFromSpans(source, cell.children, block.from),
+      end: cell.to - block.from,
+    })),
   );
-  return { header, rows };
 }
 
-/**
- * Converts absolute-offset inline spans into a DOM-ready cell tree.
- */
+/** Turn parsed spans into visible text and the position of its first character. */
 export function cellNodesFromSpans(
   source: string,
   spans: InlineSpan[],
+  base: number,
 ): CellNode[] {
-  const nodes: CellNode[] = [];
-  for (const span of spans) {
-    if (span.kind === "text") {
-      nodes.push({ kind: "text", text: source.slice(span.from, span.to) });
-      continue;
+  return spans.map((span): CellNode => {
+    switch (span.kind) {
+      case "text":
+        return {
+          kind: "text",
+          text: source.slice(span.from, span.to),
+          offset: span.from - base,
+        };
+      case "code":
+        return {
+          kind: "code",
+          children: [
+            {
+              kind: "text",
+              text: source.slice(span.markOpen.to, span.markClose.from),
+              offset: span.markOpen.to - base,
+            },
+          ],
+        };
+      case "strong":
+      case "em":
+        return {
+          kind: span.kind,
+          children: cellNodesFromSpans(source, span.children, base),
+        };
+      case "wiki":
+        return {
+          kind: "wiki",
+          text: source.slice(span.label.from, span.label.to),
+          offset: span.label.from - base,
+        };
+      case "link":
+        return {
+          kind: "link",
+          text: span.alt,
+          href: span.href,
+          offset: span.label.from - base,
+        };
+      case "image":
+        return { kind: "text", text: span.alt, offset: span.label.from - base };
     }
-    if (span.kind === "code") {
-      nodes.push({
-        kind: "code",
-        children: [
-          {
-            kind: "text",
-            text: source.slice(span.markOpen.to, span.markClose.from),
-          },
-        ],
-      });
-      continue;
-    }
-    if (span.kind === "strong" || span.kind === "em") {
-      nodes.push({
-        kind: span.kind,
-        children: cellNodesFromSpans(source, span.children),
-      });
-      continue;
-    }
-    if (span.kind === "wiki") {
-      nodes.push({
-        kind: "wiki",
-        text: source.slice(span.label.from, span.label.to),
-      });
-      continue;
-    }
-    if (span.kind === "link") {
-      nodes.push({
-        kind: "link",
-        text: source.slice(span.label.from, span.label.to),
-        href: span.href,
-      });
-      continue;
-    }
-    if (span.kind === "image") {
-      nodes.push({ kind: "text", text: span.alt });
-    }
-  }
-  return nodes;
+  });
 }

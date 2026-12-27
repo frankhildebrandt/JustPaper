@@ -1,27 +1,14 @@
 import { openExternalUrl } from "./openExternalUrl";
 
-/** Selector for rendered links inside graphic widgets. */
-export const LINK_SELECTOR = "[data-href]";
-
-type FollowClick = Pick<MouseEvent, "button" | "metaKey" | "ctrlKey"> & {
-  target: EventTarget | null;
-};
-
-type ClosestTarget = {
-  closest: (selector: string) => { getAttribute(name: string): string | null } | null;
-};
-
 /**
  * Renders a link label as a non-navigating element; the href lives in
  * `data-href` so a click can never send the app webview to the site.
  */
-export function linkElement(text: string, href: string | undefined): HTMLElement {
+export function linkElement(text: string, href: string): HTMLElement {
   const el = document.createElement("span");
   el.className = "md-link";
   el.textContent = text;
-  if (href) {
-    el.dataset.href = href;
-  }
+  el.dataset.href = href;
   return el;
 }
 
@@ -29,13 +16,12 @@ export function linkElement(text: string, href: string | undefined): HTMLElement
  * Href of the widget link hit by a follow gesture (primary Cmd/Ctrl-click,
  * the same gesture that follows inline links), otherwise undefined.
  */
-export function followHrefAt(event: FollowClick): string | undefined {
+export function followHrefAt(event: MouseEvent): string | undefined {
   if (event.button !== 0 || !(event.metaKey || event.ctrlKey)) {
     return undefined;
   }
-  const target = event.target as Partial<ClosestTarget> | null;
-  const link = target?.closest?.(LINK_SELECTOR);
-  return link?.getAttribute("data-href") ?? undefined;
+  if (!(event.target instanceof Element)) return undefined;
+  return event.target.closest<HTMLElement>("[data-href]")?.dataset.href;
 }
 
 /**

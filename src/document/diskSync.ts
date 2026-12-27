@@ -1,4 +1,4 @@
-import { applyOpen, diskChangeAction } from "../documentSession";
+import { recordSnapshot, diskChangeAction } from "../documentSession";
 import { detectLineEnding } from "../lineEndings";
 import { bindOpenFileWatch, OPEN_FILE_WATCH_DELAY_MS } from "../openFileWatch";
 import { baseName, dirName } from "../projectPath";
@@ -8,7 +8,7 @@ import { messages } from "./messages";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
 
-export type DiskSync = {
+type DiskSync = {
   follow: (path: string | null) => void;
   handleExternalChange: () => Promise<void>;
   isConflictPending: () => boolean;
@@ -49,7 +49,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       lineEnding: detectLineEnding(disk.raw),
       caretOffset: buffer.content.getCaretOffset(),
     });
-    store.set(applyOpen(store.get(), path, disk.text));
+    store.set(recordSnapshot(store.get(), path, disk.text));
   };
 
   /**

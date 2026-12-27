@@ -1,23 +1,25 @@
 import { Text } from "@codemirror/state";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { DocInput } from "./docInput";
 
-describe("DocInput", () => {
-  const doc = Text.of(["first", "second", "third"]);
-
-  it("serves line chunks and the breaks between them", () => {
-    const input = new DocInput(doc);
-    expect(input.length).toBe(18);
-    expect(input.chunk(0)).toBe("first");
-    expect(input.chunk(5)).toBe("\n");
-    expect(input.chunk(8)).toBe("cond");
-    expect(input.chunk(2)).toBe("rst");
-  });
-
-  it("reads ranges inside and across chunks", () => {
-    const input = new DocInput(doc);
-    input.chunk(6);
-    expect(input.read(8, 10)).toBe("co");
-    expect(input.read(3, 14)).toBe("st\nsecond\nt");
-  });
+it("masks frontmatter while preserving offsets across forward and backward parser reads", () => {
+  const metadata = "---\nname: 📄\n---\n";
+  const source = metadata + "# Heading\n\nbody";
+  const input = new DocInput(Text.of(source.split("\n")), metadata.length);
+  const expected =
+    metadata.replace(/[^\n]/g, " ") + source.slice(metadata.length);
+  for (const pos of [
+    0,
+    3,
+    5,
+    metadata.length,
+    source.length - 2,
+    1,
+    metadata.length - 2,
+  ]) {
+    const chunk = input.chunk(pos);
+    expect(chunk).toBe(expected.slice(pos).match(/^\n|^[^\n]+/)?.[0]);
+    expect(input.read(pos, pos + chunk.length)).toBe(chunk);
+  }
+  expect(input.read(3, source.length)).toBe(expected.slice(3));
 });

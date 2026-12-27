@@ -14,7 +14,7 @@ import type { ViewModeBinding } from "../viewMode";
 import { toggleNativeFullscreen } from "../windowChrome";
 import { radioEntries, separator, type SubmenuSpec } from "./spec";
 
-export type ViewMenuDeps = {
+type ViewMenuDeps = {
   view: ViewModeBinding;
   parser: ParserModeBinding;
   highlight: HighlightModeBinding;

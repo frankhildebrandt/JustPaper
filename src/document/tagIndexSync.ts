@@ -6,7 +6,7 @@ import type { FileSystemPort } from "./ports";
 import type { ProjectQueries } from "./projectQueries";
 import type { SessionStore } from "./sessionStore";
 
-export type TagIndexSync = {
+type TagIndexSync = {
   tagsFor: (relativePath: string) => string[];
   indexOpenFile: () => void;
   sync: () => void;

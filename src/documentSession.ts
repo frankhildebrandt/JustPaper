@@ -23,7 +23,7 @@ export function isDirty(session: DocumentSession, currentText: string): boolean 
   return currentText !== session.lastSaved;
 }
 
-export type DiskChangeAction = "ignore" | "reload" | "conflict";
+type DiskChangeAction = "ignore" | "reload" | "conflict";
 
 /**
  * Decides how to react to a new disk snapshot of the open file: reload a clean
@@ -45,50 +45,29 @@ export function diskChangeAction(
  * Returns an untitled session that keeps recents and the project root.
  */
 export function applyNew(session: DocumentSession): DocumentSession {
-  return {
-    path: null,
-    lastSaved: "",
-    recents: session.recents,
-    projectRoot: session.projectRoot,
-    typstMain: session.typstMain,
-  };
+  return { ...session, path: null, lastSaved: "" };
 }
 
 /**
- * Adopts an opened file as the current document and remembers its path.
+ * Record the on-disk snapshot and path after opening or saving a file.
  */
-export function applyOpen(
+export function recordSnapshot(
   session: DocumentSession,
   path: string,
   content: string,
 ): DocumentSession {
   return {
+    ...session,
     path,
     lastSaved: content,
     recents: rememberRecent(session.recents, path),
-    projectRoot: session.projectRoot,
-    typstMain: session.typstMain,
   };
-}
-
-/**
- * Records a successful save, including Save As to a new path.
- */
-export function applySave(
-  session: DocumentSession,
-  path: string,
-  content: string,
-): DocumentSession {
-  return applyOpen(session, path, content);
 }
 
 /**
  * Removes a path from recents, leaving the current document unchanged.
  */
-export function applyForgetRecent(
-  session: DocumentSession,
-  path: string,
-): DocumentSession {
+export function applyForgetRecent(session: DocumentSession, path: string): DocumentSession {
   return { ...session, recents: forgetRecent(session.recents, path) };
 }
 
@@ -119,14 +98,10 @@ export function applyOpenTypstDocument(
 /**
  * Records an on-disk rename of the open document.
  */
-export function applyRename(
-  session: DocumentSession,
-  path: string,
-): DocumentSession {
+export function applyRename(session: DocumentSession, path: string): DocumentSession {
   const recents = session.path
     ? rememberRecent(forgetRecent(session.recents, session.path), path)
     : rememberRecent(session.recents, path);
   const typstMain = session.typstMain === session.path ? path : session.typstMain;
   return { ...session, path, recents, typstMain };
 }
-

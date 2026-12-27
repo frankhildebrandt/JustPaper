@@ -1,81 +1,48 @@
-import type { Block, InlineSpan, LinkSpan, WikiSpan } from "./parse";
+import type {
+  Block as TypstBlock,
+  InlineSpan as TypstSpan,
+} from "../typst/parse";
+import type { Block, InlineSpan, MarkRange } from "./ast";
+import type { LinkTarget } from "./languageBackend";
 
-/**
- * Returns the http(s) link whose range contains `offset`. Links only exist
- * where the parser saw them, so code spans and fences never match.
- */
-export function externalLinkAt(
-  blocks: readonly Block[],
+/** Resolve links from the editor's existing parse, including formatted labels. */
+export function linkAt(
+  blocks: readonly (Block | TypstBlock)[],
   offset: number,
-): LinkSpan | undefined {
-  const span = spanAt(blocks, offset, (entry) => entry.kind === "link");
-  return span?.kind === "link" ? span : undefined;
-}
-
-/**
- * Returns the wiki link whose range contains `offset`.
- */
-export function wikiLinkSpanAt(
-  blocks: readonly Block[],
-  offset: number,
-): WikiSpan | undefined {
-  const span = spanAt(blocks, offset, (entry) => entry.kind === "wiki");
-  return span?.kind === "wiki" ? span : undefined;
-}
-
-/** The first span accepted by `wanted` that contains `offset`, in any block. */
-function spanAt(
-  blocks: readonly Block[],
-  offset: number,
-  wanted: (span: InlineSpan) => boolean,
-): InlineSpan | undefined {
+): LinkTarget | undefined {
+  const contains = (range: MarkRange) =>
+    range.from <= offset && offset <= range.to;
   for (const block of blocks) {
-    if (offset < block.from || offset > block.to) {
-      continue;
+    if (!contains(block)) continue;
+    if ("children" in block) return linkInSpans(block.children, offset);
+    if (block.kind === "blockquote") {
+      const line = block.lines.find(contains);
+      return line && linkInSpans(line.children, offset);
     }
-    const hit = findSpan(inlineRootsOf(block), offset, wanted);
-    if (hit) {
-      return hit;
+    if (block.kind === "table") {
+      for (const row of block.cells) {
+        const cell = row.find(contains);
+        if (cell) return linkInSpans(cell.children, offset);
+      }
+      return undefined;
     }
   }
   return undefined;
 }
 
-/**
- * Every inline span list a block holds (lines, cells, or its children).
- */
-function inlineRootsOf(block: Block): InlineSpan[] {
-  switch (block.kind) {
-    case "blockquote":
-      return block.lines.flatMap((line) => line.children);
-    case "table":
-      return block.cells.flat(2);
-    case "paragraph":
-    case "heading":
-    case "todo":
-      return block.children;
-    default:
-      return [];
-  }
-}
-
-/** Depth-first search through `spans` and their emphasis children. */
-function findSpan(
-  spans: readonly InlineSpan[],
+function linkInSpans(
+  spans: readonly (InlineSpan | TypstSpan)[],
   offset: number,
-  wanted: (span: InlineSpan) => boolean,
-): InlineSpan | undefined {
+): LinkTarget | undefined {
   for (const span of spans) {
-    if (offset < span.from || offset > span.to) {
-      continue;
-    }
-    if (wanted(span)) {
-      return span;
-    }
-    if (span.kind === "strong" || span.kind === "em") {
-      const inner = findSpan(span.children, offset, wanted);
-      if (inner) {
-        return inner;
+    if (offset < span.from || offset > span.to) continue;
+    if (span.kind === "wiki") return { kind: "wiki", target: span.target };
+    if (span.kind === "link") return { kind: "external", href: span.href };
+    if (span.kind === "strong" || span.kind === "em" || span.kind === "hash") {
+      const target = linkInSpans(span.children, offset);
+      if (target) return target;
+      if (span.kind === "hash" && span.includePath !== undefined) {
+        return { kind: "include", path: span.includePath };
       }
     }
   }

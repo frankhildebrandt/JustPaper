@@ -1,8 +1,7 @@
-import { clampCaretOffset } from "../storedSession";
 import type { LineEnding } from "../lineEndings";
 import type { DocumentContent } from "./types";
 
-export type LoadOptions = {
+type LoadOptions = {
   lineEnding: LineEnding;
   caretLine?: number;
   caretOffset?: number;
@@ -39,7 +38,7 @@ export function createEditorBuffer(content: DocumentContent): EditorBuffer {
       try {
         content.setText(text, options.caretLine, true);
         if (options.caretOffset !== undefined) {
-          content.setCaretOffset(clampCaretOffset(options.caretOffset, text.length));
+          content.setCaretOffset(Math.min(Math.max(options.caretOffset, 0), text.length));
         }
       } finally {
         applying = false;

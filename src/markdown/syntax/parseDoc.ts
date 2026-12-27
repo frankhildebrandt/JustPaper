@@ -1,14 +1,13 @@
-import { Text, type ChangeSet } from "@codemirror/state";
+import type { Text, ChangeSet } from "@codemirror/state";
 import { TreeFragment, type ChangedRange, type Tree } from "@lezer/common";
-import type { Block, InlineSpan } from "../ast";
+import type { Block } from "../ast";
 import type { MarkdownFeatures } from "../features";
 import { frontmatterEndOf } from "../parseFrontmatter";
 import { DocInput } from "./docInput";
 import { lineStartAt } from "./lineBounds";
 import { BlockRegion, type RegionSpan } from "./blockRegion";
 import { regionsFromTree, type RegionReuse } from "./mapBlocks";
-import { childNodes, inlineSpans } from "./mapInline";
-import { inlineParserFor, markdownParserFor } from "./markdownParser";
+import { markdownParserFor } from "./markdownParser";
 
 /**
  * One parsed document version: the Lezer tree (frontmatter blanked), the
@@ -51,11 +50,12 @@ export function parseMarkdownDoc(
   const frontmatterEnd = features.frontmatter
     ? frontmatterEndOf(doc)
     : undefined;
+  const changed = previous ? changedRanges(previous.changes) : [];
   const tree = markdownParserFor(features).parse(
     new DocInput(doc, frontmatterEnd),
-    reusableFragments(previous, frontmatterEnd),
+    reusableFragments(previous, frontmatterEnd, changed),
   );
-  const reuse = previous && regionReuse(previous, source);
+  const reuse = previous && regionReuse(previous, source, changed);
   const regions = regionsFromTree(tree, { source, features }, reuse);
   if (frontmatterEnd !== undefined) {
     regions.unshift(frontmatterRegion(source, frontmatterEnd, reuse));
@@ -85,9 +85,9 @@ function frontmatterRegion(
 function regionReuse(
   { parse, changes }: PreviousParse,
   source: string,
+  changed: ChangedRange[],
 ): RegionReuse {
   const byFrom = new Map(parse.regions.map((region) => [region.from, region]));
-  const changed = changedRanges(changes);
   const backwards = changes.invertedDesc;
   return (span: RegionSpan) => {
     const lineFrom = lineStartAt(source, span.from);
@@ -115,6 +115,7 @@ function touches(range: ChangedRange, from: number, to: number): boolean {
 function reusableFragments(
   previous: PreviousParse | undefined,
   frontmatterEnd: number | undefined,
+  changed: ChangedRange[],
 ): readonly TreeFragment[] {
   if (!previous) {
     return [];
@@ -127,10 +128,7 @@ function reusableFragments(
   if (mappedEnd !== frontmatterEnd) {
     return [];
   }
-  return TreeFragment.applyChanges(
-    TreeFragment.addTree(parse.tree),
-    changedRanges(changes),
-  );
+  return TreeFragment.applyChanges(TreeFragment.addTree(parse.tree), changed);
 }
 
 /** The edited ranges of `changes`, in the form Lezer expects. */
@@ -140,26 +138,4 @@ function changedRanges(changes: ChangeSet): ChangedRange[] {
     ranges.push({ fromA, toA, fromB, toB });
   });
   return ranges;
-}
-
-/**
- * Parses `[from, to)` of `source` as inline markdown only; text before
- * `from` is blanked so positions stay absolute.
- */
-export function parseInlineRange(
-  source: string,
-  from: number,
-  to: number,
-  features: MarkdownFeatures,
-): InlineSpan[] {
-  if (from >= to) {
-    return [];
-  }
-  const doc = Text.of(source.slice(0, to).split("\n"));
-  const tree = inlineParserFor(features).parse(new DocInput(doc, from));
-  const root = tree.topNode.getChild("InlineRoot");
-  return inlineSpans(root ? childNodes(root) : [], from, to, {
-    source,
-    features,
-  });
 }

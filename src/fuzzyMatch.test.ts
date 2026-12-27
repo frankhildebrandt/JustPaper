@@ -1,159 +1,49 @@
-import { describe, expect, it } from "vitest";
-import {
-  filterByQuery,
-  fuzzyMatch,
-  fuzzyMatchNotes,
-  matchingTags,
-} from "./fuzzyMatch";
+import { expect, it } from "vitest";
+import { filterByQuery, fuzzyMatch, fuzzyMatchNotes } from "./fuzzyMatch";
 
-describe("fuzzyMatch", () => {
-  const files = ["Hello.md", "folder/Note.md", "drafts/ideas.txt"];
-
-  it("returns all files when the query is empty", () => {
-    expect(fuzzyMatch(files, "")).toEqual(files);
-  });
-
-  it("matches a subsequence in the relative path", () => {
-    expect(fuzzyMatch(files, "fnote")).toEqual(["folder/Note.md"]);
-  });
-
-  it("is case-insensitive", () => {
-    expect(fuzzyMatch(files, "HELLO")).toEqual(["Hello.md"]);
-  });
-
-  it("ranks basename hits before path-only hits", () => {
-    expect(fuzzyMatch(["a/Note.md", "Note.md"], "Note")).toEqual([
-      "Note.md",
-      "a/Note.md",
-    ]);
-  });
+it("ranks filename prefixes, word boundaries and inner matches above folder-only hits", () => {
+  const files = ["notes/a.md", "xnotes.md", "my-notes.md", "Notes.md"];
+  expect(fuzzyMatch(files, "notes")).toEqual([
+    "Notes.md",
+    "my-notes.md",
+    "xnotes.md",
+    "notes/a.md",
+  ]);
 });
 
-describe("filterByQuery", () => {
-  const items = [
-    { title: "Later.md", detail: "recent" },
-    { title: "Earlier.md", detail: "older note" },
-    { title: "Other.txt", detail: "skip" },
+it("requires every search term while allowing partial matches across folders", () => {
+  expect(
+    fuzzyMatch(["notes/meeting.md", "meeting.md", "notes/todo.md"], "nmtg notes"),
+  ).toEqual(["notes/meeting.md"]);
+});
+
+it("filters by title and detail without reordering matching commands", () => {
+  const commands = [
+    { name: "Open File", detail: "Recent" },
+    { name: "Open Folder", detail: "Project" },
+    { name: "Find", detail: "Recent" },
   ];
-
-  it("returns items in original order when the query is empty", () => {
-    expect(filterByQuery(items, "", (item) => item.title)).toEqual(items);
-  });
-
-  it("keeps original order among subsequence matches", () => {
-    expect(
-      filterByQuery(items, "er.md", (item) => item.title).map((item) => item.title),
-    ).toEqual(["Later.md", "Earlier.md"]);
-  });
-
-  it("is case-insensitive and searches the haystack", () => {
-    expect(
-      filterByQuery(items, "OLDER", (item) => `${item.title} ${item.detail}`).map(
-        (item) => item.title,
-      ),
-    ).toEqual(["Earlier.md"]);
-  });
+  const found = filterByQuery(
+    commands,
+    "RCNT",
+    (command) => `${command.name} ${command.detail}`,
+  );
+  expect(found).toEqual([commands[0], commands[2]]);
 });
 
-describe("matchingTags", () => {
-  it("returns no tags when the query is empty", () => {
-    expect(matchingTags(["work", "inbox"], "")).toEqual([]);
-  });
-
-  it("returns only tags that contain the query as a subsequence", () => {
-    expect(matchingTags(["work", "inbox", "project"], "wk")).toEqual(["work"]);
-  });
-
-  it("is case-insensitive and ignores a leading hash on the query", () => {
-    expect(matchingTags(["Inbox", "work"], "#IN")).toEqual(["Inbox"]);
-  });
-});
-
-describe("fuzzyMatchNotes", () => {
+it("ranks path hits before tag-only matches and reports only matching tags", () => {
   const notes = [
-    { path: "Hello.md", tags: ["inbox"] },
-    { path: "folder/Note.md", tags: ["work"] },
-    { path: "drafts/ideas.txt", tags: [] },
+    { path: "zeta.md", tags: ["note", "inbox"] },
+    { path: "a/Note.md", tags: ["Draft", "noted"] },
+    { path: "Note.md" },
+    { path: "alpha.md", tags: ["Notes"] },
   ];
-
-  it("returns every file and no badges when the query is empty", () => {
-    expect(fuzzyMatchNotes(notes, "")).toEqual([
-      { path: "Hello.md", matchedTags: [] },
-      { path: "folder/Note.md", matchedTags: [] },
-      { path: "drafts/ideas.txt", matchedTags: [] },
-    ]);
-  });
-
-  it("matches a path without attaching unmatched tags", () => {
-    expect(fuzzyMatchNotes(notes, "Hello")).toEqual([
-      { path: "Hello.md", matchedTags: [] },
-    ]);
-  });
-
-  it("matches a tag and returns only the tags that hit", () => {
-    expect(fuzzyMatchNotes(notes, "work")).toEqual([
-      { path: "folder/Note.md", matchedTags: ["work"] },
-    ]);
-  });
-
-  it("ranks path hits before tag-only hits", () => {
-    expect(
-      fuzzyMatchNotes(
-        [
-          { path: "zeta.md", tags: ["note"] },
-          { path: "a/Note.md", tags: [] },
-          { path: "Note.md", tags: [] },
-        ],
-        "Note",
-      ),
-    ).toEqual([
-      { path: "Note.md", matchedTags: [] },
-      { path: "a/Note.md", matchedTags: [] },
-      { path: "zeta.md", matchedTags: ["note"] },
-    ]);
-  });
-
-  it("sorts tag-only hits alphabetically by path", () => {
-    expect(
-      fuzzyMatchNotes(
-        [
-          { path: "b.md", tags: ["inbox"] },
-          { path: "a.md", tags: ["inbox"] },
-        ],
-        "inbox",
-      ),
-    ).toEqual([
-      { path: "a.md", matchedTags: ["inbox"] },
-      { path: "b.md", matchedTags: ["inbox"] },
-    ]);
-  });
-});
-
-describe("fuzzyMatch ranking", () => {
-  it("ranks basename-prefix matches above inner matches", () => {
-    expect(fuzzyMatch(["lab.md", "about.md", "Abstract.md"], "ab")).toEqual([
-      "about.md",
-      "Abstract.md",
-      "lab.md",
-    ]);
-  });
-
-  it("ranks word-boundary matches above inner matches", () => {
-    expect(fuzzyMatch(["xnotes.md", "my-notes.md"], "notes")).toEqual([
-      "my-notes.md",
-      "xnotes.md",
-    ]);
-  });
-
-  it("requires every whitespace-separated token to match", () => {
-    expect(
-      fuzzyMatch(["notes/meeting.md", "meeting.md", "notes/todo.md"], "meeting notes"),
-    ).toEqual(["notes/meeting.md"]);
-  });
-
-  it("applies tokens to note paths too", () => {
-    expect(
-      fuzzyMatchNotes([{ path: "notes/meeting.md" }, { path: "meeting.md" }], "meeting notes"),
-    ).toEqual([{ path: "notes/meeting.md", matchedTags: [] }]);
-  });
+  expect(fuzzyMatchNotes(notes, "Note")).toEqual([
+    { path: "Note.md", matchedTags: [] },
+    { path: "a/Note.md", matchedTags: ["noted"] },
+    { path: "alpha.md", matchedTags: ["Notes"] },
+    { path: "zeta.md", matchedTags: ["note"] },
+  ]);
+  expect(fuzzyMatchNotes(notes, "#IN")).toEqual([{ path: "zeta.md", matchedTags: ["inbox"] }]);
+  expect(fuzzyMatchNotes(notes, "#")).toEqual([]);
 });

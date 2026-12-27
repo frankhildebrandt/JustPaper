@@ -1,23 +1,9 @@
+import { lineEndAfter, lineEndAt } from "../markdown/syntax/lineBounds";
+import type { CodeblockBlock, HeadingLevel, MarkRange, TextSpan } from "../markdown/ast";
 import { parseFence } from "../markdown/parseFence";
-import {
-  DEFAULT_TYPST_FEATURES,
-  type TypstFeatures,
-} from "./features";
+import { DEFAULT_TYPST_FEATURES, type TypstFeatures } from "./features";
 
-export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
-
-export type MarkRange = {
-  from: number;
-  to: number;
-};
-
-export type TextSpan = {
-  kind: "text";
-  from: number;
-  to: number;
-};
-
-export type MarkedSpan = {
+type MarkedSpan = {
   kind: "strong" | "em" | "code" | "math";
   from: number;
   to: number;
@@ -26,20 +12,20 @@ export type MarkedSpan = {
   children: InlineSpan[];
 };
 
-export type CommentSpan = {
+type CommentSpan = {
   kind: "comment";
   from: number;
   to: number;
 };
 
-export type LinkSpan = {
+type LinkSpan = {
   kind: "link";
   from: number;
   to: number;
   href: string;
 };
 
-export type LabelSpan = {
+type LabelSpan = {
   kind: "label";
   from: number;
   to: number;
@@ -47,26 +33,26 @@ export type LabelSpan = {
   markClose: MarkRange;
 };
 
-export type RefSpan = {
+type RefSpan = {
   kind: "ref";
   from: number;
   to: number;
 };
 
-export type LinebreakSpan = {
+type LinebreakSpan = {
   kind: "linebreak";
   from: number;
   to: number;
 };
 
-export type SmartQuoteSpan = {
+type SmartQuoteSpan = {
   kind: "smartquote";
   from: number;
   to: number;
   glyph: string;
 };
 
-export type SymbolSpan = {
+type SymbolSpan = {
   kind: "symbol";
   from: number;
   to: number;
@@ -84,11 +70,12 @@ export type TypstTableGrid = {
   rows: TypstTableCell[][];
 };
 
-export type HashSpan = {
+type HashSpan = {
   kind: "hash";
   from: number;
   to: number;
   name: string;
+  includePath: string | undefined;
   imageSrc: string | undefined;
   textStyle: "strong" | "em" | undefined;
   table: TypstTableGrid | undefined;
@@ -110,14 +97,14 @@ export type InlineSpan =
   | SymbolSpan
   | HashSpan;
 
-export type ParagraphBlock = {
+type ParagraphBlock = {
   kind: "paragraph";
   from: number;
   to: number;
   children: InlineSpan[];
 };
 
-export type HeadingBlock = {
+type HeadingBlock = {
   kind: "heading";
   level: HeadingLevel;
   from: number;
@@ -127,18 +114,8 @@ export type HeadingBlock = {
   children: InlineSpan[];
 };
 
-export type CodeblockBlock = {
-  kind: "codeblock";
-  from: number;
-  to: number;
-  open: MarkRange;
-  close: MarkRange | undefined;
-  language: string;
-};
-
-export type ListBlock = {
+type ListBlock = {
   kind: "list";
-  listKind: "bullet" | "enum" | "term";
   from: number;
   to: number;
   mark: MarkRange;
@@ -148,20 +125,10 @@ export type ListBlock = {
 export type Block = ParagraphBlock | HeadingBlock | CodeblockBlock | ListBlock;
 
 const HEADING = /^(={1,6}) /;
-const LIST_INDENT = /^[ \t]*/;
-const LIST_BULLET = /^- /;
-const LIST_ENUM = /^\+ /;
-const LIST_TERM = /^\/ /;
-const STATEMENT_KEYWORDS = new Set([
-  "let",
-  "set",
-  "show",
-  "import",
-  "include",
-]);
+const LIST_MARK = /^[ \t]*[-+/] /;
+const STATEMENT_KEYWORDS = new Set(["let", "set", "show", "import", "include"]);
 
-const MARKUP_ESCAPE =
-  /[\\\[\]{}()*_`$#<>@\/"'~\-.=+?]/;
+const MARKUP_ESCAPE = /[\\\[\]{}()*_`$#<>@\/"'~\-.=+?]/;
 
 /**
  * Splits Typst markup into blocks with source offsets.
@@ -171,102 +138,25 @@ export function parseTypst(
   source: string,
   features: TypstFeatures = DEFAULT_TYPST_FEATURES,
 ): Block[] {
-  if (source.length === 0) {
-    return [];
-  }
-
   const blocks: Block[] = [];
   let lineStart = 0;
-  while (lineStart <= source.length) {
+  while (lineStart < source.length) {
     if (features.codeblock) {
       const fence = parseFence(source, lineStart);
       if (fence) {
-        blocks.push({
-          kind: "codeblock",
-          from: fence.from,
-          to: fence.to,
-          open: fence.open,
-          close: fence.close,
-          language: fence.language,
-        });
-        lineStart = fence.next;
+        blocks.push({ kind: "codeblock", ...fence });
+        lineStart = fence.to;
         continue;
       }
     }
 
-    const newlineAt = source.indexOf("\n", lineStart);
-    const lineEnd = newlineAt === -1 ? source.length : newlineAt;
+    const lineEnd = lineEndAt(source, lineStart);
     const block = parseLine(source, lineStart, lineEnd, features);
-    if (block) {
-      blocks.push(block);
-      lineStart = nextLineStart(source, block.to, newlineAt);
-      continue;
-    }
-    if (newlineAt === -1) {
-      break;
-    }
-    lineStart = newlineAt + 1;
+    if (block) blocks.push(block);
+    // A multiline hash call can consume more than the starting line.
+    lineStart = block && block.to > lineEnd ? lineEndAfter(source, block.to) : lineEnd + 1;
   }
   return blocks;
-}
-
-/**
- * Returns the autolink whose range contains `offset`.
- */
-export function typstLinkAt(
-  source: string,
-  offset: number,
-  features: TypstFeatures = DEFAULT_TYPST_FEATURES,
-): LinkSpan | undefined {
-  if (!features.link) {
-    return undefined;
-  }
-  for (const block of parseTypst(source, features)) {
-    if (block.kind === "codeblock") {
-      continue;
-    }
-    const found = linkInSpans(block.children, offset);
-    if (found) {
-      return found;
-    }
-  }
-  return undefined;
-}
-
-function linkInSpans(
-  spans: InlineSpan[],
-  offset: number,
-): LinkSpan | undefined {
-  for (const span of spans) {
-    if (span.kind === "link" && offset >= span.from && offset <= span.to) {
-      return span;
-    }
-    if (span.kind === "strong" || span.kind === "em" || span.kind === "hash") {
-      const found = linkInSpans(span.children, offset);
-      if (found) {
-        return found;
-      }
-    }
-  }
-  return undefined;
-}
-
-function nextLineStart(
-  source: string,
-  blockTo: number,
-  newlineAt: number,
-): number {
-  if (blockTo >= source.length) {
-    return source.length + 1;
-  }
-  if (newlineAt !== -1 && blockTo <= newlineAt) {
-    return newlineAt + 1;
-  }
-  if (source[blockTo] === "\n") {
-    return blockTo + 1;
-  }
-  const nextNl = source.indexOf("\n", blockTo);
-  return nextNl === -1 ? source.length + 1 : nextNl + 1;
 }
 
 function parseLine(
@@ -333,28 +223,15 @@ function parseListLine(
   to: number,
   features: TypstFeatures,
 ): ListBlock | undefined {
-  const indent = LIST_INDENT.exec(source.slice(from, to))?.[0].length ?? 0;
-  const markFrom = from + indent;
-  const line = source.slice(markFrom, to);
-  let listKind: ListBlock["listKind"] | undefined;
-  if (LIST_BULLET.test(line)) {
-    listKind = "bullet";
-  } else if (LIST_ENUM.test(line)) {
-    listKind = "enum";
-  } else if (LIST_TERM.test(line)) {
-    listKind = "term";
-  }
-  if (!listKind) {
-    return undefined;
-  }
-  const markTo = markFrom + 2;
+  const marker = LIST_MARK.exec(source.slice(from, to));
+  if (!marker) return undefined;
+  const markTo = from + marker[0].length;
   const children = parseInline(source, markTo, to, features);
   return {
     kind: "list",
-    listKind,
     from,
     to: spanEnd(children, to),
-    mark: { from: markFrom, to: markTo },
+    mark: { from: markTo - 2, to: markTo },
     children,
   };
 }
@@ -388,7 +265,7 @@ function parseInline(
       cursor += escaped;
       continue;
     }
-    const wrapped = matchInline(source, cursor, features);
+    const wrapped = matchInline(source, cursor, limit, features);
     if (!wrapped || wrapped.from !== cursor) {
       cursor += 1;
       continue;
@@ -415,6 +292,7 @@ function parseInline(
 function matchInline(
   source: string,
   from: number,
+  limit: number,
   features: TypstFeatures,
 ): InlineSpan | undefined {
   if (features.comment) {
@@ -447,8 +325,8 @@ function matchInline(
       return linebreak;
     }
   }
-  if (features.link) {
-    const link = matchLink(source, from);
+  if (features.link && source[from] === "h") {
+    const link = matchLink(source, from, limit);
     if (link) {
       return link;
     }
@@ -528,14 +406,7 @@ function matchSmartQuote(source: string, from: number): SmartQuoteSpan | undefin
     return undefined;
   }
   const opening = from === 0 || isQuoteOpening(source[from - 1]);
-  const glyph =
-    char === '"'
-      ? opening
-        ? "\u201C"
-        : "\u201D"
-      : opening
-        ? "\u2018"
-        : "\u2019";
+  const glyph = char === '"' ? (opening ? "\u201C" : "\u201D") : opening ? "\u2018" : "\u2019";
   return { kind: "smartquote", from, to: from + 1, glyph };
 }
 
@@ -547,7 +418,10 @@ function isQuoteOpening(previous: string | undefined): boolean {
 }
 
 function matchComment(source: string, from: number): CommentSpan | undefined {
+  // The structure scan also calls this before parsing the contents of
+  // #text[...]. A URL scheme must not hide the closing bracket as a comment.
   if (source.startsWith("//", from)) {
+    if (source.endsWith("https:", from) || source.endsWith("http:", from)) return undefined;
     const end = lineEndAt(source, from);
     return { kind: "comment", from, to: end };
   }
@@ -569,9 +443,6 @@ function matchRaw(source: string, from: number): MarkedSpan | undefined {
   let ticks = 0;
   while (source[from + ticks] === "`") {
     ticks += 1;
-  }
-  if (ticks === 0) {
-    return undefined;
   }
   const openTo = from + ticks;
   const close = source.indexOf("`".repeat(ticks), openTo);
@@ -713,9 +584,7 @@ function hashWithContent(
     to: closed ? closeAt + 1 : source.length,
     code: { from, to: openAt },
     contentOpen: { from: openAt, to: openAt + 1 },
-    contentClose: closed
-      ? { from: closeAt, to: closeAt + 1 }
-      : undefined,
+    contentClose: closed ? { from: closeAt, to: closeAt + 1 } : undefined,
     children: parseInline(source, openAt + 1, innerTo, features),
   });
 }
@@ -769,7 +638,7 @@ function hashStatement(
 
 function finishHash(
   source: string,
-  span: Omit<HashSpan, "name" | "imageSrc" | "textStyle" | "table">,
+  span: Omit<HashSpan, "name" | "includePath" | "imageSrc" | "textStyle" | "table">,
   features?: TypstFeatures,
   paren?: { from: number; to: number },
 ): HashSpan {
@@ -781,14 +650,16 @@ function finishHash(
   return {
     ...span,
     name,
+    includePath:
+      name === "include"
+        ? /^#include\s*(?:\(\s*)?"([^"]+)"/.exec(
+            source.slice(span.code.from, span.code.to),
+          )?.[1]
+        : undefined,
     imageSrc:
-      name === "image"
-        ? firstStringLiteral(source, span.from, span.code.to)
-        : undefined,
+      name === "image" ? firstStringLiteral(source, span.from, span.code.to) : undefined,
     textStyle:
-      name === "text"
-        ? textStyleFromCode(source, span.code.from, span.code.to)
-        : undefined,
+      name === "text" ? textStyleFromCode(source, span.code.from, span.code.to) : undefined,
     table,
   };
 }
@@ -915,11 +786,7 @@ function readTableHeader(
   };
 }
 
-function skipNamedArg(
-  source: string,
-  from: number,
-  to: number,
-): number | undefined {
+function skipNamedArg(source: string, from: number, to: number): number | undefined {
   const ident = readIdent(source, from);
   if (!ident) {
     return undefined;
@@ -1037,14 +904,10 @@ function hashIdentName(source: string, from: number): string {
   return readIdent(source, from + 1)?.name ?? "";
 }
 
-function firstStringLiteral(
-  source: string,
-  from: number,
-  to: number,
-): string | undefined {
+function firstStringLiteral(source: string, from: number, to: number): string | undefined {
   let cursor = from;
   while (cursor < to) {
-    if (source[cursor] === "\"") {
+    if (source[cursor] === '"') {
       const end = skipString(source, cursor);
       if (end > cursor + 1) {
         return source.slice(cursor + 1, end - 1);
@@ -1071,30 +934,17 @@ function textStyleFromCode(
   return undefined;
 }
 
-function matchLink(source: string, from: number): LinkSpan | undefined {
-  if (!source.startsWith("http://", from) && !source.startsWith("https://", from)) {
-    return undefined;
-  }
-  let end = from;
-  while (end < source.length) {
-    const char = source[end];
-    if (char === undefined || /\s/.test(char) || char === "<" || char === ">") {
-      break;
-    }
-    end += 1;
-  }
-  while (end > from && /[.,;:!?)]/.test(source[end - 1] ?? "")) {
-    end -= 1;
-  }
-  if (end <= from + 7) {
-    return undefined;
-  }
-  return {
-    kind: "link",
-    from,
-    to: end,
-    href: source.slice(from, end),
-  };
+function matchLink(source: string, from: number, limit: number): LinkSpan | undefined {
+  const scheme = source.startsWith("https://", from) ? "https://" : "http://";
+  if (!source.startsWith(scheme, from)) return undefined;
+
+  const start = from + scheme.length;
+  let end = start;
+  while (end < limit && !/[\s<>]/.test(source[end])) end++;
+  while (end > start && /[.,;:!?)]/.test(source[end - 1])) end--;
+  return end > start
+    ? { kind: "link", from, to: end, href: source.slice(from, end) }
+    : undefined;
 }
 
 function matchLabel(source: string, from: number): LabelSpan | undefined {
@@ -1153,11 +1003,7 @@ function matchMarked(
   };
 }
 
-function findUnescaped(
-  source: string,
-  char: string,
-  from: number,
-): number | undefined {
+function findUnescaped(source: string, char: string, from: number): number | undefined {
   let cursor = from;
   while (cursor < source.length) {
     const escaped = escapeLength(source, cursor);
@@ -1318,7 +1164,7 @@ function skipCodeAtom(source: string, from: number): number {
   if (escaped > 0) {
     return from + escaped;
   }
-  if (source[from] === "\"") {
+  if (source[from] === '"') {
     return skipString(source, from);
   }
   if (source.startsWith("//", from)) {
@@ -1344,7 +1190,7 @@ function skipString(source: string, from: number): number {
       cursor += 2;
       continue;
     }
-    if (source[cursor] === "\"") {
+    if (source[cursor] === '"') {
       return cursor + 1;
     }
     cursor += 1;
@@ -1352,10 +1198,7 @@ function skipString(source: string, from: number): number {
   return source.length;
 }
 
-function readIdent(
-  source: string,
-  from: number,
-): { name: string; to: number } | undefined {
+function readIdent(source: string, from: number): { name: string; to: number } | undefined {
   if (from >= source.length || !isIdentStart(source, from)) {
     return undefined;
   }
@@ -1405,9 +1248,4 @@ function escapeLength(source: string, from: number): number {
     return 2;
   }
   return 0;
-}
-
-function lineEndAt(source: string, from: number): number {
-  const newline = source.indexOf("\n", from);
-  return newline === -1 ? source.length : newline;
 }

@@ -3,7 +3,7 @@
  * widgets that stop propagation cannot swallow them; `blur` only listens to the
  * window itself, because captured element blurs fire on every focus change.
  */
-export const POINTER_GESTURE_END_EVENTS: ReadonlyArray<{
+const POINTER_GESTURE_END_EVENTS: ReadonlyArray<{
   type: string;
   capture: boolean;
 }> = [

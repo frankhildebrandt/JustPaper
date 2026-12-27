@@ -1,6 +1,6 @@
 import type { Choice } from "../menu/spec";
 
-export type ChoiceOption = {
+type ChoiceOption = {
   value: string;
   text: string;
   /** CSS color shown as a swatch instead of the text. */

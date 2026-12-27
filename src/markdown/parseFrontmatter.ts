@@ -1,30 +1,13 @@
 import type { Text } from "@codemirror/state";
 
-export type FrontmatterRange = {
-  from: number;
-  to: number;
-  next: number;
-};
-
 const FENCE = "---";
 
-/**
- * Parses a YAML frontmatter fence that must start at offset 0.
- * `to` includes the newline after the closing fence when present.
- */
-export function parseFrontmatter(
-  source: string,
-  from: number,
-): FrontmatterRange | undefined {
-  if (from !== 0) {
-    return undefined;
-  }
-  const fenceTo = closingFenceEnd(linesOf(source));
-  if (fenceTo === undefined) {
-    return undefined;
-  }
-  const to = source[fenceTo] === "\n" ? fenceTo + 1 : fenceTo;
-  return { from: 0, to, next: to };
+/** Use the same exact closing line as the document parser. */
+export function frontmatterBody(source: string): string | undefined {
+  const end = closingFenceEnd(linesOf(source));
+  return end === undefined
+    ? undefined
+    : source.slice(FENCE.length + 1, end - FENCE.length);
 }
 
 /**

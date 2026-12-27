@@ -33,11 +33,7 @@ export function relativeFromRoot(root: string, path: string): string | undefined
   const normalizedRoot = trimTrailingSlashes(normalizeFsPath(root));
   const normalizedPath = normalizeFsPath(path);
   const prefix = `${normalizedRoot}/`;
-  if (
-    !comparable(normalizedPath, normalizedRoot).startsWith(
-      comparable(prefix, normalizedRoot),
-    )
-  ) {
+  if (!comparable(normalizedPath, normalizedRoot).startsWith(comparable(prefix, normalizedRoot))) {
     return undefined;
   }
   return normalizedPath.slice(prefix.length);
@@ -62,38 +58,39 @@ export function parentDir(path: string): string | undefined {
   return trimmed.slice(0, slash);
 }
 
-/**
- * Returns whether a project-relative path names a file inside the project:
- * not absolute, not empty and never climbing above the root via `..`.
- */
-export function isSafeProjectRelative(path: string): boolean {
+/** Resolve dot segments without allowing an absolute path or a climb above the root. */
+export function normalizeProjectRelative(path: string): string | undefined {
   const normalized = normalizeFsPath(path);
-  if (
-    normalized.length === 0 ||
-    normalized.startsWith("/") ||
-    /^[a-z]:/i.test(normalized)
-  ) {
-    return false;
+  if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized)) {
+    return undefined;
   }
-  let depth = 0;
+  const parts: string[] = [];
   for (const part of normalized.split("/")) {
     if (part === "" || part === ".") {
       continue;
     }
-    depth += part === ".." ? -1 : 1;
-    if (depth < 0) {
-      return false;
+    if (part === "..") {
+      if (parts.length === 0) {
+        return undefined;
+      }
+      parts.pop();
+      continue;
     }
+    parts.push(part);
   }
-  return depth > 0;
+  return parts.length === 0 ? undefined : parts.join("/");
+}
+
+export function isSafeProjectRelative(path: string): boolean {
+  return normalizeProjectRelative(path) !== undefined;
 }
 
 /**
  * Returns the last segment of a `/` or `\` separated path.
  */
 export function baseName(path: string): string {
-  const parts = normalizeFsPath(path).split("/").filter(Boolean);
-  return parts[parts.length - 1] ?? path;
+  const normalized = trimTrailingSlashes(normalizeFsPath(path));
+  return normalized.slice(normalized.lastIndexOf("/") + 1) || path;
 }
 
 /**

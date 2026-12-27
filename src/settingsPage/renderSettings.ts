@@ -2,7 +2,7 @@ import { button, el } from "./dom";
 import type { SettingsGroup, SettingsSection } from "./fields";
 import { renderField } from "./renderFields";
 
-export type SettingsView = {
+type SettingsView = {
   activeId: string;
   navigate: (sectionId: string) => void;
   close: () => void;

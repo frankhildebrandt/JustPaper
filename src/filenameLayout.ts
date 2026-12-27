@@ -1,4 +1,4 @@
-export type FilenameFlowTop = {
+type FilenameFlowTop = {
   paddingTopPx: number;
   scrollTopPx: number;
   filenameHeightPx: number;

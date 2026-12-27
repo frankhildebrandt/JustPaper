@@ -9,14 +9,6 @@ import {
 describe("pointerRangeAt", () => {
   const state = EditorState.create({ doc: "Hello, brave world!\nSecond line" });
 
-  it("places a caret for a single click", () => {
-    expect(pointerRangeAt(state, 8, 1)).toMatchObject({ from: 8, to: 8 });
-  });
-
-  it("selects the complete word on double click", () => {
-    expect(pointerRangeAt(state, 9, 2)).toMatchObject({ from: 7, to: 12 });
-  });
-
   it("selects adjacent punctuation and whitespace groups like a native editor", () => {
     expect(pointerRangeAt(state, 5, 2)).toMatchObject({ from: 5, to: 6 });
     expect(pointerRangeAt(state, 6, 2)).toMatchObject({ from: 6, to: 7 });

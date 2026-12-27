@@ -1,5 +1,5 @@
 import { bindDebounce, type Debounced } from "../debounce";
-import { applySave, isDirty } from "../documentSession";
+import { recordSnapshot, isDirty } from "../documentSession";
 import { withLineEnding } from "../lineEndings";
 import { baseName } from "../projectPath";
 import { writeTextAtomically } from "./atomicWrite";
@@ -83,7 +83,7 @@ export function bindSaving(deps: SavingDeps): Saving {
     reportedFailure = null;
     const session = store.get();
     if (session.path === source.path && buffer.generation() === source.generation) {
-      store.set(applySave(session, path, text));
+      store.set(recordSnapshot(session, path, text));
     }
     return "saved";
   };

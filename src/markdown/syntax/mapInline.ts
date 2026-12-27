@@ -65,7 +65,9 @@ export function inlineSpans(
 function inlineNode(node: SyntaxNode, cx: MapContext): InlineSpan[] {
   switch (node.name) {
     case "Emphasis":
-      return cx.features.em ? [markedSpan(node, "em", cx)] : flattened(node, cx);
+      return cx.features.em
+        ? [markedSpan(node, "em", cx)]
+        : flattened(node, cx);
     case "StrongEmphasis":
       return cx.features.strong
         ? [markedSpan(node, "strong", cx)]
@@ -123,10 +125,7 @@ function linkSpans(node: SyntaxNode, cx: MapContext): InlineSpan[] {
   const marks = node.getChildren("LinkMark");
   const labelClose = marks[1];
   const url = node.getChild("URL");
-  const dest = url
-    ? { from: url.from, to: url.to }
-    : { from: marks[2].to, to: marks[2].to };
-  const href = destinationHref(cx.source.slice(dest.from, dest.to));
+  const href = url ? destinationHref(cx.source.slice(url.from, url.to)) : "";
   if (!acceptsHref(kind, href)) {
     return flattened(node, cx);
   }
@@ -140,14 +139,15 @@ function linkSpans(node: SyntaxNode, cx: MapContext): InlineSpan[] {
     markOpen: { from: node.from, to: label.from },
     markClose: { from: labelClose.from, to: node.to },
     label,
-    dest,
   };
   return [span];
 }
 
-/** The link target without the `<…>` brackets. */
+/** Decode escaped URL parentheses while preserving Windows image paths. */
 function destinationHref(raw: string): string {
-  return raw.startsWith("<") && raw.endsWith(">") ? raw.slice(1, -1) : raw;
+  const href =
+    raw.startsWith("<") && raw.endsWith(">") ? raw.slice(1, -1) : raw;
+  return /^https?:\/\//i.test(href) ? href.replace(/\\([()])/g, "$1") : href;
 }
 
 /** Links need http(s); images reject empty and `javascript:` sources. */
@@ -174,7 +174,6 @@ function wikiSpan(node: SyntaxNode, cx: MapContext): WikiSpan {
     from: node.from,
     to: node.to,
     target: link.target,
-    alias: pipeAt === undefined ? undefined : link.alias,
     markOpen: { from: node.from, to: innerFrom },
     markClose: { from: innerTo, to: node.to },
     label: { from: pipeAt === undefined ? innerFrom : pipeAt + 1, to: innerTo },

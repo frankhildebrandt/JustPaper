@@ -1,8 +1,8 @@
 import { EditorView, WidgetType } from "@codemirror/view";
-import { isPrimaryClick, toggleTodoCheck } from "./todoToggle";
+import { toggleTodoAt } from "./syntaxKeymap";
 
 /** Accessible name of a task checkbox; its state comes from `aria-checked`. */
-export const TODO_BOX_LABEL = "Aufgabe erledigt";
+const TODO_BOX_LABEL = "Aufgabe erledigt";
 
 /**
  * Renders a soft line break (`\` / two trailing spaces) as a real break.
@@ -70,7 +70,13 @@ export class TodoWidget extends WidgetType {
     button.innerHTML =
       '<svg class="md-todo-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.2 4.8 8.8 9.8 3.2"/></svg>';
     button.addEventListener("mousedown", (event) => {
-      if (!isPrimaryClick(event) || view.state.readOnly) {
+      const contextMenu = event.ctrlKey && /Mac/i.test(navigator.userAgent);
+      if (
+        !this.interactive ||
+        event.button !== 0 ||
+        contextMenu ||
+        view.state.readOnly
+      ) {
         return;
       }
       event.preventDefault();
@@ -122,16 +128,6 @@ export class ImageWidget extends WidgetType {
   ignoreEvent(): boolean {
     return false;
   }
-}
-
-function toggleTodoAt(view: EditorView, pos: number): void {
-  const next = toggleTodoCheck(view.state.doc.toString(), pos);
-  if (!next) {
-    return;
-  }
-  view.dispatch({
-    changes: { from: next.from, to: next.to, insert: next.insert },
-  });
 }
 
 function imageFallback(alt: string): HTMLElement {

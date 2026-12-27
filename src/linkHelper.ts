@@ -1,7 +1,4 @@
-export type LinkHelperItem = {
-  id: string;
-  title: string;
-};
+import { baseName, dirName } from "./projectPath";
 
 export type LinkHelperAnchor = {
   left: number;
@@ -9,31 +6,13 @@ export type LinkHelperAnchor = {
 };
 
 export type LinkHelperBinding = {
-  show: (options: {
-    items: readonly LinkHelperItem[];
-    active: number;
-    anchor: LinkHelperAnchor;
-  }) => void;
+  show: (items: readonly string[], anchor: LinkHelperAnchor) => void;
+  position: (anchor: LinkHelperAnchor) => void;
   hide: () => void;
-  setActive: (index: number) => number;
+  moveActive: (step: 1 | -1) => void;
   isOpen: () => boolean;
-  activeItem: () => LinkHelperItem | undefined;
-  disconnect: () => void;
+  activeItem: () => string | undefined;
 };
-
-/**
- * Splits a project-relative path into directory and filename.
- */
-export function splitProjectPath(path: string): {
-  dir: string;
-  name: string;
-} {
-  const slash = path.lastIndexOf("/");
-  if (slash === -1) {
-    return { dir: "", name: path };
-  }
-  return { dir: path.slice(0, slash), name: path.slice(slash + 1) };
-}
 
 /**
  * Binds a caret-anchored dropdown that lists fuzzy wiki-link candidates.
@@ -41,14 +20,12 @@ export function splitProjectPath(path: string): {
 export function bindLinkHelper(
   root: HTMLElement,
   results: HTMLElement,
-  onPick: (item: LinkHelperItem) => void,
+  onPick: (item: string) => void,
 ): LinkHelperBinding {
-  let items: LinkHelperItem[] = [];
+  let items: readonly string[] = [];
   let active = 0;
-  let open = false;
 
   const hide = (): void => {
-    open = false;
     items = [];
     active = 0;
     root.hidden = true;
@@ -71,21 +48,19 @@ export function bindLinkHelper(
     }
   };
 
-  const paintActive = (): void => {
-    Array.from(results.children).forEach((child, index) => {
-      child.classList.toggle("is-active", index === active);
-    });
-    scrollActiveIntoView();
+  const position = (anchor: LinkHelperAnchor): void => {
+    root.style.left = `${Math.round(anchor.left)}px`;
+    root.style.top = `${Math.round(anchor.top)}px`;
   };
 
-  const renderItem = (item: LinkHelperItem, index: number): HTMLLIElement => {
+  const renderItem = (item: string, index: number): HTMLLIElement => {
     const li = document.createElement("li");
     li.className = "link-helper-item";
     li.classList.toggle("is-active", index === active);
-    const { dir, name } = splitProjectPath(item.title);
+    const dir = dirName(item);
     const nameEl = document.createElement("span");
     nameEl.className = "link-helper-item-name";
-    nameEl.textContent = name;
+    nameEl.textContent = baseName(item);
     li.append(nameEl);
     if (dir.length > 0) {
       const dirEl = document.createElement("span");
@@ -100,44 +75,29 @@ export function bindLinkHelper(
     return li;
   };
 
-  const render = (): void => {
-    results.replaceChildren();
-    items.forEach((item, index) => {
-      results.append(renderItem(item, index));
-    });
-    scrollActiveIntoView();
-  };
-
   return {
-    show: ({ items: next, active: nextActive, anchor }): void => {
-      items = [...next];
-      active =
-        items.length === 0
-          ? 0
-          : Math.max(0, Math.min(nextActive, items.length - 1));
-      open = items.length > 0;
-      root.hidden = !open;
-      if (!open) {
-        results.replaceChildren();
+    show: (next, anchor): void => {
+      if (!next.length) {
+        hide();
         return;
       }
-      root.style.left = `${Math.round(anchor.left)}px`;
-      root.style.top = `${Math.round(anchor.top)}px`;
-      render();
+      items = next;
+      active = 0;
+      root.hidden = false;
+      position(anchor);
+      results.replaceChildren(...items.map(renderItem));
+      scrollActiveIntoView();
     },
+    position,
     hide,
-    setActive: (index: number): number => {
-      if (!open || items.length === 0) {
-        return 0;
-      }
-      active = ((index % items.length) + items.length) % items.length;
-      paintActive();
-      return active;
+    moveActive: (step): void => {
+      if (!items.length) return;
+      results.children[active].classList.remove("is-active");
+      active = (active + step + items.length) % items.length;
+      results.children[active].classList.add("is-active");
+      scrollActiveIntoView();
     },
-    isOpen: (): boolean => open,
-    activeItem: (): LinkHelperItem | undefined => items[active],
-    disconnect: (): void => {
-      hide();
-    },
+    isOpen: (): boolean => items.length > 0,
+    activeItem: (): string | undefined => items[active],
   };
 }

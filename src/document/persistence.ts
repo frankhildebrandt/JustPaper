@@ -1,9 +1,5 @@
-import { parseRecentFiles, serializeRecentFiles } from "../recentFiles";
-import {
-  parseStoredSession,
-  serializeStoredSession,
-  type StoredSession,
-} from "../storedSession";
+import { parseRecentFiles } from "../recentFiles";
+import { parseStoredSession, type StoredSession } from "../storedSession";
 import type { KeyValueStore } from "./ports";
 
 const RECENT_STORAGE_KEY = "justpaper.recentFiles";
@@ -23,9 +19,9 @@ function readKey(storage: KeyValueStore, key: string): string | null {
 /**
  * Writes `key` best-effort; persistence must never break file I/O.
  */
-function writeKey(storage: KeyValueStore, key: string, value: string): void {
+function writeKey(storage: KeyValueStore, key: string, value: StoredSession | string[]): void {
   try {
-    storage.setItem(key, value);
+    storage.setItem(key, JSON.stringify(value));
   } catch {
     return;
   }
@@ -42,7 +38,7 @@ export function loadRecents(storage: KeyValueStore): string[] {
  * Persists the recent files list.
  */
 export function saveRecents(storage: KeyValueStore, recents: string[]): void {
-  writeKey(storage, RECENT_STORAGE_KEY, serializeRecentFiles(recents));
+  writeKey(storage, RECENT_STORAGE_KEY, recents);
 }
 
 /**
@@ -55,9 +51,6 @@ export function loadStoredSession(storage: KeyValueStore): StoredSession | null 
 /**
  * Persists the project, file, and caret snapshot.
  */
-export function saveStoredSession(
-  storage: KeyValueStore,
-  snapshot: StoredSession,
-): void {
-  writeKey(storage, PROJECT_STORAGE_KEY, serializeStoredSession(snapshot));
+export function saveStoredSession(storage: KeyValueStore, snapshot: StoredSession): void {
+  writeKey(storage, PROJECT_STORAGE_KEY, snapshot);
 }

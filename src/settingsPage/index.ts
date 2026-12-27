@@ -6,9 +6,7 @@ import { bindSettingsPage, type SettingsPage } from "./bindSettingsPage";
 import { appearanceSection, editorSection, markdownSection, typstSection } from "./sections";
 import { updatesSection } from "./updatesSection";
 
-export type { SettingsPage } from "./bindSettingsPage";
-
-export type SettingsPageDeps = {
+type SettingsPageDeps = {
   root: HTMLElement;
   background: readonly HTMLElement[];
   settings: SettingsBinding;

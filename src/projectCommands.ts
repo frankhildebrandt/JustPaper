@@ -1,18 +1,15 @@
 import { offsetAtLine } from "./caret";
-import type { DocumentBinding } from "./document";
+import type { DocumentBinding, SearchHit } from "./document";
 import { filterByQuery, fuzzyMatchNotes } from "./fuzzyMatch";
 import type { PaletteBinding, PaletteItem } from "./palette";
 import type { ParserModeBinding } from "./parserMode";
 import { relativeFromRoot } from "./projectPath";
 import { recentFileLabels } from "./recentFiles";
 import { searchLines } from "./searchLines";
-import {
-  incomingTypstIncludes,
-  outgoingTypstIncludes,
-} from "./typst/includes";
+import { incomingTypstIncludes, outgoingTypstIncludes } from "./typst/includes";
 import { incomingWikiLinks, outgoingWikiLinks } from "./wikiLink";
 
-export const NO_PROJECT_TEXT =
+const NO_PROJECT_TEXT =
   "Kein Projekt geöffnet – über „Datei › Ordner öffnen…“ einen Ordner wählen.";
 
 export type ProjectCommands = {
@@ -24,12 +21,10 @@ export type ProjectCommands = {
   findInDocument: () => void;
 };
 
-type LineHit = { path: string; line: number; text: string };
-
 /**
  * Builds a palette row for a `path:line` hit.
  */
-export function lineHitItem(hit: LineHit): PaletteItem {
+function lineHitItem(hit: SearchHit): PaletteItem {
   const id = `${hit.path}:${hit.line}`;
   return { id, title: id, detail: hit.text.trim() };
 }
@@ -37,7 +32,7 @@ export function lineHitItem(hit: LineHit): PaletteItem {
 /**
  * Splits a `path:line` palette id back into its project path and line number.
  */
-export function parseLineHitId(id: string): { path: string; line: number } {
+function parseLineHitId(id: string): { path: string; line: number } {
   const split = id.lastIndexOf(":");
   return { path: id.slice(0, split), line: Number(id.slice(split + 1)) };
 }
@@ -78,7 +73,6 @@ export function bindProjectCommands(
     placeholder: string,
     load: (query: string) => Promise<PaletteItem[]>,
     onPick: (item: PaletteItem) => void,
-    emptyText: string | undefined = "Keine Treffer",
   ): void => {
     if (paperDoc.projectRoot() === null) {
       palette.open({
@@ -89,7 +83,7 @@ export function bindProjectCommands(
       });
       return;
     }
-    palette.open({ placeholder, emptyText, load, onPick });
+    palette.open({ placeholder, emptyText: "Keine Treffer", load, onPick });
   };
 
   const currentRelative = (): string | undefined => {
@@ -126,7 +120,6 @@ export function bindProjectCommands(
       "Im Projekt suchen",
       async (query) => (await paperDoc.search(query)).map(lineHitItem),
       openLineHit,
-      undefined,
     );
   };
 

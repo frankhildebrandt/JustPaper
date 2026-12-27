@@ -7,10 +7,11 @@ import {
   languageField,
   pointerSelectingField,
   setGraphicEffect,
+  setPointerSelecting,
   showMarksField,
   typstFeaturesField,
 } from "./editorFields";
-import { trackDocEdits } from "./parsedDoc";
+import { markdownBlocks, trackDocEdits } from "./parsedDoc";
 import { syntaxDecorations } from "./syntaxDecorations";
 
 const EXTENSIONS = [
@@ -96,7 +97,7 @@ function randomStep(state: EditorState, next: () => number): TransactionSpec {
 
 function rebuilt(state: EditorState, graphic: boolean): EditorState {
   return EditorState.create({
-    doc: state.doc,
+    doc: state.doc.toString(),
     selection: state.selection,
     extensions: EXTENSIONS,
   }).update({ effects: setGraphicEffect.of(graphic) }).state;
@@ -110,11 +111,30 @@ describe("syntaxDecorations", () => {
       for (let step = 0; step < 400; step += 1) {
         state = state.update(randomStep(state, next)).state;
         const actual = state.field(syntaxDecorations);
-        const expected = rebuilt(state, graphic).field(syntaxDecorations);
+        const fresh = rebuilt(state, graphic);
+        const expected = fresh.field(syntaxDecorations);
         const where = `step ${step}: ${JSON.stringify(state.doc.toString())} @${state.selection.main.head}`;
+        if (state.doc !== fresh.doc) {
+          expect(markdownBlocks(state.doc, state.field(featuresField)), where).toEqual(
+            markdownBlocks(fresh.doc, fresh.field(featuresField)),
+          );
+        }
         expect(RangeSet.eq([actual.decorations], [expected.decorations]), where).toBe(true);
         expect(RangeSet.eq([actual.atomic], [expected.atomic]), where).toBe(true);
       }
     });
   }
+});
+
+it("defers revealing markup during a drag and catches up on pointer release", () => {
+  const state = rebuilt(EditorState.create({ doc: "a **word**", extensions: EXTENSIONS }), true);
+  const dragging = state.update({
+    selection: { anchor: 0, head: 5 },
+    effects: setPointerSelecting.of(true),
+  }).state;
+  const released = dragging.update({ effects: setPointerSelecting.of(false) }).state;
+  const hidden = (s: EditorState) => s.field(syntaxDecorations).atomic.size;
+  expect(hidden(state)).toBe(2);
+  expect(hidden(dragging)).toBe(2);
+  expect(hidden(released)).toBe(0);
 });

@@ -17,7 +17,7 @@ import type { SessionStore } from "./sessionStore";
 
 const DOCUMENT_START_LINE = 1;
 
-export type ProjectNavigation = {
+type ProjectNavigation = {
   openProjectFile: (relativePath: string, caretLine?: number) => Promise<void>;
   followWiki: (target: string) => Promise<void>;
   followTypstInclude: (includePath: string) => Promise<void>;

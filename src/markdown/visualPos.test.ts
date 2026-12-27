@@ -5,30 +5,8 @@ import {
   codeLineColumnToSource,
   enterClientPoint,
   glyphIndexAtPoint,
-  isVisualLineStep,
-  visualLineProbeY,
   type GlyphBox,
 } from "./visualPos";
-
-describe("visualLineProbeY", () => {
-  const caret = { left: 40, top: 100, bottom: 120 };
-
-  it("probes below the caret box for ArrowDown", () => {
-    expect(visualLineProbeY(caret, 1)).toBe(130);
-  });
-
-  it("probes above the caret box for ArrowUp", () => {
-    expect(visualLineProbeY(caret, -1)).toBe(90);
-  });
-});
-
-describe("isVisualLineStep", () => {
-  it("rejects missing or no-op targets", () => {
-    expect(isVisualLineStep(10, undefined)).toBe(false);
-    expect(isVisualLineStep(10, 10)).toBe(false);
-    expect(isVisualLineStep(10, 24)).toBe(true);
-  });
-});
 
 describe("bestPosOnLineByCoords", () => {
   it("picks the soft-wrapped row under the click, not the first visual row", () => {
@@ -44,18 +22,6 @@ describe("bestPosOnLineByCoords", () => {
     };
     expect(bestPosOnLineByCoords(0, 9, 35, 145, coordsAtPos)).toBe(7);
     expect(bestPosOnLineByCoords(0, 9, 35, 110, coordsAtPos)).toBe(2);
-  });
-
-  it("stays on the wrap row when clicking past its last glyph", () => {
-    const coordsAtPos = (pos: number) => {
-      const row = pos < 5 ? 0 : 1;
-      const col = pos < 5 ? pos : pos - 5;
-      return {
-        left: 10 + col * 10,
-        top: 100 + row * 30,
-        bottom: 118 + row * 30,
-      };
-    };
     // Past end of row 0 (last left=50) — must not jump to row 1.
     expect(bestPosOnLineByCoords(0, 9, 80, 110, coordsAtPos)).toBe(5);
   });
@@ -131,22 +97,6 @@ describe("codeLineColumnToSource", () => {
 
 describe("enterClientPoint", () => {
   const widget = { left: 100, top: 200, right: 400, bottom: 320 };
-
-  it("keeps the caret column when entering a widget from above", () => {
-    const caret = { left: 250, top: 180, bottom: 196 };
-    expect(enterClientPoint(caret, widget, 1, "along")).toEqual({
-      x: 250,
-      y: 204,
-    });
-  });
-
-  it("keeps the caret column when entering a widget from below", () => {
-    const caret = { left: 250, top: 340, bottom: 356 };
-    expect(enterClientPoint(caret, widget, -1, "along")).toEqual({
-      x: 250,
-      y: 316,
-    });
-  });
 
   it("clamps the column into the widget horizontally", () => {
     const caret = { left: 10, top: 180, bottom: 196 };

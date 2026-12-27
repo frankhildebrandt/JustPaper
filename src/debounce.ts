@@ -41,7 +41,7 @@ export function bindDebounce(
       cancel();
       timer = setTimeout(() => {
         timer = undefined;
-        void start().catch(() => undefined);
+        void start();
       }, delayMs);
     },
     flush,

@@ -1,9 +1,9 @@
-export type FileHistory = {
+type FileHistory = {
   back: string[];
   forward: string[];
 };
 
-export type FileHistoryHop = {
+type FileHistoryHop = {
   history: FileHistory;
   path: string;
 };

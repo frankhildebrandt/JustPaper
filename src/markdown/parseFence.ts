@@ -1,11 +1,6 @@
-export type FenceRange = {
-  from: number;
-  to: number;
-  next: number;
-  open: { from: number; to: number };
-  close: { from: number; to: number } | undefined;
-  language: string;
-};
+import type { CodeblockBlock } from "./ast";
+
+type FenceRange = Omit<CodeblockBlock, "kind">;
 
 const MIN_FENCE_RUN = 3;
 
@@ -15,10 +10,7 @@ const MIN_FENCE_RUN = 3;
  * holding only a backtick run at least as long. An info string containing a
  * backtick is not a fence. An unclosed fence runs to the end of the document.
  */
-export function parseFence(
-  source: string,
-  from: number,
-): FenceRange | undefined {
+export function parseFence(source: string, from: number): FenceRange | undefined {
   const run = backtickRunLength(source, from);
   if (run < MIN_FENCE_RUN) {
     return undefined;
@@ -30,10 +22,9 @@ export function parseFence(
     return undefined;
   }
   const open = { from, to: newlineAt === -1 ? openEnd : newlineAt + 1 };
-  const close =
-    newlineAt === -1 ? undefined : findClosingFence(source, open.to, run);
+  const close = newlineAt === -1 ? undefined : findClosingFence(source, open.to, run);
   const to = close?.to ?? source.length;
-  return { from, to, next: to, open, close, language: info.trim() };
+  return { from, to, open, close, language: info.trim() };
 }
 
 /**
@@ -69,9 +60,25 @@ function closesFence(line: string, run: number): boolean {
   return trimmed.length >= run && backtickRunLength(trimmed, 0) === trimmed.length;
 }
 
-function backtickRunLength(source: string, from: number): number {
+/** Only an equally long run closes inline code. Skip the entire opener on a miss. */
+export function scanInlineCode(source: string, from: number, limit: number) {
+  const width = backtickRunLength(source, from, limit);
+  const start = from + width;
+  for (let cursor = start; cursor < limit;) {
+    if (source[cursor] !== "`") {
+      cursor++;
+      continue;
+    }
+    const run = backtickRunLength(source, cursor, limit);
+    cursor += run;
+    if (run === width) return { to: cursor, closed: true };
+  }
+  return { to: start, closed: false };
+}
+
+function backtickRunLength(source: string, from: number, to = source.length): number {
   let cursor = from;
-  while (source[cursor] === "`") {
+  while (cursor < to && source[cursor] === "`") {
     cursor += 1;
   }
   return cursor - from;

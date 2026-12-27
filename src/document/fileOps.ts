@@ -1,7 +1,7 @@
 import {
   applyForgetRecent,
   applyNew,
-  applyOpen,
+  recordSnapshot,
   applyOpenFolder,
   applyOpenTypstDocument,
 } from "../documentSession";
@@ -70,7 +70,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       caretOffset: caretLine === undefined ? carets.offsetFor(path) : undefined,
     });
     history.remember(previous.path, path);
-    store.set(applyOpen(store.get(), path, text));
+    store.set(recordSnapshot(store.get(), path, text));
     buffer.content.focus();
     buffer.content.revealCaret();
   };

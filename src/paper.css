@@ -23,7 +23,6 @@
   --margin-x: 11%;
   --scrollbar-hit: 14px;
   --window-radius: 16px;
-  --filename-gap: calc(var(--editor-font-size, 16px) * 0.7);
 }
 
 [data-theme="dark"] {

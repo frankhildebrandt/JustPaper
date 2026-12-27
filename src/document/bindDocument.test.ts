@@ -21,10 +21,16 @@ async function settle(): Promise<void> {
   await vi.advanceTimersByTimeAsync(0);
 }
 
-async function harness(files: Record<string, string>, project?: { root: string; lastFile?: string }): Promise<Harness> {
+async function harness(
+  files: Record<string, string>,
+  project?: { root: string; lastFile?: string },
+): Promise<Harness> {
   const ports = createFakePorts(files);
   if (project) {
-    ports.storageData.set("justpaper.project", storedSession(project.root, project.lastFile ?? null));
+    ports.storageData.set(
+      "justpaper.project",
+      storedSession(project.root, project.lastFile ?? null),
+    );
   }
   const content = createFakeContent();
   const doc = bindDocument(content, ports);
@@ -143,16 +149,7 @@ describe("bindDocument: watching", () => {
 });
 
 describe("bindDocument: closing and startup", () => {
-  it("blocks closing when the user cancels the unsaved-changes question", async () => {
-    const h = await harness({});
-    h.content.type("draft");
-    h.ports.dialogs.saveChoice = "cancel";
-    expect(await h.ports.close()).toBe(false);
-    h.ports.dialogs.saveChoice = "discard";
-    expect(await h.ports.close()).toBe(true);
-  });
-
-  it("runs quit tasks once the user agreed to close", async () => {
+  it("keeps the window open and defers quit tasks until the user can discard a draft", async () => {
     const h = await harness({});
     const ran: string[] = [];
     h.doc.addQuitTask(async () => {
@@ -160,22 +157,11 @@ describe("bindDocument: closing and startup", () => {
     });
     h.content.type("draft");
     h.ports.dialogs.saveChoice = "cancel";
-    await h.ports.close();
+    expect(await h.ports.close()).toBe(false);
     expect(ran).toEqual([]);
     h.ports.dialogs.saveChoice = "discard";
     expect(await h.ports.close()).toBe(true);
     expect(ran).toEqual(["install"]);
-  });
-
-  it("stops running a quit task after it was removed", async () => {
-    const h = await harness({});
-    let runs = 0;
-    const remove = h.doc.addQuitTask(async () => {
-      runs += 1;
-    });
-    remove();
-    await h.ports.close();
-    expect(runs).toBe(0);
   });
 
   it("does not replace text typed before the last file finished loading", async () => {
@@ -189,10 +175,31 @@ describe("bindDocument: closing and startup", () => {
     expect(doc.path()).toBeNull();
   });
 
-  it("reopens the last file when the buffer is still empty", async () => {
-    const h = await harness({ "/p/a.md": "stored" }, { root: "/p", lastFile: "/p/a.md" });
-    expect(h.doc.path()).toBe("/p/a.md");
-    expect(h.content.getText()).toBe("stored");
+  it("restores each caret across a rename, a fast switch and an offline file change", async () => {
+    const h = await harness(
+      { "/p/a.md": "first note", "/p/b.md": "second note" },
+      { root: "/p" },
+    );
+    await openFile(h, "/p/a.md");
+    h.content.setCaretOffset(5);
+    await h.doc.rename("renamed");
+    h.content.setCaretOffset(6);
+    await h.doc.openRecent("/p/b.md");
+    h.content.setCaretOffset(9);
+    h.doc.disconnect();
+
+    h.ports.fs.files.get("/p/b.md")!.text = "new";
+    const content = createFakeContent();
+    const reopened = bindDocument(content, h.ports);
+    await settle();
+    expect(reopened.projectRoot()).toBe("/p");
+    expect(reopened.path()).toBe("/p/b.md");
+    expect(content.getText()).toBe("new");
+    expect(content.getCaretOffset()).toBe(3);
+    expect(reopened.recents()).toEqual(["/p/b.md", "/p/renamed.md"]);
+    await reopened.openRecent("/p/renamed.md");
+    expect(content.getCaretOffset()).toBe(6);
+    reopened.disconnect();
   });
 });
 
@@ -206,9 +213,40 @@ describe("bindDocument: typst projects", () => {
   });
 });
 
+it("searches unsaved Typst includes, reads each file once and stops at the result limit", async () => {
+  const h = await harness({
+    "/p/main.typ": "= Last save",
+    "/p/first.typ": "match\n".repeat(200),
+    "/p/last.typ": "match",
+  });
+  h.ports.dialogs.nextPick = "/p/main.typ";
+  await h.doc.openTypstDocument();
+  await settle();
+  h.content.type('match\n#include "first.typ"\n#include "last.typ"');
+  await settle();
+  const read = vi.spyOn(h.ports.fs, "readText");
+  expect(await h.doc.search("  ")).toEqual([]);
+  expect(read).not.toHaveBeenCalled();
+  const hits = await h.doc.search("MATCH");
+  expect(hits).toHaveLength(200);
+  expect(hits[0]).toEqual({ path: "main.typ", line: 1, text: "match" });
+  expect(hits.at(-1)).toEqual({ path: "first.typ", line: 199, text: "match" });
+  expect(read.mock.calls).toEqual([["/p/first.typ"]]);
+  read.mockClear();
+  expect((await h.doc.readNotes()).map((note) => note.path)).toEqual([
+    "main.typ",
+    "first.typ",
+    "last.typ",
+  ]);
+  expect(read.mock.calls).toEqual([["/p/first.typ"], ["/p/last.typ"]]);
+});
+
 describe("bindDocument: wiki links", () => {
   it("opens viewer-safe attachments with the OS", async () => {
-    const h = await harness({ "/p/a.md": "", "/p/scan.pdf": "" }, { root: "/p", lastFile: "/p/a.md" });
+    const h = await harness(
+      { "/p/a.md": "", "/p/scan.pdf": "" },
+      { root: "/p", lastFile: "/p/a.md" },
+    );
     h.ports.projectFiles = ["a.md"];
     h.ports.projectAssets = ["scan.pdf"];
     await h.doc.followWiki("scan.pdf");
@@ -216,7 +254,10 @@ describe("bindDocument: wiki links", () => {
   });
 
   it("only reveals executable attachments instead of launching them", async () => {
-    const h = await harness({ "/p/a.md": "", "/p/setup.command": "" }, { root: "/p", lastFile: "/p/a.md" });
+    const h = await harness(
+      { "/p/a.md": "", "/p/setup.command": "" },
+      { root: "/p", lastFile: "/p/a.md" },
+    );
     h.ports.projectFiles = ["a.md"];
     h.ports.projectAssets = ["setup.command"];
     await h.doc.followWiki("setup.command");

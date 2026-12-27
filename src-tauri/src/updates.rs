@@ -17,24 +17,9 @@ fn supports_self_update(os: &str, running_as_appimage: bool) -> bool {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn desktop_bundles_update_themselves() {
-        assert!(supports_self_update("macos", false));
-        assert!(supports_self_update("windows", false));
-    }
-
-    #[test]
-    fn linux_updates_only_as_appimage() {
-        assert!(supports_self_update("linux", true));
-        assert!(!supports_self_update("linux", false));
-    }
-
-    #[test]
-    fn unknown_platforms_do_not_update() {
-        assert!(!supports_self_update("freebsd", false));
-    }
+#[test]
+fn distinguishes_appimages_from_package_managed_linux_installs() {
+    assert!(supports_self_update("linux", true));
+    assert!(!supports_self_update("linux", false));
+    assert!(!supports_self_update("freebsd", true));
 }

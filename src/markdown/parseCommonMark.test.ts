@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMarkdown, type InlineSpan, type TableBlock } from "./parse";
-import { cellNodesFromSpans } from "./tableCells";
+import { parseMarkdown, type InlineSpan } from "./parse";
 
 function inline(source: string): InlineSpan[] {
   const block = parseMarkdown(source)[0];
@@ -19,6 +18,14 @@ function outline(source: string, spans: InlineSpan[]): string[] {
 }
 
 describe("CommonMark emphasis", () => {
+  it("distinguishes bullet and arithmetic stars from an emphasis delimiter", () => {
+    const source = "* item 2 * 3 * 4 *and more*";
+    expect(outline(source, inline(source))).toEqual([
+      "text:item 2 * 3 * 4 ",
+      "em:*and more* [text:and more]",
+    ]);
+  });
+
   it("nests strong inside em for a triple delimiter run", () => {
     const source = "***both***";
     expect(outline(source, inline(source))).toEqual([
@@ -78,9 +85,17 @@ describe("CommonMark links", () => {
       from: 0,
       to: 20,
       href: "https://x/a_(b)",
-      dest: { from: 4, to: 19 },
       markClose: { from: 2, to: 20 },
     });
+  });
+
+  it("parses escaped delimiters and IPv6 destinations without swallowing following text", () => {
+    const source = "[a](http://[::1]/a\\)b) rest";
+    expect(inline(source)).toMatchObject([
+      { kind: "link", href: "http://[::1]/a)b" },
+      { kind: "text", from: source.indexOf(" rest") },
+    ]);
+    expect(inline("[l](https://x/a_(b)")[0]?.kind).toBe("text");
   });
 
   it("allows balanced brackets inside the link label", () => {
@@ -105,7 +120,6 @@ describe("CommonMark links", () => {
     expect(inline('![a](<my pic.png> "Title")')[0]).toMatchObject({
       kind: "image",
       href: "my pic.png",
-      dest: { from: 5, to: 17 },
     });
   });
 
@@ -113,7 +127,6 @@ describe("CommonMark links", () => {
     expect(inline("![a](my pic.png) after")[0]).toMatchObject({
       kind: "image",
       href: "my pic.png",
-      dest: { from: 5, to: 15 },
       to: 16,
     });
     expect(inline('![a](my pic.png "Title")')[0]).toMatchObject({
@@ -137,18 +150,6 @@ describe("CommonMark links", () => {
   it("leaves non-http links and bare labels as text", () => {
     expect(inline("[a](notes.md) [b]")).toEqual([
       { kind: "text", from: 0, to: 17 },
-    ]);
-  });
-});
-
-describe("GFM table escapes", () => {
-  it("renders an escaped pipe in a cell without its backslash", () => {
-    const source = "| h |\n|---|\n| a \\| b |";
-    const table = parseMarkdown(source)[0] as TableBlock;
-    expect(table.pipes.map((pipe) => pipe.from)).toEqual([0, 4, 6, 10, 12, 21]);
-    expect(cellNodesFromSpans(source, table.cells[1][0])).toEqual([
-      { kind: "text", text: "a " },
-      { kind: "text", text: "| b" },
     ]);
   });
 });
