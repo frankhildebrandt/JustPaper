@@ -461,11 +461,12 @@ function webSpellcheck(enabled: boolean) {
 }
 
 /**
- * Measures the caret line's Y offset inside the CodeMirror scroller. Far out of
- * sight nothing is drawn, so there the start of its paragraph has to do.
+ * Measures the caret line's Y offset inside the CodeMirror scroller. Where a line
+ * wraps, the caret is drawn on the side it came from. Far out of sight nothing
+ * is drawn, so there the start of its paragraph has to do.
  */
 function measureEditorCaretTopPx(view: EditorView): number {
-  const { head } = view.state.selection.main;
-  const top = view.coordsAtPos(head)?.top ?? view.documentTop + view.lineBlockAt(head).top;
+  const { head, assoc } = view.state.selection.main;
+  const top = view.coordsAtPos(head, assoc || 1)?.top ?? view.documentTop + view.lineBlockAt(head).top;
   return top - view.scrollDOM.getBoundingClientRect().top + view.scrollDOM.scrollTop;
 }
