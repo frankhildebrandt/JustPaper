@@ -21,3 +21,18 @@ export function createWriteQueue(): WriteQueue {
     idle: () => tail,
   };
 }
+
+/**
+ * What is left to do once a step is done, such as waiting for an answer. It
+ * runs outside the queue, which must never wait for the user.
+ */
+export type FollowUp = () => boolean | Promise<boolean>;
+
+/**
+ * Runs `step` in the queue and its follow-up afterwards, for steps that read or
+ * write the open file and must not be overtaken halfway.
+ */
+export async function runStep(queue: WriteQueue, step: () => Promise<FollowUp>): Promise<boolean> {
+  const followUp = await queue.run(step);
+  return followUp();
+}
