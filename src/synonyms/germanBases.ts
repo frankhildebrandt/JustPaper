@@ -45,7 +45,7 @@ function adjectives(form: string): string[] {
   return stems.flatMap((stem) => [
     stem,
     ...withEndings(stem, [["l", "el"], ["r", "er"]]),
-    ...(stem in IRREGULAR_ADJECTIVES ? [IRREGULAR_ADJECTIVES[stem]] : []),
+    ...(Object.hasOwn(IRREGULAR_ADJECTIVES, stem) ? [IRREGULAR_ADJECTIVES[stem]] : []),
   ]);
 }
 

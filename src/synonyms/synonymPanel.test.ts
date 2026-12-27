@@ -70,6 +70,8 @@ it.each([
   ["Es ist schön", 12, "Es ist hübsch"],
   ["Ja. **Schön** ist es", 8, "Ja. **Hübsch** ist es"],
   ["schön ist es", 2, "hübsch ist es"],
+  ["1) Schön ist es", 5, "1) Hübsch ist es"],
+  ["- [x] Schön ist es", 8, "- [x] Hübsch ist es"],
 ])("fits the case into %j", async (text, caret, expected) => {
   const { editor, pick } = await mountSynonyms(text, caret);
   pick("hübsch");

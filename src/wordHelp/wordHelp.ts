@@ -22,7 +22,7 @@ export type WordHelper = {
   target: (editor: WordEditor) => WordTarget;
   load: (query: string, language: Language, withCrude: boolean) => Promise<WordResults>;
   /** Fits a picked word into the place it goes to. */
-  fit?: (word: string, prose: string, place: SourceRange) => string;
+  fit?: (word: string, editor: WordEditor, place: SourceRange) => string;
 };
 
 export type WordHelp = { open: () => void; close: () => void };
@@ -59,7 +59,7 @@ export function bindWordHelp(
       load: (query) => load(query, language, crudeWords),
       onPick: (word) => {
         const place = words.place() ?? caretOf(editor);
-        insertWord(editor, place, fit(word, editor.getProse(), place));
+        insertWord(editor, place, fit(word, editor, place));
       },
       onLeave: () => stops.forEach((stop) => stop()),
     });

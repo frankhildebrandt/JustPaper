@@ -11,7 +11,12 @@ function meaningsOf(language: "de" | "en") {
   return LISTS[language].trimEnd().split("\n").map((line) =>
     line.replace(/^[a-z]:/, "").split(";").map((term) => {
       const [word, note = ""] = term.split("|");
-      return { text: word.replace(/^!?~?/, "").replace(/\^\d+$/, ""), note, isMarked: word.startsWith("!") };
+      return {
+        text: word.replace(/^!?~?/, "").replace(/\^\d+$/, ""),
+        note,
+        isMarked: word.startsWith("!"),
+        isSimilar: /^!?~/.test(word),
+      };
     }),
   );
 }

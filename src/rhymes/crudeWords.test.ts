@@ -26,3 +26,10 @@ it.each([
 ] as const)("leaves neutral words alone in %s", (language, words) => {
   expect(words.filter((word) => isSlur(word, language))).toEqual([]);
 });
+
+it.each([
+  ["de", ["poppen", "notgeil", "Pussys"]],
+  ["en", ["crap", "crappy", "blowjob"]],
+] as const)("marks words that count as crude among the synonyms too in %s", (language, words) => {
+  expect(words.filter((word) => !LISTS[language].isCrude(word))).toEqual([]);
+});

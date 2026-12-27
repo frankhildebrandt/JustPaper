@@ -777,7 +777,7 @@ a:safe;~fail-safe;~unhurt;~safe and sound;~risk-free;~off the hook;~riskless;~un
 v:run^22;pass^11;draw^29;guide^5
 r:inside^2;within
 v:don;put on;wear^9;assume^9;get into^5
-a:white^2;~Caucasian;~Caucasoid
+a:white^2;~Caucasian
 a:white^12;~light
 a:white;~albescent
 a:white^9;~diluted;~dilute
@@ -1508,7 +1508,6 @@ v:equal^2;rival;touch^10;match^4
 v:earn^2;garner;win^5
 n:national;subject^7
 n:guess^2;guessing;guesswork;dead reckoning;shot^10
-a:sick;ill;~dizzy;~paralyzed;~poorly;~recovering;~unwell;~nauseous;~delirious;~hallucinating;~giddy;~diabetic;~seasick;~stricken;~afflicted;~sickly;~autistic;~indisposed;~queasy;~hungover;~ailing;~woozy;~peaked;~light-headed;~livery;~bedridden;~rickety;~carsick;~paralytic;~lightheaded;~paraplegic;~nauseated;~convalescent;~swooning;~sneezy;~airsick;~air sick;~bilious;~consumptive;~dyspeptic;~under the weather;~gouty;~vertiginous;~unhealed;~laid low;~laid up;~liverish;~scrofulous;~palsied;~tuberculous;~feverous;~rachitic;~bedrid;~aguish;~bedfast;~sick-abed;~bronchitic;~milk-sick;~sickish;~light;~funny;~upset;~green;~faint;~feverish;~seedy;~tubercular
 n:last;close;finish^2;finale^2;finis;stopping point;conclusion^3
 n:coming;approach^2;approaching^3
 n:approach;plan of attack;attack^4
@@ -2316,7 +2315,7 @@ a:based;~supported
 a:inner;internal^4;interior^3;~inward
 a:internal^5;inner^3;intimate^7;~intrinsic;~intrinsical
 a:inside^3;inner^4;privileged^3;~exclusive
-a:insane;~crazy;~mad;~nuts;~paranoid;~maniac;~bats;~crackers;~psychotic;!~idiotic;~daft;~certified;~raving;~loony;~buggy;~wacky;~deranged;~loco;~nutty;~schizophrenic;~crazed;~demented;~bonkers;~fruity;~dotty;~batty;~haywire;~unbalanced;~maniacal;~kooky;~psychopathic;~unhinged;~fey;~loopy;~barmy;~balmy;~certifiable;~manic-depressive;~whacky;~kookie;~half-crazed;~round the bend;~around the bend;~crackbrained;~brainsick;~mentally ill;~psychopathological;~hebephrenic;~raving mad;~psychopathologic;~of unsound mind;~non compos mentis;~maniclike;~sick;~wild;~touched;~disturbed;~cracked;~unstable;~unsound;~lunatic|ugs.;~screwy|ugs.;~moonstruck|ugs.;~screw-loose|ugs.
+a:insane;~crazy;~mad;~nuts;~paranoid;~maniac;~bats;~crackers;~psychotic;!~idiotic;~daft;~certified;~raving;~loony;~buggy;~wacky;~deranged;~loco;~nutty;~crazed;~demented;~bonkers;~fruity;~dotty;~batty;~haywire;~unbalanced;~maniacal;~kooky;~psychopathic;~unhinged;~fey;~loopy;~barmy;~balmy;~certifiable;~whacky;~kookie;~half-crazed;~round the bend;~around the bend;~crackbrained;~brainsick;~psychopathological;~raving mad;~psychopathologic;~of unsound mind;~non compos mentis;~maniclike;~sick;~wild;~touched;~disturbed;~cracked;~unstable;~unsound;~lunatic|ugs.;~screwy|ugs.;~moonstruck|ugs.;~screw-loose|ugs.
 v:task^2;tax^3
 a:booked;set-aside;engaged^3;~reserved
 n:mood;temper^2;humor^3|am.
@@ -2608,7 +2607,7 @@ v:scream^2;yell^2
 a:reliable^2;dependable^2;true^6;honest^3;~trustworthy;~trusty
 v:point;indicate^2;show^7;designate^3
 n:passport;pass^5
-n:toilet^2;pot^2;throne^2;potty;crapper;commode;can^5;stool^4
+n:toilet^2;pot^2;throne^2;potty;!crapper;commode;can^5;stool^4
 n:pitch^2;delivery^5
 v:gear;pitch^12
 v:deliver^11;pitch^9
@@ -3823,6 +3822,7 @@ n:drawing^6;draft^11|am.
 n:arc;electric discharge;electric arc;spark^3;discharge^5
 n:asylum;sanctuary^2;refuge^3
 n:gene;factor^7
+n:!idiot;!moron;!imbecile;!cretin;half-wit
 n:gong^2;chime;bell^6
 v:crop^2;cultivate;work^13
 n:dispute;difference of opinion;difference^3;conflict^7
@@ -3845,7 +3845,6 @@ a:huge;vast;immense;Brobdingnagian^2;~big;~large
 a:pat^2;~appropriate
 v:rape;assault^2;ravish;outrage^3;violate^5;dishonor^2|am.
 a:intellectual;rational^2;noetic;~mental
-a:Scotch;Scottish;Scots
 a:ingenious;clever^3;cunning^3;~adroit
 a:smooth^7;~easy
 a:sophisticated^2;advanced^5;~high-tech;~hi-tech
@@ -4612,7 +4611,7 @@ v:sick;cat^2;vomit;puke;barf;upchuck;retch;be sick;throw up;disgorge^2;vomit up;
 n:warmth;heat^3
 v:dip;dunk;souse^2;plunge^7;douse^4
 n:environment^2;surround;surroundings^2;environs
-n:stupidity^2;folly^2;imbecility^2;betise;foolishness^3
+n:stupidity^2;folly^2;!imbecility^2;betise;foolishness^3
 n:meter reading;reading^3;indication^5
 v:spike^5;lace^5;fortify^5
 v:defy;withstand;hold^24;hold up^6
@@ -5018,7 +5017,7 @@ v:delete^2;erase^3
 v:delete;cancel^4
 n:urge;impulse
 a:bare^4;~denuded;~undraped;~unroofed;~denudate;~naked;~bald
-a:!imbecile;imbecilic;!idiotic^3
+a:!imbecile;!imbecilic;!idiotic^3
 n:dare;daring
 v:toast;crisp^2;crispen
 r:dear^2;dearly^2
@@ -5095,7 +5094,7 @@ a:naive^3;~innate;~unlearned;~unconditioned
 n:flock^4;troop^4
 n:precaution;safeguard;guard^7
 v:beep;honk;toot;blare^2;claxon
-a:disgusting;foul;revolting;distasteful^2;loathsome^2;repellent^2;skanky;yucky;repelling;repellant^2;loathly;disgustful;wicked^5;~offensive
+a:disgusting;foul;revolting;distasteful^2;loathsome^2;repellent^2;!skanky;yucky;repelling;repellant^2;loathly;disgustful;wicked^5;~offensive
 v:stop^2;quit;cease;discontinue;break off^2;lay off;break^59;give up^4
 a:vanished;~nonexistent
 n:prep;preparation^7
@@ -5305,7 +5304,6 @@ v:fashion;forge^7
 v:hammer^2;forge
 a:minus;~negative
 v:triumph^2;rejoice^3;wallow^4
-a:Hindu;Hindi;Hindoo
 a:dead^9;idle^6;~unprofitable
 a:loose^10;idle^5;~irresponsible
 a:light^21;idle^4;~frivolous
@@ -5399,7 +5397,7 @@ a:educated;~learned;~knowledgeable;~well-educated;~well-read;~lettered;~self-edu
 a:doomed;~dead
 v:applaud;acclaim^2;clap^3;spat^4
 a:twisted;distorted^2;perverted^2;misrepresented;~artful;~disingenuous
-a:offensive^5;~disgusting;~creepy;~foul;~rank;~outrageous;~hideous;~horrific;~obnoxious;~obscene;~ghastly;~horrid;~revolting;~morbid;~repulsive;~distasteful;~loathsome;~repellent;~repugnant;~skanky;~yucky;~objectionable;~detestable;~abhorrent;~ghoulish;~repelling;~repellant;~charnel;~verminous;~sepulchral;~loathly;~disgustful;~scrimy;~wicked
+a:offensive^5;~disgusting;~creepy;~foul;~rank;~outrageous;~hideous;~horrific;~obnoxious;~obscene;~ghastly;~horrid;~revolting;~morbid;~repulsive;~distasteful;~loathsome;~repellent;~repugnant;!~skanky;~yucky;~objectionable;~detestable;~abhorrent;~ghoulish;~repelling;~repellant;~charnel;~verminous;~sepulchral;~loathly;~disgustful;~scrimy;~wicked
 a:offensive^3;~abusive;~scurrilous;~opprobrious
 a:offensive^2;~attacking;~invading;~hit-and-run;~raiding;~predatory;~marauding;~antipersonnel;~assaultive;~on the offensive;~tip-and-run;~incursive;~invasive
 v:jar;clash^2;collide
@@ -5998,7 +5996,6 @@ a:pet;preferred^2;best-loved;preferent;favorite^2|am.;favored|am.;~loved
 n:model^9;modeling^3|am.
 n:violin;fiddle
 v:account^2;calculate^3
-n:!idiot;!moron;!imbecile;!cretin;half-wit;changeling
 v:reel;lurch;keel;swag^2;stagger;careen
 v:comfort;console;solace;soothe
 a:incoming;~in;~elect;~succeeding;~inbound;~inward;~designate;~influent;~inpouring;~inflowing;~next;~future
@@ -6365,6 +6362,7 @@ n:safari;hunting expedition;campaign^4
 n:hound^2;cad^2;blackguard;bounder;dog^4;heel^3
 v:joy;rejoice
 n:shaking^2;trembling;vibration^2;quivering;quiver^2;palpitation^2;shakiness
+a:Hindu;Hindi
 v:excerpt;extract^7;take out^13
 v:take back;bring back;return^5
 v:have a look;take a look;get a load
@@ -7305,6 +7303,7 @@ n:havoc;mayhem^2
 v:request;call for;ask for^2;bespeak^2;quest^5
 n:pocket^8;pouch^3
 v:govern;regulate^2;order^4;regularize|am.
+a:Scottish;Scots
 a:delicious^2;yummy;luscious^2;scrumptious;delectable;toothsome^2;pleasant-tasting;~tasty
 a:well-known;~known
 a:wasted;pointless^2;superfluous;purposeless^2;otiose;senseless^3;~worthless
@@ -7636,7 +7635,6 @@ a:handsome;good-looking;better-looking;fine-looking;well-favored;well-favoured;o
 n:strut;swagger^2;prance
 n:lieu;stead;place^5;position^15
 n:conduct^2;demeanor;demeanour;deportment;behavior^3|am.
-n:pagan;heathen;infidel;gentile
 v:bully^2;swagger^2;browbeat^2
 n:spotlight;limelight;public eye;glare^3
 n:diligence^2;industriousness;industry^3
@@ -8135,7 +8133,7 @@ a:masked^2;~marked
 a:stirred^2;aroused^2;stimulated;stirred up;~excited
 a:built;reinforced^2;~improved
 v:disagree^2;discord;disaccord
-v:!shit^2;!crap;!take a shit;defecate;ca-ca;take a crap;make^29;stool^4
+v:!shit^2;!crap;!take a shit;defecate;ca-ca;!take a crap;make^29;stool^4
 n:sin;sinfulness;wickedness^4
 a:unharmed;unscathed;unhurt;whole^3;~uninjured
 a:haunting^2;~moving
@@ -8487,6 +8485,7 @@ a:intensive;~intense
 a:endangered;~vulnerable
 n:fondness;partiality;fancy^3
 n:termination;expiration;expiry
+n:pagan;heathen
 a:backward;~returning;~reversed;~converse;~receding;~inverse;~retracted;~transposed;~reflexive;~rearward;~sweptback;~backswept;~cacuminal;~self-referent;~regardant;~retral;~retroflex;~retroflexed;~reversive;~reverse;~retrograde
 a:backward^2;~bashful;~blate
 a:backward^4;~undynamic;~adynamic
@@ -9162,7 +9161,6 @@ a:indifferent^5;~inferior
 n:pasture^2;forage;pasturage^2;eatage;grass^3
 n:drone^2;droning;monotone
 v:emit;breathe^9;pass off^6
-v:welsh;welch
 a:neglected^2;unattended^3;~uncared-for
 a:energetic;~driving;~alert;~rattling;~spanking;~vigorous;~brisk;~strenuous;~tireless;~zippy;~high-energy;~indefatigable;~canty;~unflagging;~unwearying;~physical;~merry;~lively;~snappy
 v:mud;muck up^2;muck^3;mire^4
@@ -9442,6 +9440,7 @@ n:Hell;Inferno;perdition;infernal region;nether region;pit^4
 n:Scorpion;Scorpio
 a:mature^2;matured^2;~developed
 a:warring;belligerent^2;war-ridden;militant^3;~unpeaceful
+a:Caucasian^2;~white
 a:trillion^2;~cardinal
 a:trillion;~cardinal
 n:juggling^2;juggle^2
@@ -9768,7 +9767,7 @@ a:soft^19;subdued^4;~dull
 r:plum|ugs.;plumb^3|ugs.
 v:refill;replenish;fill again
 a:berserk;amok;amuck;~agitated
-a:unfit;~unsuitable;~subhuman
+a:unfit;~unsuitable
 a:congenital;inborn;innate^3;~noninheritable;~nonheritable
 a:bridal;nuptial;spousal
 v:shiver^2;shudder
@@ -10332,7 +10331,6 @@ a:untrue;~false
 r:famously^2;splendidly;magnificently;excellently
 n:hedgehog;porcupine
 a:characteristic;~typical;~distinctive;~diagnostic;~symptomatic;~peculiar
-a:schizophrenic;~insane
 v:stop over^2;stop^4
 n:boomerang^2;backfire^4
 n:sparring^2;spar^3
@@ -11131,9 +11129,7 @@ n:lunch;luncheon;tiffin;dejeuner
 n:partner^2;pardner;cooperator;collaborator^3
 n:hypnotism;mesmerism;suggestion^6
 n:sweat;perspiration;sudor
-n:hunchback^2;humpback^2;crookback
 n:stupid;dolt;pillock;stupid person;dullard;poor fish;stupe;pudding head;pudden-head
-n:hunchback;humpback;kyphosis
 v:intimate;insinuate^2;adumbrate^2
 a:communal;~common
 a:likeable^2|brit.;likable^2|am.;~liked
@@ -11343,7 +11339,6 @@ a:shuddering;~unsteady
 n:arctic;gumshoe^2;galosh;golosh;rubber^6
 n:bunker^3;dugout^3
 n:shimmer;play^11
-n:Roma;Bohemian;Gipsy;Romany;Romani;Rommany
 a:subversive;insurgent;seditious^2;~disloyal
 a:pathological^2;~neurotic;~psychoneurotic
 a:impartial;~unbiased;~disinterested;~dispassionate;~cold-eyed;~unbiassed;~indifferent
@@ -11899,7 +11894,6 @@ a:thrifty^2;careful^5;~provident
 a:desired;craved;~wanted
 v:spoil^2;go bad^2
 a:regrettable;too bad;~unfortunate
-a:autistic;~sick;~ill
 n:stamina;toughness;staying power
 n:polarity^2;sign^7
 a:bald^2;bald-headed;bald-pated;~hairless
@@ -11912,7 +11906,7 @@ a:humid;~wet
 n:sprinkle^2;sparge;sprinkling^4
 a:eyed;~one-eyed;~blue-eyed;~round-eyed;~keen-eyed;~almond-eyed;~popeyed;~saucer-eyed;~eyelike;~ox-eyed;~left-eyed;~purple-eyed;~right-eyed;~skew-eyed;~sharp-eyed
 a:motorized^2;mechanized^2;mechanised;~mobile
-a:mentally ill;unstable^4;unsound^4;~insane
+a:mentally ill;unstable^4;unsound^4
 a:flabbergasted;dumbfounded;thunderstruck;dumbstruck;stupefied;dumfounded;dumbstricken;~surprised
 n:times^2;multiplication^3
 n:prude;puritan^3
@@ -12726,6 +12720,7 @@ v:swagger^3;bluster^3;swash^4
 a:perky;buoyant^2;chirpy^2;~cheerful
 a:antisocial;~unsociable
 a:jealous^2;green-eyed;overjealous;~distrustful
+a:R.C.;Roman Catholic;Roman^3
 n:stroll;saunter^2;amble;perambulation^2;promenade^5
 n:steamship;steamer^3
 n:annihilation^2;disintegration^5
@@ -12765,7 +12760,6 @@ a:disagreeable;~trying;~annoying;~stressful;~irritating;~pestering;~pesky;~nerve
 a:consolidated^2;~compact
 a:disagreeable^2;~ill-natured
 a:blissful;~happy
-n:!bugger;sodomite;sodomist;sod^3
 n:vermin;varmint
 n:mouthwash;gargle
 v:gargle^2;rinse^3
@@ -13009,6 +13003,7 @@ n:walrus;seahorse;sea horse
 n:alcove;bay^6
 n:dam;dike^2
 n:pathway^2;footpath
+n:Roma;Romany;Romani;Rommany
 n:comprehension^2;inclusion^2
 n:cowboy^2;cattleman^2;cowman
 a:small-minded;petty^3;~narrow-minded;~narrow
@@ -13021,7 +13016,6 @@ a:chewy;~tough
 a:negotiable;~passable
 n:backpacking;packing^3
 n:lending;loaning
-n:native;aboriginal;aborigine^2;indigen;indigene
 a:pretentious^2;ostentatious;~flamboyant;~showy;~splashy;~flaunty
 a:fail-safe^2;~safe
 a:fail-safe;~secure
@@ -14187,7 +14181,6 @@ a:contraceptive;prophylactic;antifertility;~protective
 a:tactful;~discreet;~discerning
 n:boogie;boogie-woogie
 n:humanitarian^2;humanist^2
-n:gipsy^2;itinerant
 v:knead;work^22
 v:ring;peal^2
 a:minty^2;~tasty
@@ -14627,7 +14620,7 @@ n:viewfinder;view finder;finder^3
 n:blinder;winker^2;blinker^3
 r:coolly;nonchalantly;nervelessly
 a:pent;shut up;~confined
-v:clog;crap up;choke off^2;congest;clog up;foul^3;choke^8;back up^5
+v:clog;!crap up;choke off^2;congest;clog up;foul^3;choke^8;back up^5
 n:span^6;straddle^3
 n:rump;croup^2;hindquarters^2;croupe
 n:advocate;proponent;exponent;advocator
@@ -14681,7 +14674,6 @@ a:motor;centrifugal^3;~efferent;~motorial
 a:potted^2;~preserved
 a:good-natured;~placid;~amiable;~even-tempered;~good-humored;~good-humoured;~good-tempered;~equable
 a:positioning;aligning;~orienting;~orientating
-a:half-witted|veraltet;slow-witted|veraltet;feebleminded|veraltet;backward^3|veraltet
 a:taut^2;~tense
 v:recede^2;fall behind;fall back^4;drop off^4
 v:lag;fall back^2;fall behind^2;dawdle^3
@@ -15398,7 +15390,6 @@ a:aboveboard;straightforward^3;~square;~straight
 a:nippy;~tasty
 r:knee-deep;knee-high
 r:honestly^2;aboveboard
-n:madhouse;sanatorium^2;nuthouse;Bedlam;crazy house;funny house;funny farm;snake pit^2;nut house;loony bin;booby hatch;cuckoo's nest
 n:malice^2;malevolence^2;malevolency
 n:naivety;naivete;naiveness
 n:anarchist;nihilist^2;syndicalist
@@ -15689,7 +15680,6 @@ a:pursuant;~consistent
 a:bendable;waxy^3;pliable^4;pliant^4;~flexible;~bendy;~flexile
 a:peckish;~hungry
 a:weather;upwind;~windward
-a:cissy;effeminate;emasculate;epicene^2;~unmanly;~unmanful;~unmanlike
 a:marriageable;nubile;~mature
 a:negligible;~minimum;~minimal
 r:decisively;resolutely^2
@@ -16148,8 +16138,6 @@ n:spite^2;nastiness^2;!bitchiness;spitefulness^2;cattiness
 n:thorn;irritant
 n:ESP;clairvoyance;E.S.P.;second sight;extrasensory perception
 n:cob;hazelnut^2;filbert^2;cobnut^2
-n:Asian;Asiatic
-n:Hindu;Hindustani;Hindoo
 n:bartender;barkeep;mixologist;barkeeper
 v:revamp^2;vamp^3
 v:carp;chicane^2;cavil
@@ -16165,7 +16153,6 @@ a:round^2;pear-shaped^2;rotund^2;orotund^2;~full
 a:empathetic;empathic;~sympathetic
 a:thready;ropey^2;ropy^2;stringy^3;~thick
 a:recyclable;reusable;reclaimable;~useful;~utile
-a:Asian;Asiatic
 r:abundantly;profusely;extravagantly;copiously
 a:statewide;~comprehensive
 a:one-handed;~handed
@@ -16733,6 +16720,7 @@ a:darkening;~dark
 a:sheared^2;~cut
 a:edged^3;~sharp
 a:uninitiated;uninitiate;naive^5;~inexperienced;~inexperient
+a:effeminate;emasculate;epicene^2;~unmanly;~unmanful;~unmanlike
 a:rent-free;~unpaid
 a:empty-handed;unrewarded;~unsuccessful
 a:vaccinated;immunized;immunised;~unsusceptible;~insusceptible
@@ -17091,7 +17079,6 @@ n:self-interest;opportunism;expedience^2;self-seeking
 n:ratification;confirmation^3
 n:buyer;purchaser;emptor;vendee
 n:ghost^2;ghostwriter
-n:pansy^2;milksop;pantywaist;Milquetoast
 n:digitalis^2;foxglove
 n:deletion;omission^3
 n:para;parity
@@ -17597,6 +17584,7 @@ n:front matter;prelims
 n:dramatics^2;dramaturgy;dramatic art;theater^2|am.
 n:gaiety^2;playfulness
 n:dander^2;hackles
+n:Hindu;Hindustani
 n:Nepalese;Nepali
 n:crybaby^2;whiner;complainer;moaner;grumbler;squawker;sniveller;bellyacher
 n:torque;torsion^2
@@ -17631,7 +17619,6 @@ v:repeat^6;recapitulate^3;reprize|am.
 a:familiarized;familiarised;adjusted^3;~oriented;~orientated
 a:furtive^2;backstairs;backstair;~covert
 a:uproarious;rip-roaring;rackety;~noisy
-a:manic-depressive;~insane
 a:eighteen;xviii;18;~cardinal
 a:vented;~ventilated
 r:offensively^2;obnoxiously;objectionably
@@ -17661,7 +17648,6 @@ r:slowly^2;lento
 n:Belarusian;Byelorussian^2;White Russian language;Belarusian language;Byelorussian language;White Russian^3
 n:teal;blue green;bluish green
 a:conserved;~preserved
-a:subhuman^2;~unfit
 a:well-preserved;~healthy
 a:subhuman;~infrahuman
 a:duty-free;~exempt;~nontaxable
@@ -18159,6 +18145,7 @@ n:offspring^2;materialization^3|am.
 n:manifestation^3;materialization^2|am.
 n:Salvadoran;Salvadorian;Salvadorean
 n:battle-ax^2;battle-axe
+n:milksop;pantywaist;Milquetoast
 n:telegraphist;telegrapher;telegraph operator
 n:pepper^2;capsicum;capsicum pepper plant
 n:trunk;tree trunk;bole^3
@@ -18469,7 +18456,6 @@ a:serviceable^2;~useful;~utile
 a:fecal;faecal
 a:imperialist;imperialistic
 r:consecutive;sequentially
-n:lesbian^2;gay woman;tribade
 n:airforce;air force^2
 n:air force officer;commander^4
 v:gouge;force out^7
@@ -18971,7 +18957,6 @@ a:self-imposed;~voluntary
 v:laugh off;laugh away
 v:walk on air;exult;jump for joy;be on cloud nine
 a:broken in;broken^5;~tamed;~tame
-n:asylum^2;mental hospital;mental home;mental institution;insane asylum;psychiatric hospital;institution^5
 v:store;put in^2;lay in;salt away;stack away;stash away;hive away
 n:racer;race driver;automobile driver
 n:embellishment^3;ornamentation^3
@@ -19506,6 +19491,7 @@ a:sectional^3;~territorial
 r:magically;as if by magic
 v:dance^2;trip the light fantastic;trip the light fantastic toe
 n:system of rules;system^4
+n:asylum^2;mental hospital;mental home;mental institution;psychiatric hospital;institution^5
 v:reach out;reach^3
 n:center of attention;centre of attention|brit.;center^6|am.
 v:square off;settle^3;determine^7;square up^3
@@ -19967,7 +19953,6 @@ n:repercussion;reverberation^2
 n:relevance;relevancy
 n:neglect^2;disuse
 n:rawness^2;incompleteness
-n:Scotsman;Scotchman
 v:glare;glower
 v:unwind^2;disentangle^4
 v:undercut;undersell
@@ -20009,6 +19994,7 @@ v:feel like a million;feel like a million dollars
 v:knock up;bang up^2;prang up;impregnate^4
 a:turned out;~clothed;~clad
 n:opening night;curtain raising;opening^4
+n:lesbian^2;gay woman
 n:camaraderie;comradeship;comradery;chumminess;comradeliness
 n:prattle;prate;blether;chin music;idle talk
 n:burial;interment;entombment;sepulture;inhumation
@@ -20078,7 +20064,6 @@ n:screamer;yeller;shouter;roarer;screecher;bawler;bellower
 n:clerk^2;salesclerk;shop clerk;shop assistant|brit.
 n:spiller;shedder
 n:slapper;spanker
-n:welsher;welcher
 n:glad;gladiolus;gladiola;sword lily
 n:rosehip;rose hip;hip^5
 n:thimble;thimbleful
@@ -20220,7 +20205,6 @@ n:eros;concupiscence;sexual desire;physical attraction
 v:kid;pull the leg of
 n:flying bridge;fly bridge;monkey bridge^2;flybridge
 r:first and last;above all^2
-a:R.C.;papist;popish;Roman Catholic;romish;papistical;Romanist;papistic;Roman^3
 n:bed-and-breakfast;bed and breakfast
 n:engine room;engineering^3
 n:fire truck;fire engine
@@ -20341,6 +20325,7 @@ n:licentiousness;wantonness^2
 n:emphasis^2;vehemence
 n:prophecy;vaticination;prognostication^3
 n:MacGuffin;McGuffin
+n:Islam^2;Islamism^2;Muslimism^2
 n:collusion^2;connivance
 n:demagogy;demagoguery
 n:talus;scree
@@ -22149,7 +22134,6 @@ n:business life;professional life
 n:professional;professional person
 v:ease up^2;ease off;slacken off;flag^5
 n:mental object;cognitive content;content^5
-n:neurotic;mental case;psychoneurotic
 n:psychopathy;mental disease;mental illness
 n:salt^2;table salt;common salt^2
 n:college student;university student
@@ -22489,7 +22473,6 @@ n:mime;mummer;mimer;pantomimist;pantomimer
 n:parachutist;parachuter;parachute jumper
 n:recidivist^2;backslider;reversionist
 n:serf;villein;helot
-n:throwaway;gamin;street arab
 n:degradation^2;abasement;abjection
 n:gloominess;glumness;gloom^3
 n:In;indium;atomic number 49
@@ -23337,7 +23320,6 @@ a:tarry;pitchy^2;resinous;resiny;~adhesive
 a:tonsured;~hairless
 a:silver-haired;~hairy;~haired;~hirsute
 a:unsurpassed;unexcelled;unexceeded;~best
-a:Caucasian^2;Caucasoid;~white
 a:pockmarked^2;pocked^2;~blemished
 a:unblemished;unmarred;unmutilated;~stainless;~unsullied;~untainted;~untarnished;~unstained
 a:dark-blue;~chromatic
@@ -23600,7 +23582,6 @@ n:toolbox;tool chest;tool case;tool cabinet
 n:chainsaw;chain saw
 n:closed chain;ring^4
 n:tularemia;rabbit fever;deer fly fever;tularaemia;yatobyo
-n:limey;John Bull
 v:bull;bull through
 n:benjamin;benzoin;gum benjamin;gum benzoin;asa dulcis
 n:civil rights leader;civil rights worker;civil rights activist
@@ -23939,7 +23920,7 @@ a:unenthusiastic;~lukewarm;~tepid;~half-hearted;~halfhearted;~cold
 a:blubbery;~fat
 a:husbandly^2;~domestic
 a:tenderhearted;~loving
-a:crossbred;~hybrid;~half-breed;~half-bred;~half-blooded;~underbred;~intercrossed;~bigeneric
+a:crossbred;~hybrid;~half-bred;~half-blooded;~underbred;~intercrossed;~bigeneric
 a:unrewarding;~thankless;~unappreciated;~profitless;~ungratifying
 a:human-sized;~sized
 n:price cut;price cutting
@@ -24042,6 +24023,7 @@ n:gossiper;gossipmonger;rumormonger;rumourmonger;newsmonger;gossip^3
 n:plotter^2;mapper
 n:reveller;reveler;merrymaker
 n:signaler;signaller
+n:throwaway;gamin
 n:transsexual^2;transexual^2
 n:plodder;slogger;trudger
 n:scilla;squill^3
@@ -24114,7 +24096,6 @@ a:moderne;~modern
 a:non-paying;~unpaid
 a:double-faced;~reversible;~two-sided
 a:blotchy;blotched;splotched;~patterned
-a:half-breed;half-bred;half-blooded;~crossbred
 a:unrecoverable;irrecoverable;~irretrievable;~unretrievable;~lost
 a:uniform;unvarying^3;~single
 a:tinkling;tinkly;~reverberant
@@ -26247,7 +26228,6 @@ n:IWW;I.W.W.;Industrial Workers of the World
 n:substratum^2;substrate^3
 n:substrate^2;substratum
 n:Sinhalese;Singhalese
-n:Bushman;Khoisan
 n:charmer^2;beguiler^2
 n:chauvinist^2;jingo;jingoist;flag-waver;patrioteer;hundred-percenter
 n:dry;prohibitionist
@@ -26255,7 +26235,6 @@ n:entrepreneur;enterpriser
 n:escape expert;escapologist
 n:gamecock^2;hell-kite;hell-rooster
 n:huckster;cheap-jack
-n:Mohammedan;Muhammadan;Muhammedan
 n:mumbler;mutterer;murmurer
 n:negotiator;treater;negotiant
 n:planner;contriver;deviser
@@ -26781,7 +26760,6 @@ n:principality;princedom^2
 n:vacuity^2;vacuum^3
 n:Leto;Latona
 n:Shoshone;Shoshoni
-n:Hindu^2;Hindoo^2
 n:Celt;Kelt
 n:Yugoslav;Yugoslavian;Jugoslav;Jugoslavian
 n:believer;truster
@@ -27448,6 +27426,7 @@ n:paresthesia;paraesthesia
 n:contentedness;content^7
 n:opprobrium;obloquy
 n:wealth;wealthiness
+n:hunchback;kyphosis
 n:birdlime;lime^3
 n:tenderizer;tenderiser
 v:personate^2;personify^3
@@ -27512,6 +27491,7 @@ a:ivy-covered;ivied;~leafy
 a:impalpable^2;~subtle;~elusive
 a:dispassionate;cold-eyed;~impartial
 a:impalpable^3;~imperceptible;~unperceivable
+a:half-bred;half-blooded;~crossbred
 a:!bastardized;!bastardised;~impure
 a:squalling;squally;~unquiet
 a:desensitizing|am.;~numbing
@@ -27994,7 +27974,6 @@ n:counterplan;counterplot
 n:neuropsychology;psychophysiology;physiological psychology
 n:psychometry;psychometrics;psychometrika
 n:metrics;prosody^3
-n:papism;Romanism;Roman Catholicism
 n:Uighur^3;Uygur^3;Uigur^3
 n:countersign^2;countersignature
 n:summary;sum-up
@@ -28003,7 +27982,6 @@ n:ratiocination;conclusion^5
 n:modern^2;modern font;Bodoni;Bodoni font
 n:double-u;W^5
 n:illustration^2;exemplification
-n:Vietnamese^2;Annamite;Vietnamese language;Annamese^2;Annamite language;Annamese language
 n:Setswana;Tswana^2;Sechuana
 n:inflection^2;prosody
 n:circumlocution;periphrasis;ambage
@@ -28041,11 +28019,11 @@ n:diplomat;diplomatist
 n:duelist;duellist;dueler;dueller
 n:foster brother;foster-brother
 n:guarantor;warrantor;warranter;surety^4
-n:hermaphrodite;intersex;androgyne;epicene;epicene person;gynandromorph
 n:knight of the square flag;banneret;knight banneret
 n:miner;mineworker
 n:missionary^2;missioner
 n:muckraker;mudslinger
+n:neurotic;psychoneurotic
 n:unperson;nonperson
 n:parlormaid;parlourmaid
 n:quad;quadruplet^2
@@ -28233,7 +28211,6 @@ a:Shinto;Shintoist;Shintoistic
 a:expiatory;propitiatory;expiative
 a:Tyrolean;Tyrolese
 a:metric;metrical
-a:Mohammedan;Muhammadan
 a:Burundi;Burundian
 a:Moorish;Moresque
 a:unpasteurized;unpasteurised
@@ -28514,6 +28491,7 @@ n:TCP;transmission control protocol
 n:grey sole;gray sole
 n:lemon sole^2;English sole
 a:delectable^2;sexually attractive;~desirable
+n:soft corn;flour corn;Zea mays amylacea
 n:musical mode;mode^5
 n:major key;major mode
 n:minor key;minor mode
@@ -28687,7 +28665,7 @@ n:data communication;digital communication
 n:man of action;man of deeds
 n:tow truck;tow car;wrecker^3
 n:wine bucket;wine cooler
-n:!dog shit;dog do;doggy do;dog turd
+n:!dog shit;dog do;doggy do;!dog turd
 n:harmony^2;musical harmony
 n:benignity^2;kindness^3
 n:misplay;error^4
@@ -28800,6 +28778,7 @@ n:foster son;foster-son
 n:progenitor;primogenitor
 n:harmonizer^2;harmoniser^2
 n:harmonizer;harmoniser
+n:hermaphrodite;androgyne;epicene;epicene person;gynandromorph
 n:hijacker^2;highjacker
 n:loiterer;lingerer
 n:onlooker;looker-on
@@ -29528,7 +29507,6 @@ n:velvet plant^2;purple velvet plant;royal velvet plant
 n:mullein;velvet plant;flannel leaf
 n:plate and frame filter press;plate filter press;plate-and-frame filter press
 n:percentage point;decimal point;point^21
-n:primitive;primitive person
 n:domestic science;household arts;home economics;home ec
 n:mint candy;mint^5
 n:corn mint;field mint
@@ -29707,6 +29685,7 @@ n:autocracy;autarchy^2
 n:bureaucracy;bureaucratism
 n:cow town;cowtown
 n:plateau;tableland
+n:aboriginal;aborigine^2;indigen;indigene
 n:Evenki;Ewenki
 n:Punjabi;Panjabi
 n:Karelian;Carelian
@@ -30217,6 +30196,7 @@ n:action mechanism;action^7
 n:gear mechanism;gear^3
 n:gunlock;firing mechanism
 n:mechanism;chemical mechanism
+n:Vietnamese^2;Vietnamese language
 n:whispering gallery;whispering dome
 n:Discovery Day;Columbus Day;October 12
 n:sagebrush;sage brush
@@ -30307,6 +30287,7 @@ n:red dwarf;red dwarf star
 n:white dwarf;white dwarf star
 n:yellow dwarf of potato;potato yellow dwarf
 n:pint^2;dry pint
+n:Muslim calendar;Islamic calendar;Moslem calendar
 n:loading dock;dock^4
 n:DS;Bureau of Diplomatic Security
 n:loading zone;loading area
@@ -30897,7 +30878,6 @@ n:bicentennial;bicentenary
 n:tercentenary;triennial;tercentennial
 n:frequency;frequence;oftenness
 n:novitiate;noviciate
-n:gay man;shirtlifter
 n:spent grain;draff;brewer's grain
 n:theatre studies;theatrology
 n:soda maker;carbonator;soda carbonator
@@ -31545,7 +31525,6 @@ n:disgustingness;distastefulness;unsavoriness;nauseatingness;sickeningness
 n:maceration^2;emaciation;boniness;gauntness;bonyness
 n:tameness;vapidity;jejuneness^2;jejunity;vapidness
 n:profundity;profoundness^2;abstruseness^2;reconditeness;abstrusity
-n:Islam^2;Islamism^2;Mohammedanism;Muslimism^2;Muhammadanism
 n:belling;callithump^2;chivaree;callathump^2;shivaree|am.
 n:prolixity;wordiness;windiness^2;prolixness;long-windedness
 n:checkerberry^2;teaberry^2;boxberry^2;spiceberry^2;wintergreen^3
@@ -32270,7 +32249,6 @@ n:captor;capturer
 n:Kota;Kotar
 n:Luba;Chiluba
 n:Tajik;Tadzhik
-n:Vietnamese;Annamese
 n:abolitionist;emancipationist
 n:briber;suborner
 n:Cabalist;Kabbalist
@@ -32286,7 +32264,6 @@ n:cotter;cottar
 n:dance master;dancing-master
 n:debaser;degrader
 n:defeatist;negativist^2
-n:Inuit;Esquimau
 n:essayist;litterateur
 n:extrovert;extravert
 n:flatterer;adulator
@@ -33570,7 +33547,6 @@ a:purple^2;empurpled;over-embellished;~rhetorical
 a:light-boned;~frail
 a:bulbous;bulb-shaped;bulblike;~round;~circular
 a:rust-resistant;~rustless
-a:hebephrenic;~insane
 a:unconscientious;~unconscionable;~conscienceless
 a:cosignatory;~joint
 a:preconcerted;~settled
@@ -34172,7 +34148,6 @@ n:muzzle;gun muzzle
 n:reveille;wake-up signal
 n:Aku;Yoruba^2;Aku language;Yoruba language
 n:Costa Rican colon;colon^3
-n:soft corn;flour corn;squaw corn;Zea mays amylacea
 n:dry mustard;powdered mustard
 n:shaper^2;shaping machine
 n:cell membrane;plasma membrane;cytomembrane
@@ -35923,7 +35898,6 @@ n:durables;durable goods;consumer durables
 n:checkout counter;checkout^3
 n:tarot;tarot card
 n:checkout^2;checkout time
-n:!moronity;mental deficiency
 n:mass defect;mass deficiency
 n:AIDS;acquired immune deficiency syndrome
 n:flex harrow;flexible harrow;tine weeder
@@ -36076,7 +36050,6 @@ n:iron blue^2;Prussian blue
 n:cartridge remover;cartridge extractor;extractor^3
 n:clout nail;clout^3
 n:adopter;adoptive parent
-n:Cuban itch;West Indian smallpox;milk pox;white pox;Kaffir pox;variola minor;alastrim;pseudosmallpox;pseudovariola
 n:alert;qui vive
 n:woolsorter;wool stapler^2
 n:prickly pine;hickory pine;table-mountain pine
@@ -36178,7 +36151,6 @@ n:magnetic induction;magnetization^2|am.
 n:vinyl resin;vinyl polymer;polyvinyl resin
 n:grass snake^2;garter snake
 n:toddy;hot toddy
-n:Yellow race;Mongolian race
 n:double dagger;double obelisk;diesis
 n:dinner bucket;dinner pail
 n:slop jar;slop pail
@@ -36318,7 +36290,6 @@ n:wild indigo;false indigo
 n:indigo^2;indigo plant
 n:cubic inch;cu in
 n:cubic foot;cu ft
-n:harelip;cleft lip;cheiloschisis
 n:horny frog;horned lizard;horned toad
 n:horned pout;hornpout;pout^3
 n:times sign;multiplication dot;multiplication sign
@@ -36357,7 +36328,6 @@ n:topaz;false topaz;common topaz
 n:perversion^2;sexual perversion
 n:sea scallop^2;giant scallop
 n:winter flounder^2;blackback flounder;lemon sole^6
-n:squaw grass;bear grass^4
 n:catatonia^2;catatonic schizophrenia;catatonic type schizophrenia
 n:bicycle clip;trouser clip
 n:pant leg;trouser leg
@@ -37123,7 +37093,6 @@ n:alum;ammonia alum;ammonium alum
 n:marten;marten cat
 n:stone marten;beech marten
 n:dwindling;dwindling away
-n:Muslim calendar;Islamic calendar;Moslem calendar;Mohammedan calendar;Muhammadan calendar
 n:peacekeeping;peacekeeping mission;peacekeeping operation
 n:grey flounder;gray flounder
 n:itinerary^2;travel guidebook
@@ -37419,7 +37388,6 @@ n:barnacle^2;barnacle goose
 n:acorn barnacle;rock barnacle
 n:smoking jacket;lounging jacket
 n:Ewe^2;Ewe language
-n:kaffir;great millet;kaffir corn;kafir corn
 n:floating exchange rate;fluctuating exchange rate
 n:pneumatic tire;pneumatic tyre
 n:ruby wood;red sandalwood
@@ -37780,6 +37748,7 @@ n:cocklebur^2;great burdock;greater burdock
 n:complementary;complementary color
 n:complementation^2;complementary distribution
 n:grand mal;grand mal epilepsy;generalized epilepsy;epilepsia major
+n:Cuban itch;West Indian smallpox;milk pox;white pox;variola minor;alastrim;pseudosmallpox;pseudovariola
 n:cDNA;complementary DNA
 n:oblique;oblique case
 n:persimmon;persimmon tree
@@ -39304,7 +39273,6 @@ n:Pitot head;Pitot tube^2;Pitot-static tube
 n:gum ridge;alveolar ridge;alveolar process
 n:French bean;haricots verts;haricot vert
 n:Polycarp;Saint Polycarp;St. Polycarp
-n:blueberry root;squaw root;papoose root;blue cohosh;papooseroot;squawroot
 n:gout;gouty arthritis;urarthritis
 n:creatine phosphate;creatine phosphoric acid;phosphocreatine
 n:Ash Can;Ashcan school^2
@@ -39577,6 +39545,7 @@ n:musical soiree;soiree musicale
 n:bacchanal;bacchant;drunken reveller;drunken reveler
 n:valedictorian;valedictory speaker
 n:coordinate bond;dative bond
+n:blueberry root;papoose root;blue cohosh;papooseroot
 n:boneset;common comfrey
 n:paper electrophoresis;carrier electrophoresis
 n:circular function;trigonometric function
@@ -39721,7 +39690,6 @@ n:brown onion sauce;Lyonnaise sauce
 n:biotic community;community^7
 n:TC;Trusteeship Council
 n:long chain;long-chain molecule
-n:mute;deaf-and-dumb person
 n:bristlecone pine;Rocky Mountain bristlecone pine
 n:Santa Lucia fir;bristlecone fir
 n:ragged orchid;ragged orchis;green fringed orchis;ragged-fringed orchid
@@ -40371,7 +40339,6 @@ n:reductio;reductio ad absurdum
 n:Hupa^2;Hupa language
 n:Pomo^2;Pomo language
 n:Tsimshian^2;Tsimshian language
-n:Hottentot;Khoikhoi;Hottentot language;Khoikhoi language;Khoikhoin;Khoikhoin language
 n:Savara^2;Savara language
 n:sunflower oil;sunflower-seed oil
 n:NGO;nongovernmental organization
@@ -40753,7 +40720,6 @@ n:bladder sphincter;musculus sphincter vesicae
 n:soleus;soleus muscle
 n:triceps brachii;musculus triceps brachii
 n:caudal vertebra;coccygeal vertebra
-n:abnormality^2;mental defectiveness
 n:night vision;twilight vision;scotopic vision;night-sight
 n:difference threshold;differential threshold;difference limen;differential limen
 n:immunoassay;immunochemical assay
@@ -40765,7 +40731,6 @@ n:Devanagari;Nagari;Devanagari script;Nagari script
 n:Italian sonnet;Petrarchan sonnet
 n:octal numeration system;octal number system
 n:floating-point notation;floating-point representation system
-n:Esquimau^2;Esquimau language
 n:Aztecan;Aztecan language
 n:Kusan^2;Kusan language
 n:Kekchi^2;Kekchi language
@@ -41488,7 +41453,6 @@ n:ivory-billed woodpecker;ivorybill
 n:red-breasted sapsucker;Sphyrapicus varius ruber
 n:blue-winged teal;bluewing
 n:widgeon;wigeon
-n:old squaw;oldwife^2
 n:whistling swan;Cygnus columbianus columbianus
 n:Bewick's swan;Cygnus columbianus bewickii
 n:nail-tailed wallaby;nail-tailed kangaroo
@@ -41551,7 +41515,6 @@ n:pariah dog;pye-dog;pie-dog
 n:bull terrier;bullterrier
 n:pug;pug-dog
 n:jaguarundi;jaguarundi cat;jaguarondi;eyra
-n:kaffir cat;caffer cat
 n:manul;Pallas's cat
 n:tigon;tiglon
 n:Alaskan brown bear;Ursus arctos middendorffi
@@ -41947,7 +41910,6 @@ n:glyptic art;glyptography
 n:glyptics;lithoglyptics
 n:gauffer^2;goffer^3
 n:goffer^2;gauffer;goffering iron;gauffering iron
-n:golliwog;golliwogg
 n:necking;gorgerin
 n:graver;graving tool;pointel;pointrel
 n:storage-battery grid;grid^3
@@ -43048,7 +43010,6 @@ n:High Anglicanism;Anglo-Catholicism
 n:Tractarianism;Puseyism
 n:Wesleyanism;Wesleyism
 n:Hasidism^2;Hassidism;Chasidism;Chassidism
-n:Hinduism^2;Hindooism^2
 n:Shivaism^2;Sivaism^2
 n:Shaktism^2;Saktism^2
 n:Manichaeism;Manichaeanism
@@ -43237,6 +43198,7 @@ n:Warlpiri;Warlpiri language;Walbiri;Walbiri language
 n:Tayalic;Atayalic;Atayalic language;Tayalic language
 n:Tsouic;Tsouic language
 n:Paiwanic;Paiwanic language
+n:Khoikhoi;Khoikhoi language;Khoikhoin;Khoikhoin language
 n:PIE;Proto-Indo European;Proto-Indo European language
 n:Gheg;Gheg dialect
 n:Balto-Slavic;Balto-Slavic language;Balto-Slavonic
@@ -43276,7 +43238,7 @@ n:Romansh;Romansh language;Rumansh;Rumansh language
 n:Elamite^2;Elamite language;Elamitic;Susian;Susian language;Elamitic language
 n:Kassite^2;Cassite;Cassite language;Kassite language
 n:West Tocharian;Kuchean;Kuchean dialect
-n:Hindustani^2;Hindustani language;Hindoostani;Hindostani;Hindoostani language;Hindostani language
+n:Hindustani^2;Hindustani language;Hindostani;Hindostani language
 n:Marathi;Marathi language;Mahratti;Mahratti language
 n:Gujarati^2;Gujarati language;Gujerati^2;Gujerati language
 n:Prakrit;Prakrit language
@@ -43505,7 +43467,6 @@ n:UTN;Umma Tameer-e-Nau
 n:quango;quasi-NGO
 n:military government;stratocracy
 n:Uniat Church;Uniate Church
-n:Hinduism;Hindooism
 n:Shivaism;Sivaism
 n:Shaktism;Saktism
 n:Vaishnavism;Vaisnavism
@@ -43683,7 +43644,6 @@ n:Luxembourger;Luxemburger
 n:Maldivian;Maldivan
 n:Hausa;Haussa
 n:Quechua;Kechua
-n:Scotswoman;Scotchwoman
 n:Kirghiz;Kirgiz;Khirghiz
 n:Uzbek;Uzbeg;Uzbak;Usbek;Usbeg
 n:Arizonan;Arizonian
@@ -43748,7 +43708,6 @@ n:detractor;disparager;depreciator;knocker^3
 n:diemaker;diesinker;die-sinker
 n:doorkeeper^2;ostiary;ostiarius
 n:actor's assistant;dresser^3
-n:dwarf;nanus
 n:dynamiter;dynamitist
 n:eclectic;eclecticist
 n:econometrician;econometrist
@@ -44091,7 +44050,6 @@ n:red campion;red bird's eye
 n:corn spurry;corn spurrey
 n:starwort;stitchwort;greater stitchwort
 n:cow cockle;cowherb
-n:sour fig;Hottentot's fig
 n:red amaranth;purple amaranth;prince's-feather^2;gentleman's-cane;Amaranthus hybridus hypochondriacus;Amaranthus hybridus erythrostachys;prince's-plume^3
 n:globe amaranth;bachelor's button^2
 n:oakleaf goosefoot;oak-leaved goosefoot
@@ -44217,7 +44175,7 @@ n:purple-fringed orchid;purple-fringed orchis
 n:Venus' slipper;Venus's slipper;Venus's shoe
 n:helmet orchid;greenhood
 n:ladies' tresses;lady's tresses
-n:tortoise plant;Hottentot bread vine;elephant's-foot;Hottentot's bread vine
+n:tortoise plant;elephant's-foot
 n:cowslip;paigle^2
 n:oxlip;paigle
 n:auricula;bear's ear
@@ -44330,7 +44288,6 @@ n:rabbiteye blueberry;rabbit-eye blueberry;rabbiteye
 n:bilberry;whortleberry;whinberry;blaeberry
 n:moor berry;bog bilberry;bog whortleberry;Vaccinium uliginosum alpinum
 n:grouseberry;grouse-berry;grouse whortleberry
-n:squaw huckleberry;deerberry
 n:lingonberry;cowberry;mountain cranberry;lingenberry;lingberry;foxberry;Vaccinium vitis-idaea
 n:common heath;blunt-leaf heath
 n:native cranberry;cranberry heath;groundberry;ground-berry
@@ -44560,7 +44517,6 @@ n:box elder;ash-leaved maple
 n:California box elder;Acer negundo Californicum
 n:evergreen winterberry;inkberry;gallberry;gall-berry
 n:sugar sumac;sugar-bush
-n:skunkbush;squawbush;squaw-bush
 n:Brazilian pepper tree;aroeira blanca
 n:hog plum;yellow mombin;yellow mombin tree
 n:mombin;mombin tree;jocote
@@ -44609,7 +44565,6 @@ n:wild basil;cushion calamint
 n:painted nettle;Joseph's coat
 n:dragonhead;dragon's head
 n:pennyroyal oil^2;hedeoma oil
-n:gipsywort;gypsywort
 n:water mint;water-mint
 n:apple mint;applemint
 n:wild bergamot;monarda
@@ -45064,7 +45019,7 @@ n:Huntington's chorea;Huntington's disease
 n:Hurler's syndrome;Hurler's disease;gargoylism;dysostosis multiplex;lipochondrodystrophy
 n:neurofibromatosis;von Recklinghausen's disease
 n:clinocephaly;clinocephalism
-n:Down syndrome;mongolianism;Down's syndrome;trisomy 21
+n:Down syndrome;Down's syndrome;trisomy 21
 n:Duchenne's muscular dystrophy;pseudohypertrophic dystrophy
 n:myotonic muscular dystrophy;myotonic dystrophy;myotonia atrophica;Steinert's disease
 n:oxycephaly;acrocephaly
@@ -45102,6 +45057,7 @@ n:chalazion;Meibomian cyst
 n:motion sickness;kinetosis
 n:endometriosis;adenomyosis
 n:mastopathy;mazopathy
+n:cleft lip;cheiloschisis
 n:sandfly fever;pappataci fever;phlebotomus
 n:schistosome dermatitis;swimmer's itch
 n:eczema vaccinatum;Kaposi's varicelliform eruption
@@ -45257,7 +45213,6 @@ n:myotonia congenita;Thomsen's disease
 n:atony;atonia;atonicity;amyotonia
 n:asthenia;astheny
 n:ataxic abasia;atactic abasia
-n:deaf-muteness;deaf-mutism
 n:astigmatism;astigmia
 n:farsightedness^2;hyperopia;hypermetropia;hypermetropy;longsightedness
 n:day blindness;hemeralopia
@@ -47019,7 +46974,7 @@ a:loverly;loverlike;~loving
 a:majuscular;~majuscule
 a:minuscule;minuscular
 a:administrable;~manageable
-a:unmanly;unmanful;unmanlike;~cissy;~effeminate;~emasculate;~womanish;~epicene
+a:unmanly;unmanful;unmanlike;~effeminate;~emasculate;~womanish;~epicene
 a:staminate;antheral;~male
 a:young-begetting;~male
 a:egg-producing;young-bearing;~female

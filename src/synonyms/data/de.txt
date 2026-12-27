@@ -878,6 +878,7 @@ Innenstadt^0;Stadtzentrum^0;Stadtmitte^0;City^2;Zentrum^2;Downtown^2;Stadt^4|ugs
 Mark;Kern;Markröhre
 bezeichnen;anzeigen;darstellen;titulieren;signifizieren
 Sorge;Schutz;Pflege;Obhut;Fürsorge;Versorgung;Hege;Betreuung
+Verrückter;Irrer;!Hirni^4|derb
 landen;ankommen^3|Flugzeug
 Stock;Flur;Etage;Stockwerk;Geschoss^4|fachspr.;Geschoß^4|österr.
 richten;urteilen^3|… nach;arbitrieren^4|geh.
@@ -1330,7 +1331,6 @@ gefallen^3|jemandem …;ansprechen^3|jemanden …;kommt gut^4|das …, ugs.
 ansprechen^0|jemanden auf etwas …;angehen^3|jemanden wegen etwas …;zur Rede stellen^3|jemanden …
 ziehen;reißen;schleppen;abschleppen;zerren;mitreißen;hinter sich her schleifen;trecken^4|regional
 beschreiben^0;ausführen^2;darstellen^2;erläutern^2;wiedergeben^2;schildern^2;darlegen^2;dartun^4|dichterisch
-wahnsinnig;geisteskrank;unzurechnungsfähig;geistesgestört;psychotisch;unter Wahnvorstellungen leidend;geistig umnachtet;verrückt^3|… geworden;irre^4|ugs.;durchgedreht^4|ugs.;durchgeknallt^4|total …, ugs.;bekloppt^4|ugs.;irrsinnig^4|ugs.;gaga^4|ugs.;narrisch^4|ugs., bayr.;nasch^4|ugs., bayr.;ballaballa^4|ugs.;jeck^4|ugs., kölsch;von der Rolle^3|total …;durch den Wind^4|ugs.;von Sinnen^4|geh., literarisch, veraltet
 ziehen^3|sich … aus Automat;rauslassen^4|ugs., regional;am Automaten abheben^3|Geld …
 absetzen^3|jemanden irgendwo …;rauslassen^3|jemanden irgendwo …;aussteigen lassen^3|jemanden irgendwo …
 beenden^3|förmlich …;aufheben^3|Sitzung;auflösen^3|gewaltsam …;abpfeifen^4|Sport, fachspr.
@@ -2114,6 +2114,7 @@ Gewitter;Unwetter;Donnerwetter^4|ugs.;Ungewitter^4|süddt.;Blitz und Donner^3|�
 Rate;Anteil;Quote;Teilbetrag
 pfeifen;piepen;piepsen;quieken;fiepen;quieksen;fiepsen^4|ugs.
 es ist;wir haben;es gibt;ist da^3|etwas …;es besteht^3|… es bestehen;es herrscht^3|… es herrschen;ist eingetreten^3|etwas …
+Verrückter;Wahnsinniger;Irrsinniger
 verschoben;verzerrt;verquer
 nicht mehr funktionieren^0;ausfallen^2;es nicht mehr tun^2;nicht mehr gehen^2;nicht mehr laufen^2;verabschieden^4|sich …, ugs.;nicht mehr wollen^4|ugs.;Geist aufgeben^3|den …;Grätsche machen^4|die …, ugs.
 Aktivität;Tätigkeit;Betätigung;Wirken^3|das …
@@ -2134,7 +2135,6 @@ ansatzweise;bedingt;eingeschränkt;nur teilweise;unter Vorbehalt
 entzündet;wund;vereitert;schlimm^4|ugs., regional
 verstehen;begreifen;interpretieren;auffassen;rezipieren^4|geh.
 Erdbeben;Beben;Erdstoß
-psychiatrische Klinik^0;Nervenklinik^2;Nervenheilanstalt^2;psychiatrische Anstalt^2;Psychiatrie^4|ugs.;!Irrenhaus^4|derb;!Irrenanstalt^4|derb;Klapsmühle^4|ugs.;Klapse^4|ugs., salopp;Tollhaus^4|geh.;Narrenhaus^4|fachspr., veraltet;Hotel zur lockeren Schraube^4|ugs., scherzhaft;Psychoklinik^4|ugs.
 schön;heiter;sonnig;freundlich^3|Wetter
 lösen;klären;bereinigen;in Ordnung bringen;abhelfen;aus der Welt schaffen;Abhilfe schaffen;beseitigen^3|Problem …;abstellen^3|Missstand …;beheben^3|Mangel …;bewältigen^3|Problem …;bannen^3|Gefahr …;geradebiegen^3|wieder …;ausmerzen^3|Fehler …;Kuh vom Eis holen^3|die …;es richten^4|ugs.;ins Reine bringen^3|wieder …;ins Lot bringen^3|wieder …
 ausschließlich;exklusiv;alleinig
@@ -3138,7 +3138,7 @@ wogen;wallen;wellen^3|sich …
 rütteln^0|an etwas …;kratzen^3|an etwas …;knabbern^3|an etwas …
 Versehen;Missgeschick;Ungeschicklichkeit
 Kurs;Training;Seminar;Lehrgang;Workshop;Schulung;Weiterbildung;Kursus
-!Dummkopf^0;Tölpel^2;Dämlack^2;Minderbemittelter^2;Halbgescheiter^2;!Idiot^4|derb;!Trottel^4|ugs.;Narr^4|geh.;Esel^4|ugs.;!Blödmann^4|ugs.;!Vollidiot^4|derb;!Schwachkopf^4|ugs.;!Depp^4|ugs.;Horst^4|ugs.;Niete^4|ugs.;!Volltrottel^4|derb;!Dumpfbacke^4|ugs.;Gonzo^4|abwertend;!Dödel^4|derb;Armleuchter^4|ugs.;Holzkopf^4|ugs.;Einfaltspinsel^4|ugs.;Heini^4|ugs., veraltet;Spaten^4|ugs.;Dussel^4|ugs.;Rindvieh^4|ugs.;Dackel^4|ugs., abwertend, schwäbisch;Hohlkopf^4|ugs.;!Vollpfosten^4|ugs.;Hornochse^4|ugs.;Bekloppter^4|ugs.;Spatzenhirn^4|ugs.;!Blödian^4|ugs.;Knallkopf^4|ugs.;Hirni^4|ugs.;Kretin^4|geh.;!Volldepp^4|ugs.;Honk^4|ugs.;Pappnase^4|ugs.;Blödi^4|ugs.;Stoffel^4|ugs.;Strohkopf^4|ugs.;Schwachmat^4|ugs.;Hohlbirne^4|ugs.;Dulli^4|ugs.;!Lapp^4|derb, österr.;Dämel^4|ugs., regional;Döskopp^4|ugs., norddeutsch;!Arschkrampe^4|derb;Flitzpiepe^4|ugs., abwertend;Torfkopf^4|ugs.;Schnellmerker^4|ugs., ironisch;Dummerjan^4|veraltet;Torfnase^4|ugs.;Blitzbirne^4|ugs., ironisch;Blödel^4|ugs.;Flachpfeife^4|ugs.;Napfsülze^4|ugs.;Nullchecker^4|ugs., jugendsprachlich;Eierkopp^4|ugs., norddeutsch;Löli^4|Lööli, Lööl, Löu, ugs., schweiz.;Vollkoffer^4|ugs., abwertend, österr.;Knallcharge^4|geh.;Dummbart^4|ugs.;Klappspaten^4|ugs.;Piesepampel^4|ugs.;armer Irrer^4|ugs.;Dösbaddel^4|ugs., norddeutsch;Tuppe^4|ugs.;dummes Schaf^4|ugs.;dumme Nuss^4|ugs.;taube Nuss^4|ugs.;dämlicher Hund^4|ugs., veraltend;geistige Null^4|eine …, ugs.;Armer im Geiste^4|… bibl., geh.;keine Leuchte^4|ugs.;trübe Tasse^4|ugs.;hohle Nuss^4|'ne …, ugs.;Hein Blöd^4|ugs., regional;geistiger Tiefflieger^4|ugs.;en Beschmierten^4|ugs., ruhrdt.;Denkzwerg^4|ugs.;Dolm^4|ugs., österr.;Dummrian^4|ugs.;Eiernacken^4|ugs.;Hohlfigur^4|ugs.;!Knallidiot^4|ugs.;Pannekopp^4|ugs., ruhrdt.;Pannemann^4|ugs.;Sacklpicker^4|ugs., österr.;Tepp^4|ugs.;Todel^4|ugs., österr.;Zipfelklatscher^4|ugs., süddt.;!Dumpfbatz^4|derb;!Halbdackel^4|derb, schwäbisch, stark abwertend
+!Dummkopf^0;Tölpel^2;Dämlack^2;Minderbemittelter^2;Halbgescheiter^2;!Idiot^4|derb;!Trottel^4|ugs.;Narr^4|geh.;Esel^4|ugs.;!Blödmann^4|ugs.;!Vollidiot^4|derb;!Schwachkopf^4|ugs.;!Depp^4|ugs.;Horst^4|ugs.;Niete^4|ugs.;!Volltrottel^4|derb;!Dumpfbacke^4|ugs.;Gonzo^4|abwertend;!Dödel^4|derb;Armleuchter^4|ugs.;Holzkopf^4|ugs.;Einfaltspinsel^4|ugs.;Heini^4|ugs., veraltet;Spaten^4|ugs.;Dussel^4|ugs.;Rindvieh^4|ugs.;Dackel^4|ugs., abwertend, schwäbisch;Hohlkopf^4|ugs.;!Vollpfosten^4|ugs.;Hornochse^4|ugs.;Bekloppter^4|ugs.;Spatzenhirn^4|ugs.;!Blödian^4|ugs.;Knallkopf^4|ugs.;Hirni^4|ugs.;!Kretin^4|geh.;!Volldepp^4|ugs.;Honk^4|ugs.;Pappnase^4|ugs.;Blödi^4|ugs.;Stoffel^4|ugs.;Strohkopf^4|ugs.;Schwachmat^4|ugs.;Hohlbirne^4|ugs.;Dulli^4|ugs.;!Lapp^4|derb, österr.;Dämel^4|ugs., regional;Döskopp^4|ugs., norddeutsch;!Arschkrampe^4|derb;Flitzpiepe^4|ugs., abwertend;Torfkopf^4|ugs.;Schnellmerker^4|ugs., ironisch;Dummerjan^4|veraltet;Torfnase^4|ugs.;Blitzbirne^4|ugs., ironisch;Blödel^4|ugs.;Flachpfeife^4|ugs.;Napfsülze^4|ugs.;Nullchecker^4|ugs., jugendsprachlich;Eierkopp^4|ugs., norddeutsch;Löli^4|Lööli, Lööl, Löu, ugs., schweiz.;Vollkoffer^4|ugs., abwertend, österr.;Knallcharge^4|geh.;Dummbart^4|ugs.;Klappspaten^4|ugs.;Piesepampel^4|ugs.;armer Irrer^4|ugs.;Dösbaddel^4|ugs., norddeutsch;Tuppe^4|ugs.;dummes Schaf^4|ugs.;dumme Nuss^4|ugs.;taube Nuss^4|ugs.;dämlicher Hund^4|ugs., veraltend;geistige Null^4|eine …, ugs.;Armer im Geiste^4|… bibl., geh.;keine Leuchte^4|ugs.;trübe Tasse^4|ugs.;hohle Nuss^4|'ne …, ugs.;Hein Blöd^4|ugs., regional;geistiger Tiefflieger^4|ugs.;en Beschmierten^4|ugs., ruhrdt.;Denkzwerg^4|ugs.;Dolm^4|ugs., österr.;Dummrian^4|ugs.;Eiernacken^4|ugs.;Hohlfigur^4|ugs.;!Knallidiot^4|ugs.;Pannekopp^4|ugs., ruhrdt.;Pannemann^4|ugs.;Sacklpicker^4|ugs., österr.;Tepp^4|ugs.;Todel^4|ugs., österr.;Zipfelklatscher^4|ugs., süddt.;!Dumpfbatz^4|derb;!Halbdackel^4|derb, schwäbisch, stark abwertend
 waschen;abwaschen
 gewissenhaft;verantwortungsbewusst;verantwortungsvoll;pflichtbewusst;sehr korrekt
 melden^3|sich …;strecken^4|… südwestdt., ugs.;aufzeigen^4|Unterricht, ugs.;Hand heben^3|die …;aufstrecken^4|ugs., schweiz.
@@ -3150,7 +3150,7 @@ Aufprall;Einschlag;Auftreffen
 Ausgangspunkt;Ursprungsort;Wiege^4|geh.
 demütigen;erniedrigen;beschämen;entehren;niedermachen;entwürdigen;ignominieren^4|geh.
 Beschäftigter^0;Arbeitnehmer^0;Mitarbeiter^2;Angestellter^2;Arbeitskraft^2;Bediensteter^2;Werktätiger^4|DDR
-böse;übel;gemein;fies;bösartig;schäbig;boshaft;schändlich;niederträchtig;gehässig;garstig;verabscheuungswürdig;perfide;ruchlos;hundsgemein;hinterfotzig;verabscheuenswert;schurkisch;schuftig;perfid;mies^4|ugs.;verrucht^4|veraltend;infam^4|geh.;hundig^4|österr.;nefariös^4|geh.;nefarisch^4|geh.;schofel^4|ugs.
+böse;übel;gemein;fies;bösartig;schäbig;boshaft;schändlich;niederträchtig;gehässig;garstig;verabscheuungswürdig;perfide;ruchlos;hundsgemein;!hinterfotzig;verabscheuenswert;schurkisch;schuftig;perfid;mies^4|ugs.;verrucht^4|veraltend;infam^4|geh.;hundig^4|österr.;nefariös^4|geh.;nefarisch^4|geh.;schofel^4|ugs.
 Druck;Abdruck;Veröffentlichung;Reproduktion;Publikation;Druckerzeugnis;Druckwerk
 Snob;Dandy;Schönling;Geck;Beau^4|ironisch;Adonis^4|ironisch;Schnösel^4|ugs.;Fatzke^4|eitler …, ugs.;Schmock^4|geh., selten, veraltend;!Lackaffe^4|ugs.;Gent^4|geh., ironisch;Schickimicki^4|ugs., ironisch;Stutzer^4|veraltet;Stenz^4|ugs.;Schicki^4|ugs.;Fant^4|geh., veraltet;Pomadenhengst^4|ugs., veraltet;feiner Pinkel^4|ugs.;eitler Pfau^4|ugs.;lackierter Affe^4|ugs.;Otiosus^4|geh.
 altmodisch;verschlafen;überholt;zurückgeblieben;muffig;rückständig;verstaubt;provinziell;angestaubt;hinterwäldlerisch;verschnarcht;hinterm Mond^4|ugs.
@@ -3575,6 +3575,7 @@ leiden;trauern;betrauern;den Kopf hängen lassen;den Kopf sinken lassen;Trübsal
 fragen^0;eine Frage stellen^2;anfragen^3|… ob;wissen wollen^3|etwas …
 Erlöser;Befreier;Heiland;Gesalbter;Messias^4|ugs.
 Brust;Brustkorb;Brustkasten;Thorax^4|fachspr.;Heldenbrust^4|männl., scherzhaft
+Heide;Atheist;Ungläubiger;Agnostiker;Glaubensloser
 Unruhe;Turbulenzen
 Tat;Verbrechen;Vergehen;Straftat;Untat;Delikt;illegale Handlung;krimineller Akt;strafbare Handlung;Unrechtstat
 !aufreißen^4|jemanden …, derb;abschleppen^4|jemanden …, ugs.;rumkriegen^4|jemanden …, ugs.;ins Bett bekommen^3|jemanden …;herumkriegen^3|jemanden …
@@ -3686,7 +3687,6 @@ erdulden;tapfer ertragen;trotzen^3|jemandem …
 getrieben;unruhig;ruhelos;rastlos;zappelig;kann nicht fünf Minuten still sitzen^4|jemand …, ugs.
 abgerissen^2;schäbig^2;verkommen^2;verwahrlost^2;ungepflegt^2;verschlissen^2;am Ende^2;verwildert^2;marode^2;verlottert^2;zerlumpt^2;zerfleddert^2;zerschlissen^2;abgewirtschaftet^2;desolat^2;in einem schlechten Zustand^2;zerfasert^2;abgetakelt^2;verludert^2;verlumpt^2;heruntergekommen^0|äußerlich …;!abgefuckt^4|derb, jugendsprachlich;vergammelt^4|ugs.;abgewrackt^4|ugs.;auf den Hund gekommen^4|ugs.;abgerockt^4|ugs., salopp;abgeranzt^4|ugs.;gammelig^4|ugs.;!wie ein Penner^4|herumlaufen …, derb, abwertend;runtergerockt^4|ugs.;muchtig^4|ugs., berlinerisch;rottig^4|ugs., norddeutsch
 studiert;gelehrt;gebildet;wissend;belesen;kundig;sachkundig;mit akademischem Hintergrund;gelahrt^4|geh., altertümelnd
-Deutsche;Kartoffeln^4|ugs., scherzhaft;Germanen^4|historisch;Teutonen^4|ironisch
 bestimmen;berechnen;ausrechnen;errechnen;kalkulieren;ermitteln^3|rechnerisch …
 Glaube;Glauben;Kirche;Religion;Weltanschauung;Glaubensrichtung;religiöse Bewegung;religiöse Überzeugung
 Beteiligung;Zutun;Einbringung
@@ -3731,6 +3731,7 @@ dicht;hermetisch;luftdicht;undurchdringlich;undurchdringbar;undurchlässig;gesch
 schicken;senden;entsenden;ablegieren^4|geh., veraltet
 Notfall;Notlage;Notsituation
 Rausch;Wahn;Trance;Ekstase;Verzückung;Taumel;Zustand der Trance;Zustand absoluter Verzückung;Zustand der Euphorie^3|im …
+Verfall;Niedergang;Zerfall;Dekadenz;Degeneration;Zerrüttung;Pervertierung
 Aufstellung;Nominierung;Nomination^4|… kirchenrechtlich, fachspr., selten
 garantieren^3|etwas …;bürgen^3|… für;einstehen^3|für jemanden …;geradestehen^3|für jemanden …;verbürgen^4|sich für jemanden / etwas …, geh.;die Hand ins Feuer legen^4|für jemanden …, ugs.;Garantie geben für^3|eine …;Gewähr geben^3|eine … für;Garantieerklärung abgeben^3|eine …
 Kindergarten;Hort;Kinderhort
@@ -3897,7 +3898,6 @@ Darstellung;Spiegelbild;Abbild;Wiedergabe;Abbildung;Illustration;Visualisierung;
 Tochter^0;Töchterchen^4|ugs.;Fräulein Tochter^4|das …, ugs.
 kooperativ;demokratisch;partizipativ
 kämmen;bürsten;frisieren
-Verrückter;Psychopath;Wahnsinniger;Geisteskranker;Kretin;Schwachsinniger;Irrsinniger;Unzurechnungsfähiger
 Vorbild;Mentor;Lehrmeister;Förderer;Ziehvater;Anleiter
 mehr und mehr werden;mehr werden;zahlenmäßig zulegen;zahlreicher werden;steigen^3|Zahl;zunehmen^3|an Zahl …;häufen^3|sich …;mehren^3|sich …;öfter vorkommen^3|immer …;häufiger vorkommen^3|immer …;häufiger werden^3|immer …
 Sicherheitsdienst;Security;Ordner;Ordnungsdienst;Bouncer;Rausschmeißer^4|ugs., veraltend
@@ -3915,6 +3915,7 @@ geben;ermöglichen;zuteilen;zukommen lassen;zuteil werden lassen
 nachstellen;nachlaufen;umwerben;nachrennen;umschmeicheln;freien^4|… um, geh., veraltet;bemühen^3|sich … um jemanden;werben^3|… um;herumschleichen^4|ständig … um, ugs., salopp;buhlen^4|… um, geh., veraltet;hofieren^3|jemanden …;ranschmeißen^4|sich …, ugs., salopp;heranmachen^3|sich … an;Charmeoffensive^3|eine … starten;den Hof machen^3|jemandem …
 Tabubruch;Sünde^4|eine …, ugs.;Frevel^4|geh.;Sakrileg^4|geh.;Sündenfall^4|geh.
 Gelände;Terrain
+wahnsinnig;unzurechnungsfähig;unter Wahnvorstellungen leidend;geistig umnachtet;verrückt^3|… geworden;irre^4|ugs.;durchgedreht^4|ugs.;durchgeknallt^4|total …, ugs.;bekloppt^4|ugs.;irrsinnig^4|ugs.;gaga^4|ugs.;narrisch^4|ugs., bayr.;nasch^4|ugs., bayr.;ballaballa^4|ugs.;jeck^4|ugs., kölsch;von der Rolle^3|total …;durch den Wind^4|ugs.;von Sinnen^4|geh., literarisch, veraltet
 Karton;Pappe;dickes Papier
 bequem;komfortabel;behaglich
 Verletzung;Körperverletzung;Trauma;Verwundung;Läsion;Blessur^4|ugs.
@@ -4333,7 +4334,6 @@ lass das^4|ugs.;lass es besser^3|… sein;hör auf damit^4|ugs.;keine gute Idee^
 hier;dann;hierbei;in diesem Moment;in diesem Fall;an diesem Punkt;zu dieser Gelegenheit;diesfalls;dannzumal^4|schweiz.
 überprüfen;untersuchen;studieren;hinterfragen;austesten;in Frage stellen;examinieren;infrage stellen;einer Überprüfung unterziehen;auf den Prüfstand stellen;prüfen^3|eingehend, genau …;beurteilen^4|fachspr.;bewerten^4|fachspr.;abklopfen^4|ugs.;evaluieren^4|fachspr.;gegenchecken^4|fachspr., Jargon;auf Herz und Nieren prüfen^4|etwas …, ugs.;unter die Lupe nehmen^4|etwas näher …, ugs.;kritisch beleuchten^4|geh.;auditieren^4|fachspr.;challengen^4|ugs.
 überschütten;erschlagen^4|jemanden …, ugs.;bombardieren^4|… mit, ugs.;fluten^3|etwas …;überhäufen^3|… mit Geschenken, Fragen;eindecken^4|ugs.;zumüllen^4|ugs.;!zuscheißen^4|… mit, derb;reich bedenken^4|geh.
-Heide;Atheist;Ungläubiger;Gottloser;Agnostiker;Glaubensloser;!Gottesleugner^4|derb
 Schreibarbeit;Schreibtischarbeit;Papierkram^4|ugs.;Formalitäten^3|die …;Schriftliche^3|das …;Papierkrieg^4|ugs.;Schreibkram^4|ugs.;Bürokram^4|ugs.;Formularkram^4|ugs.
 Verführung^3|… zu;Anstiftung^3|… zu;Verleitung^3|… zu
 fantastisch;absurd;bizarr;grotesk;abenteuerlich;skurril;aberwitzig;verquer;abstrus^4|geh.;fällt aus dem Rahmen^4|ugs.;dadaistisch^4|geh.
@@ -4384,6 +4384,7 @@ Katalysator;Beschleuniger;Beförderer;Kat^4|ugs.
 Obdachloser^0;Streuner^2;Strolch^2;Tramp^2;Berber^2;Clochard^2;Stromer^2;Landfahrer^2;Herumstreicher^2;Nichtsesshafter^2;Trebegänger^2;!Penner^4|derb, abwertend;Landstreicher^4|abwertend;Vagabund^4|veraltend;Herumtreiber^4|abwertend;Rumtreiber^4|ugs.;Sandler^4|ugs., bayr., österr.;Hobo^4|fachspr., Jargon;Stadtstreicher^4|abwertend;!Pennbruder^4|derb;Wohnungsloser^4|Amtsdeutsch;Fecker^4|schweiz.;Strotter^4|veraltet, österr.;Wohnsitzloser^4|Amtsdeutsch;Tippelbruder^4|ugs.;Treber^4|ugs.;!Heckenpenner^4|derb, stark abwertend
 abschlagen;abhacken
 dienen^3|… als / zu;fungieren^3|… als;herhalten müssen^4|… als, abwertend
+Deutsche;Germanen^4|historisch;Teutonen^4|ironisch
 Anzugträger;Anzug- und Krawattenträger;Pinguin^4|ugs., ironisch
 nachvollziehbar^0;logisch^2;überzeugend^2;naheliegend^2;nicht von der Hand zu weisen^2;leuchtet ein^2;plausibel^3|durchaus …;passt eins zum anderen^4|da …, ugs.
 Magazin;Zeitschrift;Journal;Illustrierte;Publikumszeitschrift;Freizeitzeitschrift^4|veraltet
@@ -4968,7 +4969,6 @@ Veranlagung;Erbanlage;Gene^4|die … simplifizierend, ugs.
 Kohlendioxid;Kohlenstoffdioxid;CO2^4|Abkürzung
 Abgang;Versand;Absendung^3|Warenversand
 widerrufen;entsagen;abschwören
-Squaw;Indianerin;Indianerfrau
 Misshandlung;Körperverletzung^3|Handlung
 übrigens^0;nebenher^2;nicht zu vergessen^2;zur Seite gesprochen^2;bei dieser Gelegenheit^2;nebenbei bemerkt^2;in diesem Zusammenhang^2;bei diesem Stichwort^2;eigentlich^4|… in Fragen, ugs.;apropos^4|geh.;was ich noch sagen wollte^4|ugs.;da wir gerade dabei sind^4|… gesprächsweise, ugs.;wo wir gerade dabei sind^4|… in einem Gespräch, ugs.;wo wir schon mal dabei sind^4|… im Gespräch, ugs.;wo wir gerade davon sprechen^4|ugs.;da fällt mir ein^4|ugs.;ach übrigens^4|ugs.;btw^4|ugs., Jargon;nur mal so nebenbei^4|… gefragt / gesagt /, ugs.;by the way^4|ugs., Jargon
 Bank;Parkbank;Sitzbank
@@ -5031,6 +5031,7 @@ ruhig;gefasst;kaltblütig;unerschrocken;seelenruhig;ungerührt;gleichmütig;unau
 Eingehen;Einlaufen;Krumpfung^3|Textilien
 Kissen;Polster^4|bairisch, österr.
 teilweise;teils;mitunter;von Fall zu Fall;zum Teil;selektiv;stellenweise;partiell;in einzelnen Fällen;in einem bestimmten Ausmaß;z. T.;im Einzelfall;hier und da^4|ugs.;fallweise^4|geh.;hie und da^4|ugs.
+entstellt;verunstaltet;deformiert;verformt;difform^4|fachspr.
 Kinder;Nachkommen;Nachwuchs;Nachkommenschaft;nächste Generation;!Brut^4|derb;Bälger^4|ugs.;Blagen^4|ugs.;lieben Kleinen^4|die …, scherzhaft;Gezücht^4|geh., abwertend, sehr selten;Wänster^4|… thür., ugs.
 Bankkonto;Sparbuch;Sparkonto
 Cockpit;Fahrersitz;Pilotenkanzel
@@ -5297,7 +5298,6 @@ Opposition;Gegenseite
 gestresst;überspannt;hypertroph;überheblich^4|ugs.
 Untertanen;Gefolgsleute;Subalterne^4|geh.
 immun;resistent;widerstandsfähig;unempfindlich;unempfänglich;resistiv^4|fachspr.
-Verrückter;Irrer;Geistesgestörter;!Hirni^4|derb
 Ghetto;Getto;Slum;Armenviertel;Elendsviertel;informelle Siedlung;Bronx^4|ugs.;Favela^4|fachspr.;Bidonville^4|fachspr.;Gecekondu^4|fachspr.;Marginalsiedlung^4|fachspr.;!Pennerbezirk^4|derb
 Saison;Spielzeit
 Rachefeldzug;Vendetta;Blutrache
@@ -5534,7 +5534,6 @@ täglich;alltäglich;quotidian
 in all den letzten Jahren;in den letzten Jahren;in den vergangenen Jahren;in den zurückliegenden Jahren;all die letzten Jahre^4|ugs.;die ganzen letzten Jahre^4|ugs.;die letzten Jahre^4|ugs.;in den ganzen letzten Jahren^4|ugs.
 dick^0;üppig^2;übergewichtig^2;aufgedunsen^2;mollig^2;drall^2;fettleibig^2;korpulent^2;wohlgenährt^2;füllig^2;kugelrund^2;beleibt^2;feist^2;voluminös^2;dickbäuchig^2;dickleibig^2;wohlbeleibt^2;über Normalgewicht^2;mehrgewichtig^2;schmerbäuchig^2;stark^4|verhüllend;!fett^4|derb;stattlich^4|verhüllend;pummelig^4|ugs.;rundlich^4|ugs.;vollschlank^4|verhüllend;aus der Form geraten^4|ugs.;schwergewichtig^4|verhüllend;dick und fett^4|ugs.;adipös^4|fachspr.;wohlgerundet^4|verhüllend;wampert^4|ugs., bayr.;auf den Rippen haben^4|etwas …, ugs.;gut gepolstert^4|ugs., ironisch
 Scham;Schamgefühl
-Verfall;Niedergang;Zerfall;Dekadenz;Degeneration;Entartung;Zerrüttung;Pervertierung
 ablassen;unterlassen;ableiten;abfließen lassen
 Kopie;Doppel;Abschrift;Duplikat;Durchschlag;Ausfertigung;Durchschrift;Apograph^4|geh.
 erfreuen^3|sich …;weiden^4|sich …, dichterisch;ergötzen^3|sich …;delektieren^4|sich …, geh.
@@ -5559,7 +5558,6 @@ künftig;zukünftig;nächstens;in Zukunft;dereinst^4|schweiz.;in Hinkunft^4|öst
 Störung;Fehlfunktion;Beeinträchtigung;Unregelmäßigkeit;Betriebsstörung;Glitch^4|fachspr., Jargon;Perturbation^4|geh.;Derangement^4|geh.;Turbation^4|geh.
 Comic;Manga;Comicstrip
 herausnehmen;herausschneiden;ausschneiden;exzidieren;dekupieren;entfernen^3|operativ …
-verkommen;dekadent;degeneriert;entartet;volksfremd^4|Jargon
 Pickel;Eispickel
 teilen;zerlegen;gliedern;unterteilen;segmentieren;stückeln;untergliedern;aufteilen^3|… auf;splitten^4|ugs.
 hauptsächlich;wesentlich;bedeutsam;signifikant;aussagekräftig;gehaltvoll^4|geh.
@@ -5726,6 +5724,7 @@ verlaufen^0|irgendwo/her/hin …;führen^3|irgendwohin / irgendwoher …;Weg neh
 Stück^0;Musikstück^0;Komposition^2;Tonstück^2;Tonschöpfung^4|geh.
 Frevel;Sakrileg;Entweihung;Schändung^3|… religiöser Objekte;Religionsvergehen^4|fachspr.
 durchbohren;durchlöchern;lochen
+Chef;Leiter;Vorgesetzter;Alte^4|der …, ugs., salopp;Boss^4|ugs.;Obermacker^4|ugs., salopp;Prinzipal^4|geh., veraltet;Dienstherr^4|fachspr.;Obermotz^4|ugs., salopp;Herr und Meister^4|jemandes …, ugs., scherzhaft;Dienstvorgesetzter^4|fachspr.;Obermufti^4|ugs., salopp;hohes Tier^4|ugs.;Geschäftsherr^4|fachspr.;Chef von't Janze^4|ugs., berlinerisch, salopp;Chefität^4|ugs., österr.;Oberjuhee^4|ugs., salopp, schweiz.
 einatmen;inhalieren;Luft holen
 Kapitän;Skipper;Schiffer;Schiffsführer;Käpt'n^4|ugs.
 Abdruck;Abbildung;Guss;Abguss;Gepräge
@@ -5805,10 +5804,10 @@ ausbleiben;nicht eintreten;gibt nicht^4|es …, ugs.;kommt nicht zu^3|es …;and
 Umzug;Tapetenwechsel;Luftveränderung;Ortsveränderung;andere Umgebung^4|mal eine …, ugs.
 Spielverderber;Spaßbremse;Spaßverderber;Partymuffel;Stimmungskiller
 nicht vom Fach sein^2;nicht mitreden können^2;nichts verstehen^0|von etwas …;nichts weg haben^4|von etwas …, ugs.;keine Ahnung haben^3|von etwas …;keine Kenne haben^4|ugs., regional, veraltend;nicht auskennen^3|sich mit etwas …
-Chef;Leiter;Vorgesetzter;Alte^4|der …, ugs., salopp;Boss^4|ugs.;Obermacker^4|ugs., salopp;Prinzipal^4|geh., veraltet;Dienstherr^4|fachspr.;Obermotz^4|ugs., salopp;Herr und Meister^4|jemandes …, ugs., scherzhaft;Dienstvorgesetzter^4|fachspr.;Obermufti^4|ugs., salopp;hohes Tier^4|ugs.;Geschäftsherr^4|fachspr.;Chef von't Janze^4|ugs., berlinerisch, salopp;Chefität^4|ugs., österr.;Oberindianer^4|ugs., salopp;Oberjuhee^4|ugs., salopp, schweiz.
 vergessen;zurücklassen;nicht denken an;nicht kümmern^3|sich … um;hängen lassen^4|ugs.
 bewerten;einstufen;kategorisieren
 Familienunternehmen;Familienbetrieb;Familienfirma
+verkommen;dekadent;degeneriert
 Möbel;Möbelstück;gute Stück^4|das …, ugs.
 Mittelklasse;Mittelschicht;Mittelstand
 Klatsche;Pritsche;Narrenpritsche
@@ -5952,14 +5951,13 @@ mehr tun;weiter gehen^3|noch …;nicht stehenbleiben^3|… bei
 ein weiter Weg^2;viel zu tun^0|es ist noch …;bleibt viel zu tun^3|es … bis
 vorrücken^0;weiter vor gehen^4|ugs.;nach vorne bewegen^3|sich …
 überholt;war mal;veraltet;von gestern;Makulatur;entspricht nicht dem Stand der Technik;nicht mehr auf dem aktuellen Stand
-zusammenschlagen;niederschlagen;niederstrecken;zu Boden schlagen;bewusstlos schlagen;k.o. schlagen;zu Boden strecken;umhauen^4|jemanden …, ugs.;flachlegen^4|jemanden …, ugs., ironisch;ausknocken^4|jemanden …, ugs.;schlafen schicken^4|jemanden …, ugs.;zu Boden bringen^4|jemanden …, geh.;auf die Matte werfen^3|jemanden …;auf die Matte schicken^4|jemanden …, ugs.;wegklatschen^4|jemanden …, ugs.
+zusammenschlagen;niederschlagen;niederstrecken;zu Boden schlagen;bewusstlos schlagen;k.o. schlagen;zu Boden strecken;umhauen^4|jemanden …, ugs.;!flachlegen^4|jemanden …, ugs., ironisch;ausknocken^4|jemanden …, ugs.;schlafen schicken^4|jemanden …, ugs.;zu Boden bringen^4|jemanden …, geh.;auf die Matte werfen^3|jemanden …;auf die Matte schicken^4|jemanden …, ugs.;wegklatschen^4|jemanden …, ugs.
 tatkräftig^0;engagiert^2;fleißig^2;tüchtig^2;arbeitsam^2;mit Schmackes^4|ugs.;anpackend^4|ugs.
 Feind;Gegner;Rivale;Widersacher;Konkurrent;Gegenspieler;Sparringspartner;Kontrahent;Neinsager;Antagonist;Widerpart;Opponent;Frondeur;Konterpart
 versichern;betonen;beteuern;behaupten^3|fest …;Brief und Siegel geben^3|jemandem … auf;affirmieren^4|geh.;asserieren^4|geh.
 verehren;anschmachten;verklären;in den Himmel heben;schwärmerisch bewundern;Ein und Alles^4|jemandes … sein, ugs.;anbeten^4|ugs.;verzehren^4|sich … nach, geh.;vergöttern^4|ugs.;schmachten^3|… nach;anhimmeln^4|ugs.;lebt nur noch für^3|jemand …;idealisieren^4|fachspr.;verschmachten^3|… nach;zu Füßen liegen^4|jemandem …, ugs.;Feuer und Flamme sein^4|… für, ugs.;höchste Bewunderung zollen^4|geh.
 Verschiebung;Verlegung^3|… nach
 durchbohren;aufspießen
-Muslim^0;Moslem^2;Sarazene^2;Muslimin^4|weibl.;Muslima^4|weibl.;Mohammedaner^4|veraltet;Islamit^4|veraltet
 Gefallen;Wohltätigkeit;Wohltat;Benefiz;Vergünstigung;wohltätige Gabe;Mildtätigkeit^4|veraltend
 scheu;verunsichert;eingeschüchtert;verschüchtert;kleinlaut^4|ugs.;so klein mit Hut^4|+ Geste, ugs.;leise weinend^4|ugs.
 erschlagen;totgeschlagen
@@ -6003,7 +6001,6 @@ drohen;nahen;ins Haus stehen;heranziehen;in der Luft liegen;erwarten lassen;zu e
 geeignet;brauchbar;nutzbar;tauglich;anwendbar;verwendbar;verwertbar;benutzbar;verwendungsfähig;gebrauchsfähig;verwertungsfähig;zu gebrauchen^3|gut …;applikabel^4|geh.
 Pflicht^0;Verpflichtung^2;Schuldigkeit^2;Verbindlichkeit^2;Obliegenheit^2;Agenda^4|österr.
 einnehmen;erobern;besetzen;erstürmen;okkupieren;landnehmen
-Ureinwohner;Einheimischer;Eingeborener;Ortsansässiger;Indigener^4|fachspr.;Autochthoner^4|geh.
 Benutzer;Nutzer;Anwender;Computer-Nutzer;User^4|ugs.;Benützer^4|schweiz., österr.
 Genie;Genius;Einstein^4|ugs.;Intelligenzbestie^4|ugs.;Intelligenzbolzen^4|ugs.;brillanter Kopf^4|ugs.
 Mausoleum;Grabstätte
@@ -6153,6 +6150,7 @@ schummrig;dämmrig;schlecht^3|Licht;schwach^3|Licht;trüb^3|Licht;fahl^3|Licht;l
 größer^0;geräumig^2;überdurchschnittlich^2;recht groß^2
 Vorsicht;Bedacht;Umsicht;Besonnenheit;Seelenruhe;Bedächtigkeit;Bedachtsamkeit;Behutsamheit
 bestimmen^3|jemanden … zu;vorsehen^3|jemanden … als;nominieren^3|jemanden … als;designieren^3|jemanden … zu / als
+verwirrt;verstört;zerstreut;senil;dement;kommt alleine nicht mehr klar;findet sich nicht mehr zurecht;nicht mehr Herr seiner Sinne;geistig verwirrt;hochgradig senil;deliriös^4|fachspr.
 nicht im Büro;Außentermine haben;unterwegs^4|ugs.;nicht vor Ort^4|ugs., Jargon;nicht am Platz^4|Jargon;nicht an seinem Platz^3|Arbeitswelt;außer Haus^4|Jargon;im Außendienst^3|Arbeitswelt;im Außeneinsatz^3|Arbeitswelt;Außentermin haben^3|einen … Arbeitswelt
 deinetwegen;wegen dir^4|ugs.;wegen deiner^4|veraltet
 ihretwegen;wegen ihr^4|ugs.;ihrethalben^4|veraltend
@@ -6340,7 +6338,6 @@ Privatsphäre;Privatleben;Intimsphäre;Intimbereich;Privatbereich
 weitergeben^3|Aufgaben / Verantwortung …;delegieren^3|etwas an jemanden …;abwälzen^3|etwas auf jemanden …
 Bericht;Review;Nachprüfung
 Fall;Angelegenheit;Gegenstand;Materie;Thematik;Aufgabenstellung;Problemstellung;Themengebiet;Themenstellung;Sujet^4|geh.
-verwirrt;verstört;zerstreut;senil;dement;kommt alleine nicht mehr klar;!vertrottelt;findet sich nicht mehr zurecht;nicht mehr Herr seiner Sinne;geistig verwirrt;hochgradig senil;verkalkt^4|abwertend, veraltet;!trottelig^3|… geworden;deliriös^4|fachspr.;!altersblöd^4|derb
 Kappe;Cap;Baseballkappe;Baseballmütze;Schirmmütze;Baseballcap;Baseball-Mütze;Käppi^4|ugs.;Basecap^4|ugs.;Klätschkapp^4|ugs.
 Polaris;Nordstern;Polarstern;Angelstern;Stella Polaris
 wühlen;stöbern;kramen;suchen^3|… ohne System;gruschn^4|ugs., bayr.;krosen^4|ugs., regional, rheinisch;kruschteln^4|ugs., regional, süddt.
@@ -6353,7 +6350,7 @@ ringsum;ringsherum;darum herum;ringsumher;drumherum^4|ugs.;drumrum^4|ugs., regio
 Schlummertrunk;Absacker;letztes Glas
 investieren^3|Kraft …;reinstecken^3|Arbeit …;hineinstecken^3|Energie …;dransetzen^3|Zeit und Mühe … zu + Infinitiv;daransetzen^3|alles, viel Lebenszeit …
 den Zeitpunkt verpasst haben;es ist zu spät^3|… für etwas;kommt zu spät^3|etwas …;ist Geschichte^3|etwas / jemand …;hatte seine Chance^3|jemand …;ist Vergangenheit^3|etwas …;der Zug ist abgefahren^4|ugs.
-anmachen^2;auf Touren bringen^2;erregen^0|jemanden …;anspitzen^4|jemanden …, ugs.;aufgeilen^4|ugs.;scharfmachen^4|ugs.;heißmachen^4|ugs.;anturnen^4|ugs.;antörnen^4|ugs.;!geil machen^4|derb;ansexen^4|ugs.
+anmachen^2;auf Touren bringen^2;erregen^0|jemanden …;anspitzen^4|jemanden …, ugs.;!aufgeilen^4|ugs.;scharfmachen^4|ugs.;heißmachen^4|ugs.;anturnen^4|ugs.;antörnen^4|ugs.;!geil machen^4|derb;ansexen^4|ugs.
 großzügig;umfassend;geräumig;umfangreich;ausgedehnt;weitreichend;voluminös;umfänglich;in die Breite gehend;breit gefächert;extensiv
 wohl;ich glaube;ich denke;ich finde;mir scheint;ich habe das Gefühl;ich habe den Eindruck;mein Eindruck ist^3|… dass
 einen Namen haben;großen Einfluss haben;nicht irgendwer sein;Große^3|eine …;Großer^3|ein …;Persönlichkeit^3|eine … sein;Faktor^3|ein …;Schwergewicht^3|ein … des / der;Instanz^3|eine … sein;große Nummer^3|eine …;Arm reicht weit^3|jemandes …;Entscheider^3|ein …;Granden^4|einer der … des / der, geh.;wichtige Person^3|eine … sein;Mann mit Einfluss^3|ein …;Wort hat Gewicht^3|sein …;einflussreiche Persönlichkeit^3|eine … sein
@@ -6563,6 +6560,7 @@ Terror;Tyrannei;Diktatur;Schreckensherrschaft;Despotismus;Gewaltherrschaft;Terro
 Fabel;Gleichnis;Allegorie;Parabel;Lehrstück
 verblasst;abgefärbt;ausgewaschen;blass geworden;Farbe verloren habend
 Glück;Glücksgefühl;Hochgefühl
+Ureinwohner;Einheimischer;Ortsansässiger;Indigener^4|fachspr.;Autochthoner^4|geh.
 auswendig;verinnerlichen;exakt aus dem Gedächtnis abrufen können;aus dem Kopf^4|ugs.;in- und auswendig^4|ugs.
 Korsett;Mieder;Hüfthalter;Korsage;Korselett
 AK-47;Kalaschnikow;Awtomat Kalaschnikowa^4|fachspr.
@@ -6661,6 +6659,7 @@ satt;gesättigt;voll^4|ugs.;saturiert^4|geh., bildungssprachlich
 unzuverlässig;verräterisch;treulos;wortbrüchig
 Genehmigung;Zulassung;Approbation;Billigung
 Plural;Mehrzahl
+Muslim^0;Moslem^2;Muslimin^4|weibl.;Muslima^4|weibl.
 Segelboot;Segler^4|ugs.
 Durchschnitt;Mittelmäßigkeit;Mittelmaß;Mediokrität
 zugig;zieht^3|es …;Durchzug^3|es gibt …;zieht wie Hechtsuppe^4|es …, ugs.
@@ -7003,7 +7002,6 @@ Masse;Menschenmenge;Auflauf;Pulk;Menschenauflauf;Menschenmasse;Menschenansammlun
 kontern;dagegenhalten;Paroli bieten;entgegentreten^3|jemandem …;entgegensetzen^3|jemandem etwas …;die Stirn bieten^3|jemandem …;Kontra geben^4|ugs.
 Kälte;Härte;Gleichgültigkeit;Taubheit;Gefühllosigkeit;Herzlosigkeit;Hartherzigkeit;Trägheit des Herzens^3|… relig.
 persönlich;einseitig;subjektiv;parteiisch;unsachlich;unausgewogen;tendenziös;nicht objektiv
-entstellt;verunstaltet;deformiert;verformt;missgebildet;missgestaltet;fehlgebildet;difform^4|fachspr.
 Spieler;Glücksspieler;Zocker^4|ugs.;Gamer^4|ugs.
 keusch;platonisch;züchtig;rein geistig-seelisch;unkörperlich;enthaltsam^3|sexuell …
 Schinken;dickes Buch;Schwarte^4|ugs.;Klopper^4|ugs.;Wälzer^4|ugs.;Monumentalwerk^4|geh.
@@ -9411,7 +9409,7 @@ lustlos^0;gelangweilt^2;lieblos^2;freudlos^2;nicht mit dem Herzen dabei^2;ohne F
 Tycoon;Mogul;Magnat;Großindustrieller;Oligarch;Industriekapitän;Wirtschaftskapitän;Schlotbaron^4|Ruhrindustrie, veraltend
 Hexenjagd;Hetzkampagne;Schmutzkampagne;Rufmordkampagne;Diffamierungskampagne
 Vollzeitjob;Vollzeitstelle;Fulltime-Job;Ganztagsbeschäftigung;Ganztagsarbeit
-Ferkel;Dreckschwein;Schmutzfink;Schmuddelkind;Wutz^4|ugs., rheinisch;Dreckspatz^3|… verniedlichend;!Pottsau^4|alte …, derb, ruhrdt.;!Schweinigel^4|derb;Sauhammel^4|ugs., österr.;!Schmierlapp^4|derb
+Ferkel;!Dreckschwein;Schmutzfink;Schmuddelkind;Wutz^4|ugs., rheinisch;Dreckspatz^3|… verniedlichend;!Pottsau^4|alte …, derb, ruhrdt.;!Schweinigel^4|derb;Sauhammel^4|ugs., österr.;!Schmierlapp^4|derb
 steif;klamm;verfroren;steifgefroren;frostklamm
 Schmollmund^0;vorgeschobene Unterlippe^2;Gesicht^4|… ziehen, ugs.;Schippe^4|ugs., norddeutsch;Schnute^4|ugs.;Duckface^4|fachspr., Jargon;Flunsch^4|ugs.;Fleppe^4|ugs.;Lätsch^4|der …, ugs., schweiz.;Lätsche^4|die …, ugs., süddt., österr.
 Abschnitt;Etappe;Streckenabschnitt;Teilstück;Teilstrecke
@@ -9512,7 +9510,6 @@ vergleichsweise jung;nicht so alt^4|für jemanden …, ugs.;nicht wirklich alt^4
 zu alt sein für;aus dem Alter heraus sein;aus dem Alter raus sein^4|ugs.
 sollen;vor die Aufgabe gestellt sein;mit der Aufgabe konfrontiert sein;Aufgabe^3|es ist jemandes … zu;Aufgabe bekommen haben^3|die … zu;Aufgabe haben^3|die … zu;vor der Aufgabe stehen^3|… zu;aufgegeben sein^4|jemandem … zu, geh.;mit der Aufgabe konfrontiert sehen^3|sich …
 Buchladen^0;Buchhandlung^0;Buchhändler^2;Buchgeschäft^2;Bucheinzelhandel^4|fachspr.;Sortimentsbuchhandel^4|fachspr.;Sortimentsbuchhandlung^4|fachspr.
-Rabbi;Rabbiner;Rebbe;jüdischer Priester;jüdischer Geistlicher;Pharisäer^4|fachspr.;Schriftgelehrter^4|AT, fachspr., historisch
 Gebüsch;Maquis;Gestrüpp;Unterholz;Dickicht;Buschwerk;Strauchwerk;Buschwald;Gesträuch;Macchie;Macchia^3|… it., kors.
 tanzen;bounce^4|ugs., jugendsprachlich;abtanzen^4|ugs.;schwofen^4|ugs., veraltend;abhotten^4|ugs.;abzappeln^4|ugs.;das Tanzbein schwingen^4|ugs.
 Nazi;Faschist;Nationalsozialist;Rechtsradikaler;Rechtsextremist;Rechter^4|ganz …, ugs.;Brauner^4|ugs.;Fascho^4|ugs.;Nazi-Braut^4|ugs., Jargon, weibl.;Braunhemd^4|ugs.;Nazisse^4|ugs., salopp, selten, weibl.
@@ -9718,7 +9715,6 @@ Weltenbummler;Globetrotter;Weltreisender
 Kopilot;Copilot
 Abwechslung;Vielzahl;Vielfalt;Vielfältigkeit;Diversität;Abwechselung;Mannigfaltigkeit;Differenziertheit
 Schutzraum;Luftschutzkeller;Luftschutzraum;Schutzbau^4|ugs.
-Weißer^0;Kaukasier^2;Langnase^2;Europide^2;Europider^2;Weißbrot^4|ugs., scherzhaft-ironisch
 Erkältung;Husten^4|ugs.;Schnupfen^4|ugs.;Freck^4|ugs.;Verkühlung^4|ugs., österr.;grippaler Infekt^4|fachspr.
 Beständigkeit;Konstanz;Kontinuität;Langlebigkeit;Stetigkeit;Dauerhaftigkeit;Permanenz;Perennität^4|veraltet;Perpetuität^4|geh.
 Wein;Weinstock;Rebe;Rebstock;Weinrebe;Vitis
@@ -9777,7 +9773,6 @@ Dickerchen^4|ugs.;Pummelchen^4|ugs.;Moppel^4|ugs.;Pummel^4|ugs.
 Plünderer;Gesetzlose;Räuberbande;Marodeure;Briganten;Diebsgesindel;Brandschatzer;Raubgesindel
 Bezirksleiter;Regionalleiter;Gebietsleiter
 Machenschaften;Umtriebe;Winkelzüge;Ränkespiel;Finessen;Intrigenspiel;Manöver^3|undurchsichtige/s …;Linkereien^4|ugs.
-Butch;Kampflesbe;kesser Vater
 Kampfschwimmer;Froschmann^4|veraltet;Meereskämpfer^4|veraltet
 Weinprobe;Weinverkostung;Weindegustation^4|fachspr.
 Morsezeichen;Morsecode;Morsealphabet;Morsekode
@@ -10119,7 +10114,6 @@ innerhalb;inmitten;inwendig;im Bereich;im Innern
 Stativ;Tripod;Dreibein;Dreifuß;Tripus
 beschädigen;verbeulen;ramponieren;lädieren;einschlagen^3|Wand, Fenster,
 Anteil;Verhältnis;Proportion;Größenverhältnis;Quotient
-Kakerlake;Küchenschabe;Kakerlak^4|ugs.;Deutsche Schabe^4|fachspr.;Schwabenkäfer^4|ugs.
 Freiberufler;Freischaffender;freier Mitarbeiter;ohne Festanstellung;Freelancer^4|fachspr., Jargon
 unbeholfen^0;ungeschickt^2;tollpatschig^2;unpraktisch^2;linkisch^2;ungelenk^2;tapsig^2;täppisch^2;trampelig^4|ugs., regional;patschert^4|österr.;ataktisch^4|fachspr.;ataxisch^4|geh., selten;inept^4|geh.
 Auflauf;Soufflé;Eierauflauf;Soufflee^3|… französierend;Tommerl^4|österr.
@@ -10354,7 +10348,6 @@ heilig;ehrwürdig;sakral
 Sklaverei;Knechtschaft;Leibeigenschaft;Unfreiheit
 Mandelentzündung;Angina^4|fachspr.;Tonsillitis^4|fachspr.
 Tenor;Grundhaltung;grundsätzliche Einstellung
-Kleinwüchsiger;Pygmäe;Zwergmensch
 entwickeln;programmieren;implementieren;coden;hacken^4|ugs.;proggen^4|ugs.
 Statuette;Figürchen;Figurine
 Pressestelle;Presseabteilung
@@ -10572,6 +10565,7 @@ Meilenstein;Kilometerstein;Hektometerstein
 Menschenliebe;Philanthropie;Menschenfreundlichkeit
 Spielkamerad;Spielgefährte;Gespiele^4|geh., veraltet
 Empfänger;Adressat;Warenempfänger
+Zwitter;Hermaphrodit;Gynander
 sedativ;einschläfernd;schlaffördernd
 creme;cremefarben;cremefarbig
 Naturereignis;Naturphänomen;Naturerscheinung
@@ -10725,6 +10719,7 @@ zu nichts gut sein;nichts bringen;keinen Sinn haben;keinen Nutzen haben;sinnlos 
 laut werden^2;große Reden schwingen^2;Eindruck schinden^2;aufspielen^0|sich …;aufblasen^3|sich …;Schau machen^3|eine …;wichtig machen^4|sich …, ugs.;Mund voll nehmen^4|den …, ugs.;Mund zu voll nehmen^4|den …, ugs.;große Wort führen^4|das …, geh.;aufplustern^3|sich …;große Klappe haben^4|eine …, ugs.;Larry machen^4|den …, ugs.;große Schnauze haben^4|eine …, ugs.;auf die Brust klopfen^3|sich …;in die Brust werfen^4|sich …, geh.;auf die Pferde hauen^4|ugs.;!große Fresse haben^4|eine …, derb;großtun^4|sich … mit, ugs.;aufs hohe Ross setzen^3|sich …;!auf dicke Hose machen^4|einen …, derb;wichtigtun^4|ugs.;dicken Max machen^4|den …, ugs.;!auf die Kacke hauen^4|derb;Welle machen^4|die …, ugs.;Welle reißen^4|die große …, ugs.;Show abziehen^4|eine …, ugs.;dicke Backen machen^4|ugs.;Lauten machen^4|den …, ugs.;!aufpupsen^4|sich …, derb;große Töne spucken^4|ugs.;Sprüche klopfen^4|ugs.;Hermann machen^4|den …, ugs.;das Maul aufreißen^4|gewaltig …, ugs.;Schnauze aufreißen^4|die …, ugs.;auf den Putz hauen^4|ugs.;dicken Mann markieren^4|den …, ugs.;Dicken markieren^4|den …, ugs.;dicken Max markieren^4|den …, ugs.;Lippe riskieren^4|eine dicke …, ugs.;auf großer Zampano machen^4|einen …, ugs.;aufführen wie der große Zampano^4|sich …, ugs.;Zampano machen^4|den großen …, ugs.;Backen aufblasen^4|die …, ugs.;auf die Pauke hauen^4|ugs.;Molli machen^4|den …, ugs., regional;groß rumtönen^4|ugs.;blärzen^4|ugs., regional;dicketun^4|ugs.;dicktun^4|ugs.;herumblärzen^4|ugs., regional;herumtönen^4|groß …, ugs.;pranzen^4|ugs.;aufmandeln^4|sich …, ugs., bayr.;!strunzen^4|ugs., regional
 zitieren;wörtlich wiedergeben;anführen^3|wörtlich …;wiederkäuen^4|ugs., abwertend;Worte wiederholen^3|jemandes …
 Schaden;Nachteil;Benachteiligung;Übervorteilung;Übertölpelung
+handeln;feilschen;schachern;feilschen wie ein Teppichhändler^4|ugs.;herunterzuhandeln versuchen^3|im Preis …
 Schürhaken;Schüreisen;Feuerhaken;Schürstange;Stocheisen^4|ugs., ruhrdt.
 tief;tiefschürfend;hintergründig;profund;tiefdenkend
 Chefkoch;Küchenchef;Küchenmeister^3|Qualifikationslevel;Chef de Cuisine^4|fachspr.;Maître de Cuisine^4|fachspr.
@@ -10900,6 +10895,7 @@ Endstation;Terminal;Endhaltestelle;Endstelle
 Yoga;Joga
 Anschluss;Stecker;Buchse;Steckkontakt
 Beiboot;Dingi;Dinghi;Dinghy
+Kakerlake;Küchenschabe;Kakerlak^4|ugs.;Deutsche Schabe^4|fachspr.
 Ausdauer;Spannkraft;Robustheit;Zähheit;Durchhaltewille;Durchhaltevermögen^4|ugs.;Standhaftigkeit^4|geh.;Widerstandskraft^4|geh.;Stehvermögen^4|ugs.;Elastizität^4|fachspr.;Belastbarkeit^4|geh.;Widerstandsfähigkeit^4|fachspr.;Zähigkeit^4|ugs.;Standfestigkeit^4|ugs.;Unverwüstlichkeit^4|ugs.;Regenerationskraft^4|fachspr.;Resilienz^4|fachspr.;Unerschütterlichkeit^4|geh.;Abwehrkraft^4|fachspr.;Bruchzähigkeit^4|fachspr.;Dauerfestigkeit^4|fachspr.;Tenazität^4|fachspr.;Erholungsfähigkeit^4|geh.;Unkaputtbarkeit^4|ugs.;!Dickfelligkeit^4|derb;!Hartgesottenheit^4|derb
 Sandmännchen^0;Sandmann^2
 angefressen;angeknabbert;angenagt;benagt
@@ -11227,6 +11223,7 @@ Kabine;Führerhaus;Fahrerkabine;Fahrerhaus;Führerstand;Führerkabine
 Ausbrennen;Kauterisieren;Ätzung
 Ausschnitt;Einschnitt;Einkerbung;Einbuchtung;Aussparung;Notch^3|Smartphone
 Turf;Pferderennbahn
+Weißer^0;Kaukasier^2
 fortschrittlich;innovativ;progressiv;futuristisch;zukunftsweisend;richtungsweisend;seiner Zeit voraus;avant la lettre^4|geh.
 Viskosität;Zähigkeit;Zähflüssigkeit
 Verwirrung;Konfusion;Gedankenlosigkeit;Konzentrationsschwäche;Zerstreutheit;Verstörtheit;Zerfahrenheit;Amentia^4|fachspr.
@@ -11501,7 +11498,7 @@ Elektroinstallations-Verteiler;Sicherungskasten^4|ugs.;Verteilerkasten^4|ugs.;St
 Unruhestifter;Schreihals;Randalierer;Krawallmacher;Gewaltbereiter;Radaubruder;Ruhestörer;Krawallschläger;Krawallant^4|schweiz.
 morgendliches Sichtzurechtmachen;fertig machen^4|sich für den Tag …, ugs.;Morgentoilette^4|geh.
 predigen;dozieren;in belehrendem Ton sprechen
-Widerling;Schmierlappen^4|ugs.;Schmierlapp^4|ugs.
+Widerling;Schmierlappen^4|ugs.;!Schmierlapp^4|ugs.
 Gesetzeslücke;rechtliche Grauzone;Schlupfloch^3|gesetzliches …
 angegriffen;mitgenommen;angeschlagen;kränklich;kränkelnd;nicht bei Kräften;blass um die Nase^4|ugs.;wackelig auf den Beinen^4|ugs.;schwächelnd^4|ugs.
 vorausfahren;vorneweg fahren;vorfahren^3|schon mal …
@@ -11616,7 +11613,6 @@ leiden;krank sein;kränkeln;siechen^4|veraltend
 Schweigeminute;Gedenkminute
 Stromversorgung;Energieversorgung;Energieerzeugung;Energiewirtschaft
 ausspucken;auswerfen;ausspeien;aushusten
-Rasse;Typus;Ethnie;Menschentypus
 Arbeitsfläche;Arbeitsplatte^3|Küche
 Initiationsritus;Übergangsritus
 Alex^4|ugs.;Alexanderplatz^3|Berlin
@@ -11692,6 +11688,7 @@ durchführen;ausführen;vornehmen;verwirklichen;umsetzen;realisieren;in Praxis �
 Glück haben;Schwein haben;Glück auf seiner Seite haben^3|das …;Fortuna lächelt^4|… jemandem, geh.;Fortuna meint es gut^4|… mit jemandem, geh.
 viel zu^0|+ Adjektiv;allzu^3|+ Adjektiv;entschieden zu^3|+ Adjektiv;um einiges zu^4|+ Adjektiv, geh.;bei weitem zu^4|+ Adjektiv, geh.
 Entscheidung gefällt haben^3|eine …;Entscheidung getroffen haben^3|eine …;entschieden haben^3|sich …;fest entschlossen^3|… sein;Entschluss steht fest^3|jemandes …
+fremd;ausländisch;fremdländisch;nicht heimisch;fremdstaatlich;nicht von hier^4|ugs.;mit Migrationshintergrund^4|ugs.
 Gehirnentzündung;Enzephalitis^4|fachspr.;Encephalitis^4|fachspr.
 Scheren;Schur;Wollertrag der Schur
 abwägen;abschätzen;taxieren;einzuschätzen versuchen;prüfend ansehen;messen^4|mit Blicken …, geh., veraltend;Maß nehmen^4|geh.
@@ -12050,7 +12047,6 @@ links^0;backbord^2;auf der linken Seite^2;zu ihrer Linken^2;zur Linken^2;zur lin
 unverständlich;unklar;schwer verständlich;kaum begreiflich;schwer nachzuvollziehen;unbegreiflich^3|jemandem …;unerklärlich^3|jemandem …;schleierhaft^3|jemandem …;ist nicht schlau zu werden^4|aus etwas …, ugs.;ein Rätsel^3|jemandem …;gibt Rätsel auf^3|etwas …;unerfindlich^4|jemandem …, geh.;nicht nachvollziehbar^3|für jemanden …;Buch mit sieben Siegeln^3|ein … für jemanden;inkonzeptibel^4|geh.
 in Sicherheit;außer Gefahr;in salvo^4|geh., bildungssprachlich, veraltet
 nominieren;ins Rennen schicken;zum Kandidaten erklären;zum Kandidaten küren;aufstellen^3|als Bewerber …
-unmännlich;weibisch;weichlich;Softie^4|ugs.;tuntig^4|ugs.;kein echter Kerl^4|ugs.;tuntenhaft^4|ugs.;keinen Mumm in den Knochen haben^4|ugs.
 kein Ende finden;nicht wieder aufhören^3|gar … zu
 die gleiche Sprache sprechen;gemeinsame Sache machen;am gleichen Strang ziehen;verbünden^3|sich … mit;paktieren^4|abwertend;solidarisieren^3|sich … mit;Bündnis eingehen^3|ein … mit
 niederbrennen;abbrennen;durch Feuer zerstört werden;Raub der Flammen werden^3|ein …
@@ -12261,6 +12257,7 @@ Sandpapier;Schmirgelpapier;Schleifpapier;Glaspapier
 Wanderer;Wandersmann;Wanderfreund;Wandervogel^4|ugs.
 Kern;Kernel;Systemkern;Betriebssystemkern
 Tonlage;Tonhöhe
+Rabbi;Rabbiner;Rebbe;jüdischer Priester;jüdischer Geistlicher;Schriftgelehrter^4|AT, fachspr., historisch
 Schnabel;Ausguss;Tülle;Ausgießer;Schnaupe;Schnauze^4|… einer Kanne, ugs.
 Titel;Überschrift;Headline;Kopfzeile
 überhitzen;heißlaufen;überheizen
@@ -12553,7 +12550,7 @@ Voice-over;Voiceover;Off-Stimme;Stimme aus dem Off;darübergelegte Stimme
 Transportflugzeug;Frachtflugzeug;Frachtmaschine;Transportmaschine;Luftfrachter
 Geschäftsmann;Anzugträger;Businessman;Managertyp;Unternehmertyp
 Kabarettnummer^0;Nummer^2;Lachnummer^2;Solonummer^2;Doppelconférence^2
-Kretin^4|abwertend;Flachzange^4|ugs., abwertend;Dünnbrettbohrer^4|abwertend;geistiger Tiefflieger^4|abwertend;Flachdenker^4|abwertend
+!Kretin^4|abwertend;Flachzange^4|ugs., abwertend;Dünnbrettbohrer^4|abwertend;geistiger Tiefflieger^4|abwertend;Flachdenker^4|abwertend
 Fassade;Gespieltheit;Mache^3|nur …;Staffage^4|geh.;Lug und Trug^4|geh.
 Hexogen^0;T4^2;Cyclonit^2;Cyclotrimethylentrinitramin^2;RDX^4|Abkürzung
 an eine andere Stelle setzen;umpflanzen;umsetzen^3|Pflanze;woanders hinsetzen^4|ugs.;woanders hinpflanzen^4|ugs.
@@ -12836,7 +12833,6 @@ Kennzeichen;Autokennzeichen;Kraftfahrzeugkennzeichen;Nummernschild^4|ugs.;Autonu
 vielseitig;universell;facettenreich;versatil
 Nesselsucht;Nesselausschlag;Nesselfieber;Urtikaria^4|fachspr.
 Trotz;Unlust;Widerwille;Unwille
-Schwarzer;Farbiger;Dunkelhäutiger;Schwarzafrikaner;Mensch mit dunkler Hautfarbe;Person of Color;PoC^4|Abkürzung;People of Color^4|Plural
 Auswahl;Güteklasse
 Komödie;Lustspiel
 leichtfertig;unbeschwert;unbekümmert;bedenkenlos;leichtherzig;ohne Bedenken;nicht beunruhigt;unbeschwerten Herzens^4|dichterisch
@@ -13265,6 +13261,7 @@ es nötig haben;nicht anders können^3|… als
 viel schaffen;viel erledigen;ordentlich was schaffen
 offen;geradeheraus;unverblümt;ungeniert;unverhohlen;rundheraus;frei heraus;in aller Offenheit;frank und frei^4|geh., veraltend;auf gut Deutsch^4|ugs.;von der Leber weg^3|frei …;ohne falsche Scham^4|ugs.;ohne falsche Bescheidenheit^4|ugs.;wie der Schnabel gewachsen ist^3|so …;frei zum Munde heraus^4|… ironisch altertümelnd, geh.;einfach drauflos^4|ugs.
 Gewerkschafter;Gewerkschaftler;Gewerkschaftsmitglied;Mitglied bei;Mitglied der;Mitglied in einer Gewerkschaft;gewerkschaftlich organisiert;organisiert^4|ugs.
+unmännlich;weibisch;weichlich;Softie^4|ugs.;kein echter Kerl^4|ugs.;keinen Mumm in den Knochen haben^4|ugs.
 nennen^2;zitieren^2;anführen^2;vorbringen^2;verweisen auf^2;geltend machen^2;ins Feld führen^0|Argument;berufen auf^3|sich …
 zu erwarten sein;nicht überraschen;wenig überraschen;wenig überraschend kommen;abzusehen sein;nicht weiter verwunderlich sein;vorauszusehen sein;ausrechnen^4|sich an drei Fingern … können, ugs.;kein Wunder^3|etwas ist …;nicht wirklich eine Überraschung sein^4|ugs.;gerechnet haben mit^3|schon …
 wochenlang;einige Wochen;seit ein paar Wochen;eine gewisse Zeit;längere Zeit;eine gewisse Zeitlang;eine Zeitlang;ein paar Wochen^3|… oder Monate
@@ -13513,7 +13510,6 @@ Name sagt alles^3|jemandes …;Name ist ein Zeichen^3|jemandes …;Name ist Prog
 tut mir leid^3|es … aber;seien Sie mir nicht böse^3|… aber
 sollte es kommen;gegebenenfalls;im Zweifel;im Fall der Fälle;im Ernstfall;im Zweifelsfall
 einfach;ganz natürlich;ganz selbstverständlich;in aller Selbstverständlichkeit;umstandslos
-fremd;ausländisch;fremdländisch;nicht heimisch;fremdstaatlich;nicht von hier^4|ugs.;welsch^4|abwertend, veraltet;mit Migrationshintergrund^4|ugs.;landfremd^4|veraltet
 Zweideutigkeit;Doppeldeutigkeit;Mehrdeutigkeit;Vieldeutigkeit;Janusköpfigkeit;Ambiguität^4|geh.;Äquivokation^4|geh.;Homonymie^4|fachspr.;Amphibolie^4|geh.
 Fossil;Versteinerung;Petrefakt
 kurz;flüchtig;schwankend;kurz dauernd;nicht kontinuierlich;volatil^4|geh.;nicht durchgängig^3|… zu beobachten;floatend^4|fachspr.;frei flottierend^4|ugs.
@@ -13556,6 +13552,7 @@ Schlagzeug;Perkussion;Drumset
 Softdrink;Erfrischungsgetränk;alkoholfreies Getränk
 Bankkarte;Scheckkarte;Sparkassenkarte;EC-Karte^4|… ec-Karte, ugs.;Debitkarte^4|fachspr.;Plastikgeld^4|ugs.;Bankomatkarte^4|österr.;ec-Card^4|fachspr., Jargon;Girocard^4|Girokarte, fachspr.
 Bundespolizei;BGS^4|veraltet;Bundesgrenzschutz^4|veraltet
+Sonderschule;Förderschule;Hilfsschule^4|veraltet
 Friseurin^4|weibl.;Friseuse^4|ugs., weibl.;Frisörin^4|weibl.;Frisöse^4|ugs., weibl.;Coiffeuse^4|schweiz., weibl.;Hairstylistin^4|weibl.;Haarschneiderin^4|ugs., weibl.;Coiffeurin^4|schweiz., weibl.;Hair-Stylistin^4|weibl.
 Katarakt;Stromschnelle;Katarrhakt
 Vaterunser;Gebet des Herrn;Paternoster^4|geh.
@@ -13626,7 +13623,7 @@ Alarm geben;Alarm schlagen;Alarm auslösen;alarmieren^3|jemanden …;vorwarnen^3
 aktiv^3|… mithelfen;mit Rat und Tat^3|… unterstützen;in Worten und Taten^4|… beistehen, geh.
 schneller werden^0;an Fahrt gewinnen^2;Fahrt aufnehmen^2;ins Rollen kommen^2;Tempo aufnehmen^2;an Tempo zulegen^2;flotter werden^2;abgehen^4|ugs.;in Fahrt kommen^4|ugs.;in Schwung kommen^4|ugs.;auf Touren kommen^4|ugs.
 das sind die Regeln;so läuft das^3|… nun mal
-Ziege^4|dumme …, ugs., abwertend;Krähe^4|Schimpfwort, ugs.;!Weibsstück^4|blödes …, ugs., abwertend;Schnepfe^4|Schimpfwort, ugs.;Trulla^4|ugs., veraltend, leicht abwertend;blöde Kuh^4|Schimpfwort, ugs.;dummes Huhn^4|Schimpfwort, ugs.;Trutsche^4|Schimpfwort, ugs.;Tuse^4|ugs., abwertend;dumme Gans^4|ugs.;dumme Pute^4|Schimpfwort, ugs.;Trutschn^4|ugs., süddt.
+Ziege^4|dumme …, ugs., abwertend;Krähe^4|Schimpfwort, ugs.;!Weibsstück^4|blödes …, ugs., abwertend;Schnepfe^4|Schimpfwort, ugs.;Trulla^4|ugs., veraltend, leicht abwertend;!blöde Kuh^4|Schimpfwort, ugs.;dummes Huhn^4|Schimpfwort, ugs.;Trutsche^4|Schimpfwort, ugs.;Tuse^4|ugs., abwertend;dumme Gans^4|ugs.;dumme Pute^4|Schimpfwort, ugs.;Trutschn^4|ugs., süddt.
 höflich;der Form nach;äußerlich korrekt;formal korrekt;formell^3|lediglich …
 wenig verdienen;jeden Cent zweimal umdrehen müssen;so gerade über die Runden kommen;nicht leben und nicht sterben können^3|von etwas …;reicht hinten und vorne nicht^3|das Geld …;ums Überleben kämpfen^3|… müssen;kaum über die Runden kommen^3|… finanziell;kein Auskommen haben^4|geh., veraltend;jeden Pfennig zweimal umdrehen müssen^4|veraltet
 all mein;mein ganzes^4|… neutrum, ugs.;mein ganzer^4|… maskulinum, ugs.
@@ -14679,7 +14676,6 @@ Begründung;Bekräftigung
 Stoßstange;Bumper;Schubstange;Stoßfänger^4|fachspr.
 vorverurteilen;abstempeln^4|… als, ugs.;stigmatisieren^4|geh.;geistig ausgrenzen^4|geh.
 Brillanz;Vortrefflichkeit;Vorzüglichkeit;Trefflichkeit
-Deutscher^0;Teutone^2;Inländer^2;Germane^4|ugs., scherzhaft-ironisch;Bio-Deutscher^4|ugs., Jargon
 dienstuntauglich;erwerbsunfähig;invalid;arbeitsunfähig^3|auf Dauer …
 Verfeinerung;Sublimation;Veredelung;Sublimierung
 Studienreise;Bildungsreise;Studienfahrt;Lehrfahrt
@@ -14806,7 +14802,6 @@ akzeptiert^3|allgemein … werden;salonfähig^3|… werden;hoffähig^3|… werde
 durcharbeiten^3|Akten, Bücher;durchackern^4|ugs.
 Unkrautvernichter;Unkrautvernichtungsmittel;Unkrautbekämpfungsmittel;chemische Keule;Herbizid^4|fachspr.
 Kummerbund;Kamarband;Schärpe^3|um den Bauch getragene …;Bauchbinde^4|ugs.
-Schütze;Fußsoldat;Infanterist;Grenadier;Nahkämpfer;Sandfloh^4|ugs., veraltend;Plattfußindianer^4|ugs.;Stoppelhopser^4|ugs.;Fußlatscher^4|ugs.;Sandhase^4|ugs., veraltend
 Träger;Weichensteller;Enabler;Ermöglicher;Befähiger
 Zurechnungsfähigkeit;Schuldfähigkeit
 Schlagzahl;Arbeitstempo
@@ -15142,7 +15137,7 @@ Allmacht;Allmächtigkeit;Omnipotenz
 Verdauungstrakt;Verdauungsapparat;Apparatus digestorius^4|fachspr.
 offenlassen;vorbehalten^3|sich etwas …;offenhalten^3|sich etwas …;ausbitten^3|sich etwas …;zur Bedingung machen^3|etwas …;ausbedingen^4|sich etwas …, geh.
 vermindert;geschmälert
-Frechheit;Gemeinheit;Dreistigkeit;Boshaftigkeit;Hinterlistigkeit;Biestigkeit;Hinterfotzigkeit;Nickeligkeit;Nickligkeit
+Frechheit;Gemeinheit;Dreistigkeit;Boshaftigkeit;Hinterlistigkeit;Biestigkeit;!Hinterfotzigkeit;Nickeligkeit;Nickligkeit
 Nicht-Wahrhaben-Wollen^0;Ignoranz^2;Verleugnung^2;Bestreitung^2;Nichtanerkennung^2;Realitätsverleugnung^2;Vogel-Strauß-Politik^2;Realitätsverweigerung^2;Ignorieren^3|das …
 Bregen;Brägen;Hirn^3|… vom Schlachttier
 Maske;Schminkraum
@@ -15201,9 +15196,11 @@ Juristerei;Arbeit als Anwalt;Arbeit als Richter;Rechtspraxis;juristische Tätigk
 Störung;Dislokation
 hilfsbereit^3|übertrieben … sein;Helfersyndrom^3|am … leiden
 Gipser;Stuckateur;Putzer;Verputzer;Stuckarbeiter;Stuckkünstler
+körperbehindert;schwerbehindert;schwerbeschädigt;versehrt^4|geh.;mobilitätsbeeinträchtigt^4|fachspr.;mobilitätseingeschränkt^4|fachspr.
 Kleidergröße;Konfektionsgröße;Kleidungsgröße
 Bries;Thymus;Thymusdrüse
 Ballett;klassischer Tanz;Tanzkunst^3|klassische …
+Schütze;Fußsoldat;Infanterist;Grenadier;Nahkämpfer;Sandfloh^4|ugs., veraltend;Stoppelhopser^4|ugs.;Fußlatscher^4|ugs.;Sandhase^4|ugs., veraltend
 Habit;Ordenstracht;Ordensgewand
 Baukunst;Architektur^3|Gattung
 Strahlungsintensität;Strahlungsstärke;Strahlstärke
@@ -15483,7 +15480,6 @@ Rentner;Rentier;Pensionär;Ruheständler;Pensionsbezieher;Rentenbezieher;Rentene
 Kaninchenbau;Kaninchenloch;Hasenloch;Kaninchenhöhle
 radieren;ätzen
 Symbol;Ikon;Bildzeichen;Piktogramm
-Psychiater;Nervenarzt;Seelenklempner^4|ugs.;!Irrenarzt^4|derb, abwertend;Klapsdoktor^4|ugs., scherzhaft;Kopfdoktor^4|ugs.;Meisendoktor^4|ugs., abwertend, salopp;Püschater^4|ugs., scherzhaft-ironisch
 Einheitlichkeit;Gleichwertigkeit;Homogenität;Gleichartigkeit
 erhaben;sublim
 mehrfach;vielfach;zigfach;multipel
@@ -15508,6 +15504,7 @@ Rah;Raa;Rahe;Querstange
 kooperativ;kollegial;zusammenarbeitend;zusammenwirkend
 Dotter;Eidotter
 matschig;schlammig;sumpfig;verschlammt;morastig;schlickerig^4|norddeutsch;schlickig^4|norddeutsch;schlickrig^4|norddeutsch
+Deutscher^0;Teutone^2;Inländer^2;Germane^4|ugs., scherzhaft-ironisch
 Sternensystem;Sternsystem
 Wachstumshormon;Somatotropin;Somatropin;Growth Hormone;Human Growth Hormone;Somatotropes Hormon;HGH^4|Abkürzung;STH^4|Abkürzung
 Anämie^4|fachspr.;Blutarmut^4|ugs.;Blutmangel^4|ugs.;Bleichsucht^4|veraltet
@@ -16280,7 +16277,6 @@ aus erster Hand wissen;Zugang haben^3|unmittelbaren …;an der Quelle sitzen^3|d
 nicht reinkommen^4|ugs.;keinen Zugang haben^3|… zu;keinen Zugriff haben^4|… auf, fachspr.
 in den Schlaf weinen^3|sich …;müde weinen^3|sich …
 Pest;Beulenpest;schwarzer Tod;Pestseuche;Gottgeißel;Pestilenz^4|veraltet
-Butzemann;Butz;böser Mann;schwarzer Mann;Buschemann;Bullemann^4|regional
 vergewaltigen^0;missbrauchen^2;zum Sex zwingen^2;schänden^4|altertümelnd;vergehen an^3|sich …;vergreifen an^3|sich …;Notzucht verüben^3|… an;notzüchtigen^4|veraltet
 stoßlüften^4|fachspr.;Fenster weit öffnen^3|die …;Fenster kurz weit aufmachen^4|die …, ugs.
 noch halten;noch nicht aufgegeben haben;noch gehalten werden^4|fachspr.;der letzte Mohikaner^4|… sein, ugs.
@@ -16565,6 +16561,7 @@ gestuft;stufig;abgestuft;in Stufen
 Übergangsstadium;Zwischenstadium
 Verformung;Umformung;Extrudierung^4|fachspr.
 erneuerbar;regenerativ;nachwachsend
+Psychiater;Nervenarzt;Seelenklempner^4|ugs.;Kopfdoktor^4|ugs.;Meisendoktor^4|ugs., abwertend, salopp;Püschater^4|ugs., scherzhaft-ironisch
 zittrig;zitterig;tatterig;tattrig
 aufpolieren;umarbeiten
 Skifahrer;Skiläufer;Schiläufer;Schifahrer
@@ -16581,7 +16578,6 @@ scharlachrot;karminrot;orangerot
 starr;unbeweglich;unflexibel;inflexibel;unbiegsam;akinetisch^4|geh.
 Takelage;Takelung;Takelwerk;Segelausstattung
 Kratzer;Schramme;Riefe;Kratzspur;Schrunde;Katsch^4|ugs., kölsch
-Deutsche Demokratische Republik^2;Arbeiter- und Bauern-Staat^2;Mitteldeutschland^2;DDR^4|Abkürzung;drüben^4|ugs.;!Zone^4|derb, historisch;Ostdeutschland^4|ugs.;!Ostzone^4|derb, historisch;!Der Dumme Rest^4|derb, ironisch;SBZ^4|Abkürzung, abwertend;Sowjetzone^4|historisch;Sowjetische Besatzungszone^4|abwertend, historisch
 Verbannter;Umsiedler;Vertriebener;Evakuierter
 Barbesitzer;Kneipenwirt
 Ausgangsstellung;Ursprungszustand;Ausgangszustand;Normalstellung
@@ -17002,7 +16998,6 @@ Hausrat^0;Haushaltsgegenstände^2;bewegliche Habe^4|jemandes …, geh.
 Profilbild;Profilfoto;Profilaufnahme;seitliche Aufnahme
 Wiege;Babybett
 großziehen;hochpäppeln;heranziehen^3|sich …;heranzüchten^3|sich …;großfüttern^4|ugs.;großpäppeln^4|ugs.
-Preuße;Preiß^4|ugs., bayr.;Borusse^4|historisch, scherzhaft
 Stolperdraht^0;Spanndraht^2;Auslösedraht^2
 Bauchtasche^0;Gürteltasche^2;Wimmerl^2;Bauchbeutel^2;Hüfttasche^2;Banane^4|österr.
 Erkennungszeichen;Erkennungsmerkmal
@@ -17139,6 +17134,7 @@ Provision^0;Aufschlag^2;Vermittlungsgebühr^2;Maklergebühr^2;Courtage^2;Agio^2;
 Schatzmeister^0;Finanzvorstand^2;Kassenwart^2;Kassenführer^2;Treasurer^2;Trésorier^2;Kassier^4|schweiz., süddt., österr.;Finanzer^4|ugs.;Inkassant^4|schweiz., süddt., österr.;Quästor^4|schweiz.;Säckelmeister^4|ugs., schweiz.
 Inflation^0;Preisanstieg^2;Preissteigerung^2;Geldentwertung^2;Teuerungsrate^2;Verteuerung^2;Kaufkraftverlust^2;Preisauftrieb^2;Teuerung^4|veraltend;steigende Preise^4|ugs.;Aufblähung der Geldmenge^4|fachspr.
 vernünftig;zurechnungsfähig;verständig;bei Verstand;denkfähig;urteilsfähig;mit Verstand begabt;bei klarem Verstand;bei Sinnen^4|geh.;seine fünf Sinne beisammen haben^4|ugs.;im Vollbesitz seiner geistigen Kräfte^4|fachspr.
+Deutsche Demokratische Republik^2;Arbeiter- und Bauern-Staat^2;Mitteldeutschland^2;DDR^4|Abkürzung;drüben^4|ugs.;!Zone^4|derb, historisch;Ostdeutschland^4|ugs.;!Ostzone^4|derb, historisch;SBZ^4|Abkürzung, abwertend;Sowjetzone^4|historisch;Sowjetische Besatzungszone^4|abwertend, historisch
 zurückerinnern^3|sich …;in Erinnerung rufen^3|sich wieder …;memorieren^4|geh., selten;ins Gedächtnis rufen^3|sich wieder …;ins Gedächtnis zurückrufen^3|sich etwas …;zurückbesinnen^4|sich …, geh.;vor seinem geistigen Auge entstehen lassen^4|wieder …, geh.;in Erinnerungen kramen^4|ugs.;Erinnerung wachrufen^3|eine …;in sich wachrufen^3|wieder …;reminiszieren^4|selten
 Hefe;Bierhefe;Backhefe;Gärmittel;Bäckerhefe;Gärungsstoff;Gest^4|norddeutsch;Germ^4|bayr., österr.;Candida robusta^4|fachspr., veraltet;Saccharomyces cerevisiae^4|fachspr.;Bärme^3|… niederdeutsch
 Flüchtling;Asylbewerber;Refugee;Vertriebener;Geflüchteter;Heimatvertriebener;Schutz Suchender;politisch Verfolgter;Asylantragsteller;Asylsuchender;Asylwerber^4|österr.
@@ -17377,7 +17373,6 @@ umkehrbar;reversibel;umtauschbar;tauschbar;abänderlich;invertierbar;konvertibel
 Ziegenfell;Ziegenleder
 Drehbank;Drehmaschine
 Untertasse;Unterteller
-Schokokuss;Schaumkuss;Mohrenkopf^4|ugs., veraltend;!Bumskopf^4|ugs., regional;Schwedenbombe^4|österr.
 Originalfassung;Urfassung
 Illegalität;Unrechtmäßigkeit;Ungesetzlichkeit;Gesetzwidrigkeit;Widerrechtlichkeit
 Rückstand;Rückstau
@@ -17644,6 +17639,7 @@ Position beziehen;eingehen^3|… auf;sagen zu^4|etwas …, ugs.;positionieren^4|
 nicht lange darüber nachdenken;nicht weiter darüber nachdenken;leichtfallen^3|jemandem …;nicht zu Herzen nehmen^3|sich etwas …;nicht überwinden müssen^3|sich …;leichten Herzens^3|… tun;mit leichtem Herzen^3|… tun;die normalste Sache der Welt sein^4|für jemanden …, ugs.
 berühmt^2;eine Legende sein^2;zur Legende geworden^2;legendär^0|… sein
 nicht hexen können;auch nur ein Mensch^3|… sein;nicht alles schaffen^4|ugs.;nicht Supermann^4|… sein, ugs.
+Butzemann;Butz;böser Mann;Bullemann^4|regional
 relativ^3|… zu;bezogen^3|… auf;im Vergleich^3|… zu;im Verhältnis^3|… zu
 Blackout;Zusammenbruch der Stromversorgung;Zusammenbruch des Stromnetzes;Stromausfall^3|großflächiger …;gehen die Lichter aus^4|es …, ugs.
 überlaufen^0;nicht fassen können^4|geh.;zu viele Besucher^3|es gibt …;stark frequentiert^3|zu …
@@ -17896,7 +17892,6 @@ Initiale;Kapitale;großer Anfangsbuchstabe
 Frauenfußball;Mädchenfußball;Damenfußball^4|ugs.
 lichtempfindlich;lichtscheu;photophob^4|fachspr.
 Reflex;Reflexreaktion;Reizreaktion
-zurückgeblieben^4|geistig …, ugs., abwertend;retardiert^4|fachspr.;entwicklungsverzögert^4|fachspr.
 Fachabitur;Fachhochschulreife;Fachabi^4|ugs.
 Lanthan;Lanthanum;La^3|Elementsymbol
 Pluspol;Anode;positive Elektrode
@@ -18612,7 +18607,6 @@ Triangulation;Triangulierung
 Wurfanker;Kletterhaken;Wurfhaken;Kagi-Nawa^4|fachspr.
 One-Woman-Show;One-Man-Show;Soloprogramm;Alleinunterhalterprogramm
 Vorstufe;Vorverstärker
-Gaumenspalte;Wolfsrachen^4|abwertend
 Badetuch;Badehandtuch
 Wortgefecht;verbaler Schlagabtausch;Battle^4|Rap-Battle, fachspr., Jargon;Flame-War^4|Social Media, fachspr., Jargon
 Gerippe;Knochengerüst;Karkasse;Grundlage für Soße
@@ -18707,7 +18701,6 @@ nicht den richtigen Ton treffen;so nicht verstanden wissen^3|etwas … wollen;un
 das falsche Wort wählen;bei der Wortwahl danebengreifen;versprechen^3|sich …;falsch ausdrücken^3|sich …;ungeschickt ausdrücken^3|sich …
 alles in den Schatten stellen;absoluter Tiefpunkt;die Talsohle erreicht haben;schlechter geht's nicht;schlimmer geht's nicht;schlimmer kann es nicht kommen^4|… für, ugs.;ganz unten angekommen sein^4|ugs.;Negativrekord^3|ein neuer …;nicht mehr tiefer sinken können^4|ugs.
 ein zusätzlicher;noch ein^4|… noch eine + Nomen, ugs.;ein mehr^4|geh.;ein weiterer^4|geh.
-körperbehindert;schwerbehindert;schwerbeschädigt;versehrt^4|geh.;ein Leben lang gezeichnet^4|geh.;fürs Leben gezeichnet^4|geh.;mobilitätsbeeinträchtigt^4|fachspr.;mobilitätseingeschränkt^4|fachspr.
 bestimmt werden^3|zu etwas …;gewählt werden^3|zu etwas …
 bleiben bei;bestehen auf;steif und fest behaupten;nicht abzubringen sein von;beharren auf;aufrechterhalten^3|weiter … Aussage, Behauptung;Stein und Bein schwören^4|geh.;hartnäckig behaupten^3|etwas …
 abstauben;entstauben;Staub putzen;Staub wischen
@@ -19311,7 +19304,7 @@ Ausschabung;Abschabung;Abrasion^4|fachspr.
 Skateboard;Rollbrett;Rollerbrett
 Ableitung;Dissipation;Herleitung
 unfrei;unfrankiert;nicht freigemacht
-Presskopf;Presswurst^4|österr.;Sausack^4|regional;Schwartemagen^4|schweiz., schwäbisch;Presssack^4|bayr.;Schwartenmagen^4|schweiz., schwäbisch
+Presskopf;Presswurst^4|österr.;!Sausack^4|regional;Schwartemagen^4|schweiz., schwäbisch;Presssack^4|bayr.;Schwartenmagen^4|schweiz., schwäbisch
 Werbekosten;Werbungskosten
 hervorsprießen;aus dem Boden schießen^4|ugs.
 Regress;Rückgriff
@@ -19447,7 +19440,6 @@ Pilot;Flugkapitän;Flugzeugführer;Luftfahrzeugführer;Verkehrsflugzeugführer;F
 Nervenschwäche;Neurasthenie^4|fachspr.
 Milchprodukt;Molkereiprodukt;Milcherzeugnis
 schmieren;manschen^4|ugs.;schmanten^4|ugs.
-Österreicher^0;Haberer^4|abwertend, bayr., historisch;Ösi^4|ugs.
 naives Mädchen;Dummerchen^4|ugs.;Dummchen^4|ugs.;Naive^3|jugendliche … Rollenfach;Ingenue^4|Rollenfach, geh.;naives Blondchen^4|ugs.
 Immunität;Unempfindlichkeit;Unangreifbarkeit
 Arachnophobie;Spinnenphobie;Spinnenangst
@@ -20728,7 +20720,6 @@ kein schlechtes Gewissen haben^3|… bei;mit gutem Gewissen^3|… tun;ruhigen Ge
 entfernt verwandt;im vierten Grad verwandt;im fünften Grad verwandt;über mehrere Ecken verwandt;über viele Ecken verwandt;weitläufig verwandt
 im Gespräch bleiben;weiter verhandeln;im Dialog bleiben;Gespräche fortsetzen^3|die …;Verhandlungen fortsetzen^3|die …
 zu erwarten haben^3|etwas Positives …;in Aussicht haben^4|etwas …, ugs.
-Einschränkung der kognitiven Fähigkeiten^0;Geistesschwäche^2;geistige Behinderung^2;kognitive Beeinträchtigung^2;Intelligenzminderung^2;Schwachsinn^4|veraltet;Blödheit^4|veraltet;!Idiotie^4|veraltet;Imbezilität^4|veraltet
 zweisam;zu zweit;selbander^4|veraltet
 alle drei^4|/ vier / fünf /, ugs.;zu zweit^3|miteinander …;selbdritt^4|… selbviert / selbfünft /, geh., veraltet
 einen Eid leisten;einen Eid schwören;einen Eid ablegen
@@ -21022,6 +21013,7 @@ Schritt;Hosenschritt
 Kardanwelle;Gelenkwelle
 Pronomen^0;Stellvertreter^2;Fürwort^2;Proform^4|fachspr.
 Weinlese;Weinernte;Herbsten;Traubenlese
+Schokokuss;Schaumkuss;!Bumskopf^4|ugs., regional;Schwedenbombe^4|österr.
 jaulen;aufschreien;aufjaulen;aufkreischen
 Atmosphäre;Lufthülle
 Fahrzeit;Fahrtdauer
@@ -22809,6 +22801,7 @@ die letzten Optionen nehmen^3|sich …;um Kopf und Kragen reden^3|sich …;unbed
 hängen an;anschließen an^3|sich …
 Stadt die nicht verteidigt wird;offene Stadt
 nicht warnen;ins offene Messer laufen lassen
+Schwarzer;Dunkelhäutiger;Mensch mit dunkler Hautfarbe;Person of Color;PoC^4|Abkürzung;People of Color^4|Plural
 nicht abgeneigt sein;zu haben sein^4|für etwas …, ugs.;tendieren^4|dahin … zu, geh.;vorstellen können^3|sich durchaus … zu / dass;gewöhnen können^4|sich … an, ugs.;aufgeschlossen zeigen^3|sich … für;erwärmen können^4|sich … für, ugs.;Sympathien zeigen^3|… für
 Spanisch^0;Kastilisch^2;spanische Sprache^2;kastilische Sprache^2
 stur;unzugänglich;unempfänglich;wenig entgegenkommend;wenig Verständnis zeigend;zugeknöpft^4|ugs.;wenig aufgeschlossen^3|… für;hartleibig^4|geh.
@@ -22959,6 +22952,7 @@ Versöhnungsangebot;nette Geste
 Kollaboration;Zusammenarbeit mit dem Feind
 von Klasse;mit Niveau;mit Eleganz und Stil
 römische Stunden;jüdische Stunden;antike Stunden;temporale Stunden;biblische Stunden
+Ostdeutschland;neue Länder;Ex-DDR;ehemalige DDR;fünf neue Bundesländer;neue Bundesländer;Beitrittsgebiet;drüben^4|ugs., veraltet;Neufünfland^4|ugs.
 verfügen über;zu Gebote stehen;verfügbar^3|… sein;vorhanden^3|… sein
 zu viel Aufwand;übertriebener Aufwand;Arbeit^4|sich … machen, ugs.;Umstände^4|… machen, ugs.
 verlangt nicht viel Aufwand;nicht anspruchsvoll;pflegeleicht^3|Person in Obhut;muss sich nicht viel kümmern^4|man … um, ugs.
@@ -23187,6 +23181,7 @@ nach Christus;nach Christi;nach Christi Geburt;unserer Zeitrechnung;Anno Domini;
 es sich verscherzt haben;abgemeldet^4|bei jemandem … sein, ugs.;fertig sein^4|mit jemandem …, ugs.;unten durch sein^4|bei jemandem …, ugs.;verspielt haben^4|bei jemandem …, ugs., selten;in Ungnade gefallen^4|… sein, geh.;ausgespielt haben^4|bei jemandem …, ugs.;!verschissen haben^4|bei jemandem …, derb;in Misskredit geraten^4|… sein, geh.
 Optimist;Frohnatur;fröhliches Wesen;sonniges Gemüt^4|ein … haben, ugs.
 für gerade mal Euro;für nicht mehr als Euro;für lächerliche Euro^4|ugs.;für schlappe Euro^4|ugs.
+psychiatrische Klinik^0;Nervenklinik^2;Nervenheilanstalt^2;psychiatrische Anstalt^2;Psychiatrie^4|ugs.;Psychoklinik^4|ugs.
 Stammtischparolen;starke Sprüche;markige Sprüche
 tief blicken lassen;aufschlussreich sein;alles sagen^4|ugs.;einiges verraten^4|ugs.;deutlich werden^3|… lassen;deutliche Sprache sprechen^3|eine …;in aller Deutlichkeit zeigen^3|etwas …;beredtes Zeugnis ablegen^4|ein … über, geh.;beredte Sprache sprechen^3|eine …
 gut zu Fuß zu erreichen;gut zu Fuß erreichbar;kann man gut zu Fuß hinkommen^4|dort …, ugs.
@@ -23910,6 +23905,7 @@ Bandgenerator;Van-de-Graaff-Generator
 Treibhauseffekt;Glashauseffekt
 Entlehnung;Anleihe^3|… bei
 Ölfilm;Schlieren^3|ölige …
+Indianerin;Indianerfrau
 Spielregeln;Verfahrensablauf^3|planmäßiger …
 hocharbeiten^3|sich …;hochdienen^3|sich …
 Werkbank;Hobelbank
@@ -24507,7 +24503,7 @@ gegen seine Überzeugung handeln;verbiegen^4|sich …, ugs.
 ein Lot errichten;ein Lot fällen;eine Senkrechte ziehen zu
 Graubereich;rechtlich unklar;juristisch nicht abschließend geklärt;Grauzone^3|juristische …
 unsicher;instabil;nicht fest;wackelig auf den Beinen sein;wackelig auf den Füßen stehen;auf unsicheren Füßen stehend;nicht standfest;kipplig;taumelig;wackelig^4|ugs.;wacklig^4|ugs.
-!coole Sau^4|derb;coole Socke^4|ugs.;krasse Bitch^4|ugs., weibl.;krasser Typ^4|ugs.;ausgekochtes Schlitzohr^4|ugs.
+!coole Sau^4|derb;coole Socke^4|ugs.;!krasse Bitch^4|ugs., weibl.;krasser Typ^4|ugs.;ausgekochtes Schlitzohr^4|ugs.
 Druck aus dem Kessel lassen;Druck aus dem Kessel nehmen;Wut ein Ventil geben^3|der …
 herbeiströmen;in Massen kommen;in hellen Haufen kommen;in Scharen kommen
 vorschriftswidrig;gegen die Vorschrift
@@ -25321,7 +25317,6 @@ Flöte spielen;flöten^4|ugs.
 niemandem ein Haar krümmen;nichts antun^3|jemandem …;kein Haar krümmen^3|jemandem …;nichts zuleide tun^3|jemandem …
 mit dem Schrecken davonkommen;unverletzt bleiben
 sofort verfügbar;unmittelbar einsatzbereit
-handeln;feilschen;schachern;feilschen wie im türkischen Basar^4|ugs.;feilschen wie ein Teppichhändler^4|ugs.;herunterzuhandeln versuchen^3|im Preis …
 Kolumbien;Republik Kolumbien^4|amtlich
 gut nachvollziehen können;gut verstehen^3|… können
 Dunkelziffer^0;unbekannte Zahl^2;nicht näher bekannte Anzahl^2;Dunkelzahl^2;Spitze des Eisbergs^3|nur die …;Grauziffer^4|landschaftlich;Dunkelfeld^4|fachspr.
@@ -25541,7 +25536,6 @@ absichtlich missverstehen;gezielt missverstehen;böswillig missverstehen
 Hexenbrett;Ouija;Witchboard;Talking Board;Alphabettafel;Seelenschreiber
 ich lach mich weg^4|ugs.;ich lach mich schlapp^4|ugs.
 Deutschland;Erstes Reich;Altes Reich;Altreich;Deutsches Reich;Sacrum Imperium Romanum;Sacrum Romanum Imperium;römisch-deutsches Reich;Heiliges Römisches Reich^3|… offiziell;Heiliges Römisches Reich Deutscher Nation^3|… offiziell;HRR^4|Abkürzung
-Schwarzafrika;Subsahara-Afrika;Afrika südlich der Sahara;subsaharisches Afrika
 da kannst du nichts machen^4|ugs.;da machst du nichts dran^4|ugs.;da kannste nix machen^4|ugs., regional;da machste nix^4|ugs.
 in mehreren Kulturen zu Hause;Wanderer zwischen den Welten^4|geh.
 Ungenauigkeit;Verkehrtheit;mangelnde Präzision;Fehlerhaftigkeit;Inexaktheit^4|fachspr.
@@ -25744,7 +25738,6 @@ erkennbar sein wollen;unterscheiden wollen^3|sich …;abheben wollen^3|sich …;
 nicht genug Schlaf bekommen;nicht ausschlafen können^3|sich …
 kämpfen wie ein Löwe;kämpfen wie eine Löwin;kämpfen wie ein Berserker;Kampf aufs Messer^3|sich einen … liefern
 schwarz-weiß;schwarzweiß;in Schwarz-Weiß;in Schwarzweiß
-verletztes Bein;Hinkebein^4|ugs.;kaputtes Bein^4|ugs.
 nicht belegt;ohne Quellenangabe;findet sich kein Beleg^3|es … für
 Intensivierung;größere Intensität;stärkere Ausprägung
 Taktiererei^4|abwertend;taktische Spielchen^4|abwertend
@@ -25782,7 +25775,6 @@ elektromagnetische Strahlung;elektromagnetische Welle;Strahlung^4|Kurzform
 seine eigene Agenda haben;seiner eigenen Agenda folgen;eigener Kopf^3|ein … sein
 in einem Muskel;intramuskulär^4|fachspr.
 posieren;posen;Haltung annehmen;in Pose stellen^3|sich …;Pose einnehmen^3|eine …;Körperhaltung einnehmen^3|eine bestimmte …;in Positur bringen^3|sich …;in Positur setzen^3|sich …;in Positur stellen^3|sich …;in Positur werfen^3|sich …
-retardiert;körperlich zurückgeblieben
 schimmernd;schwach leuchtend;schwach glühend;glimmend;glimmernd
 wiederanlegen;verbleiben^3|beim Unternehmen …;einbehalten^3|Gewinne;reinvestieren^4|geh.;nicht zur Auszahlung gelangen^3|Gewinne;thesaurieren^4|fachspr.
 blütenweiß;makellos weiß
@@ -25940,6 +25932,7 @@ Betrugsmasche;betrügerische Methode;krumme Tour^4|ugs.
 nach den aktuellen Zahlen^2;nach aktueller Einschätzung^2;nach den jetzt vorliegenden Informationen^2;nach derzeitiger Lage der Dinge^2;nach derzeitiger Lagebeurteilung^2;nach aktueller Datenlage^2;nach jetzigem Erkenntnisstand^2;so der bisherige Erkenntnisstand^2;Stand jetzt^4|Jargon
 freche Göre;kleines Aas^4|ugs.;!freches Luder^4|ugs.;Lerge^4|die …, ugs.
 lückenlos;auf der gesamten Fläche;vollflächig;über das ganze Areal^3|… hinweg
+Subsahara-Afrika;Afrika südlich der Sahara;subsaharisches Afrika
 Datum^0;bestimmter Tag^2;Kalenderdatum^2
 herbeiholen^2;einfliegen lassen^2;herbeibringen lassen^2;zu Hilfe holen^0|jemanden …
 passioniert;aus Passion;aus Liebhaberei;aus reiner Begeisterung^3|… für etwas
@@ -26357,7 +26350,6 @@ vormachen;demonstrieren;mit gutem Beispiel vorangehen;vorexerzieren
 kühne These;gewagte Hypothese;gewagte These;steile These^4|ugs.
 positiv zu Buche schlagen;positiv auswirken^3|sich …
 reinhauen^4|voll …, ugs., jugendsprachlich;massiv auswirken^3|sich … auf
-bodenständig;einheimisch;endemisch;eingeboren;alteingesessen;seit langem ansässig;ureingesessen;hiesig^4|süddt.;autochthon^4|fachspr.;indigen^4|fachspr.
 stolz^0;mit erhobenem Haupt^2;mit stolzgeschwellter Brust^2;stolz wie Oskar^4|ugs.;erhobenen Hauptes^4|geh.
 ferne Länder bereisen;in die Ferne schweifen;Fernreisen unternehmen;weit wegfahren^4|ugs.;Fernreise machen^3|eine …
 Koch mit Ausbildung;ausgebildeter Koch;gelernter Koch
@@ -26504,6 +26496,7 @@ vorsortieren;eine Vorauswahl treffen;grob einteilen^3|vorab …
 Überangebot^3|es gibt ein … an;der Markt ist überschwemmt^3|… mit
 Grundbegriffe;Grundlagenwissen;elementare Kenntnisse;Allgemeinbegriffe;Elementarbegriffe;Anfangsgründe^4|geh.
 wird konkret^3|es … mit;wird in die Praxis umgesetzt^3|etwas …
+bodenständig;einheimisch;endemisch;alteingesessen;seit langem ansässig;ureingesessen;hiesig^4|süddt.;autochthon^4|fachspr.;indigen^4|fachspr.
 armer Irrer;harmloser Spinner
 Querkopf;Querdenker;kritischer Geist;eigenwilliger Kopf
 falsch an eine Sache herangehen;falsch anpacken^3|etwas …;falsche Herangehensweise wählen^3|eine …
@@ -26654,7 +26647,6 @@ visuelle Illusion;optische Täuschung
 HILO^4|Jargon;hilflose Person^4|Jargon
 um sich schlagen;nach allen Seiten austeilen
 es in die engere Wahl schaffen;in die engere Auswahl kommen;in die engere Wahl kommen;die Vorauswahl bestehen;die Vorauswahl überstehen
-lernbehindert;unverständig;minderbegabt;begrenzt lernfähig;beschränkt lernfähig;eingeschränkt lernfähig;mit Förderbedarf;lernschwach;ungelehrig
 ein Gesuch machen;eine Eingabe machen
 in einem freien Beruf arbeiten;freiberuflich arbeiten;freiberuflich tätig sein;auf Honorarbasis arbeiten
 Eingabefehler;Fehler bei der Eingabe
@@ -26700,7 +26692,6 @@ expandieren^0;Geschäft ausweiten^3|sein …;Einflussbereich erweitern^3|seinen 
 brachliegen;auf seinen Einsatz warten;ungenutzt bleiben;im Dornröschenschlaf liegen;schlummern^3|im Verborgenen …;nicht abgerufen werden^3|Potenzial
 solange nicht zurückgezogen wird;bis auf Widerruf;bis zum Widerruf;solange nicht widersprochen wird
 Vertrag unterschreiben^3|einen …;Vertrag besiegeln^3|einen …
-japanisches Auto;Reisschüssel^4|abwertend
 um des lieben Friedens willen;um Streitigkeiten zu vermeiden
 Widerspruch in sich;unmittelbarer Widerspruch;contradictio in adiecto
 British Empire;Britisches Imperium;Britisches Weltreich
@@ -27158,6 +27149,7 @@ andere Töne anschlagen;einen anderen Ton anschlagen;die Stimmlage wechseln;sind
 reduzieren lassen auf^3|sich …;zurückführen lassen auf^3|sich …
 Kroatien;Republik Kroatien^4|amtlich
 zusammenleben wie Mann und Frau;Ehe ohne Trauschein;eheähnliche Gemeinschaft;wilde Ehe^4|veraltend;Konkubinat^4|schweiz.;nichteheliche Lebensgemeinschaft^4|Amtsdeutsch
+lernbehindert;begrenzt lernfähig;beschränkt lernfähig;eingeschränkt lernfähig;mit Förderbedarf;lernschwach
 auf den Pfad der Tugend zurückführen;wieder einen anständigen Menschen machen^3|aus jemandem …
 vorübergehende Härte;temporäre Härte;Carbonat-Härte
 pauschal;unterschiedslos;undifferenziert;ununterschieden;in Gänze^3|Verwaltungssprache;in Bausch und Bogen^4|ugs.
@@ -27518,6 +27510,7 @@ Virtuose;wahrer Könner;Spitzenkönner
 Hochzeitstag;Tag der Eheschließung
 verflachen^0;an Tiefe verlieren^2;banaler werden^2;seichter werden^2;zunehmend trivialisieren^3|sich …
 einen Schlag einstecken müssen;einen Schlag abkriegen;einen Schlag übergebraten kriegen^4|ugs.;einen drüberkriegen^4|ugs.;einen drüberbekommen^4|ugs.
+Einschränkung der kognitiven Fähigkeiten^0;geistige Behinderung^2;kognitive Beeinträchtigung^2;Intelligenzminderung^2
 vaskulär;Blutgefäße betreffend
 Planet^0;kalter Himmelskörper^2;Wanderstern^4|veraltet;Wandelstern^4|veraltet
 dramatische Ereignisse;dramatisches Geschehen
@@ -28069,6 +28062,7 @@ durch die Konstruktion vorgegeben;aufgrund der Bauweise;konstruktionsbedingt
 besprechen^3|sich …;Rücksprache halten^3|mit jemandem …
 Usbekistan;Republik Usbekistan^4|amtlich
 Dämmerschoppen;geselliger Trunk am frühen Abend
+verletztes Bein;kaputtes Bein^4|ugs.
 so etwas Banales wie;Niederungen^3|die … einer Sache
 alles oder nichts;Sekt oder Selters
 zu unfairen Mitteln greifen;Schlag unter die Gürtellinie^3|ein …
@@ -28540,7 +28534,6 @@ Kreislaufstillstand;klinischer Tod
 hinten reinfahren^4|jemandem …, ugs.;Auffahrunfall verursachen^3|einen …
 einstimmig;ohne Gegenstimmen
 Fleischesser;fleischfressende Pflanze^4|ugs., scherzhaft
-Hinkebein;steifes Bein
 Lieblingsthema;Thema Nummer eins;wichtigstes Thema;beliebtestes Thema;Dreh- und Angelpunkt der Gespräche;Thema Nummer 1
 Kumpanei;freundschaftliches Getue;Anbiederungsversuch
 Untertitelung^0;Ausstattung mit Untertiteln^2
@@ -28792,6 +28785,7 @@ Bund vor Gewalt;Preußischer Bund
 Ultimatum;zeitlich befristete Forderung
 Honi;Erich Honecker
 kreatives Milieu;innovatives Milieu
+schlechtes Deutsch;gebrochenes Deutsch;rudimentäres Deutsch^4|fachspr.;Kiezdeutsch^4|fachspr.;Kurzdeutsch^4|fachspr., verhüllend
 konstruiert^0;am grünen Tisch entworfen^2;aus der Retorte^2;Kunstprodukt^2;von schlecht verhohlener Künstlichkeit^4|geh.
 an der Front;im Kampfgebiet
 nicht mehr nachweisbar;nicht mehr messbar;unterhalb der Messgrenze;unter der Nachweisgrenze;nicht erfassbar^3|messtechnisch …
@@ -29209,7 +29203,6 @@ Hautpilz;Pilzerkrankung der Haut;Tinea^4|fachspr.;Dermatophytie^4|fachspr.;Derma
 letztes Mittel;Ultima Ratio^4|geh., bildungssprachlich
 Fuchs;Rotfuchs;Rotrock^4|scherzhaft;Vulpes vulpes^4|fachspr.;Reineke Fuchs^4|literarisch;Meister Reineke^4|ugs.
 Anleihe mit variabler Verzinsung;Floater^4|fachspr.;Floating Rate Note^4|fachspr.
-Ostdeutschland;neue Länder;Ex-DDR;ehemalige DDR;fünf neue Bundesländer;neue Bundesländer;Beitrittsgebiet;drüben^4|ugs., veraltet;Neufünfland^4|ugs.;!Dunkeldeutschland^4|derb, abwertend
 wirtschaftlich^2;energiesparend^2;Energie sparend^2;stromsparend^2;verbrauchsgünstig^2;sparsam^0|Sache
 Stagflation;Stagnation und Inflation
 im Kommen;kommend;im Anmarsch;zu erwartend;heraufziehend;ante portas^4|geh., scherzhaft
@@ -29316,7 +29309,6 @@ aufschnappen;aus dem Vorbeiflug fangen
 automatisch raus;von vornherein disqualifiziert;a priori ausgeschlossen;erfüllt nicht die Mindestvoraussetzungen
 Status quo ante;voriger Zustand
 südlich der Pyrenäen;iberische Halbinsel;Pyrenäenhalbinsel
-geistige Behinderung;Intelligenzminderung;mentale Retardierung^4|fachspr.
 eingetragener Kaufmann;e. K.^4|Abkürzung;e. Kfm.^4|Abkürzung
 Morbus Reiter;Reaktive Arthritis;Reiter-Krankheit
 EP;Extended Play;Mini-Album^4|ugs.
@@ -29567,7 +29559,6 @@ schmutzige Bombe;radiologische Waffe
 Primitiv;grafische Grundform;grafisches Primitiv;Grundobjekt;Raumbezugsgrundform
 Schleichwege fahren;über die Dörfer fahren^4|ugs.
 Schnäppchenjagd;Jagd nach Sonderangeboten
-geistig behindert^0;kognitiv beeinträchtigt^2;kognitiv behindert^2;intelligenzgemindert^2;mental retardiert^3|… med.
 Reiz des Verfallenen;morbider Charme
 Adoptivsohn;adoptierter Sohn;an Kindes statt angenommener Sohn;angenommener Sohn
 nachzählen;nachrechnen;Kassensturz machen^4|einen …, fachspr.;Kassenbestand ermitteln^3|den …
@@ -29695,6 +29686,7 @@ Schwäbisch Hall;Hall^4|ugs.
 Haager Abkommen;Haager Konventionen
 europäische Schweinepest;klassische Schweinepest
 Entzugsklinik;Entziehungsanstalt;Entziehungsklinik;Suchtklinik;Fachklinik für Suchterkrankungen;Trinkerheilanstalt^4|historisch;Nasenbleiche^4|ugs., scherzhaft;!Ballerburg^4|derb
+geistig behindert^0;kognitiv beeinträchtigt^2;kognitiv behindert^2;intelligenzgemindert^2
 im Dreieck springen^0;herumspringen wie Rumpelstilzchen^2;im Sechseck springen^2;herumspringen wie ein HB-Männchen^4|veraltend
 mit Genugtuung erfüllen;große Genugtuung^3|eine …;innerer Reichsparteitag^4|ein …, veraltend;innerer Vorbeimarsch^4|ein …, veraltend
 routiniert;mit geübter Hand;mit Kennerblick;mit geübtem Blick
@@ -30285,7 +30277,6 @@ Schlüsselfertiges Bauen;SF^4|Abkürzung;SF-Bau^4|Abkürzung
 Haptik;haptische Wahrnehmung
 Aschkenasi;aschkenasischer Jude;Aschkenase
 nachgeliefert werden;wieder reinkommen^4|ugs.
-Kaukasoid;Kaukasische Rasse
 mathematische Schreibweise;Symbolsprache der Mathematik;mathematische Notation
 entmilitarisierte Zone;demilitarisierte Zone
 Unwort;verpöntes Wort;zu vermeidendes Wort^3|möglichst …
@@ -30432,7 +30423,6 @@ Pietà^0;Pieta^2;Domina nostra de pietate^2;Vesperbild^2
 Beugung der Verben;Konjugation^4|fachspr.;Flexion der Verben^4|fachspr.;Verbflexion^4|fachspr.
 Tetraplegie;Quadriplegie;Querschnittlähmung aller vier Gliedmaßen;Tetraparalyse
 Gehölz^4|fachspr.;holzige Pflanze^4|fachspr.;holziges Gewächs^4|fachspr.;Holzgewächs^4|fachspr.
-Kurt Georg Kiesinger;Häuptling Silberzunge^4|ugs.
 Humanoid;menschenähnliches Wesen
 Golf von Guinea;Meerbusen von Guinea^4|veraltet
 chaotische Lagerhaltung;dynamische Lagerhaltung
@@ -30557,7 +30547,6 @@ Münchhausen-Syndrom;artifizielle Störung;Koryphäen-Killer-Syndrom
 Ausseer Land;Steirisches Salzkammergut;Ausseerland
 3D-Drucker;Digital Fabricator;Fabber
 Unternehmen Sonnenwende;Unternehmen Husarenritt;Stargarder Panzerschlacht
-Josef Derwall;Jupp Derwall;Häuptling ondulierte Silberlocke
 Escherichia coli;Kolibakterium;E. coli^4|Abkürzung
 Zweites newtonsches Gesetz;Aktionsprinzip;lex secunda^4|fachspr.
 auf Risikovermeidung bedacht;Attentismus;Appeasement-Politik^4|fachspr.
@@ -30714,6 +30703,7 @@ weiße Schokolade;Masse Yvoire^3|… westschweiz.
 galvanische Trennung;galvanische Entkopplung
 Siebenjähriger Krieg;Dritter Schlesischer Krieg
 gewöhnlicher Schnupfen;akute Rhinitis^4|fachspr.
+Josef Derwall;Jupp Derwall
 großer Rückenmuskel;Musculus latissimus dorsi
 Public Private Partnership;Öffentlich-Private Partnerschaft
 Bachstelze;Motacilla alba^4|fachspr.
@@ -32618,7 +32608,6 @@ Abhängigkeit;Hörigkeit;Unmündigkeit;Unselbständigkeit
 Proband;Prüfling;Prüfungskandidat;Prüfungsteilnehmer^4|Amtsdeutsch
 Drogenkonsumraum;Druckraum^4|ugs.;Fixerstube^4|ugs.;Fixerstübli^4|ugs., schweiz.;Gassenstübli^4|ugs., schweiz.;Gassenzimmer^4|ugs., schweiz.
 Verkleinerungsform^0;Verniedlichungsform^2;Diminutiv^4|fachspr.;Deminutiv^4|fachspr., selten;Diminutivum^4|fachspr.
-Zwitter;Hermaphrodit;Gynander;Intersex
 Lehrerlaubnis;Lehrbefähigung;Lehrbefugnis;Lehrberechtigung;Facultas Docendi^4|geh., bildungssprachlich;Fakultas^4|geh., bildungssprachlich;Venia Legendi^4|geh., bildungssprachlich
 männliche Beschneidung;Zirkumzision^4|fachspr.
 wassersüchtig;hydropisch
@@ -32825,7 +32814,7 @@ Joystick;Spielhebel^4|veraltet
 Teflon;Polytetrafluorethen;Polytetrafluorethylen;PTFE^4|Abkürzung
 Jogginghose;Jersey-Hose
 Jargon^0;Sprech^4|… der, ugs.;Gruppensprache^4|fachspr.;Sondersprache^4|fachspr.;Soziolekt^4|fachspr.;Szene-Sprech^4|ugs.;Szenejargon^4|ugs.;Szenesprache^4|ugs.
-Androgynie;Hermaphroditismus;Intersexualität;Zwitterbildung;Androgynismus;Doppelgeschlechtigkeit;Hermaphrodismus;Zwittertum;Zwittrigkeit
+Androgynie;Hermaphroditismus;Zwitterbildung;Androgynismus;Doppelgeschlechtigkeit;Hermaphrodismus;Zwittertum;Zwittrigkeit
 Idiolekt;Individualsprachgebrauch
 Erstklässler;Schulanfänger;Abc-Schütze^4|ugs., veraltend;i-Dotz^4|ugs.;i-Dötzchen^4|ugs.;i-Männchen^4|ugs.;Taferlklassler^4|ugs., österr.
 Gemeine;Kleinbuchstabe;Minuskel^4|fachspr.
@@ -32932,6 +32921,7 @@ Rädchenschneider;Rollmesser;Rollschneider
 Taxidermie;Ausstopfungskunst
 März^0;Lenz^2;dritter Monat des Jahres^2;Lenzing^2;Lenzmond^2;Monat des Frühlingsbeginns^2;Märzen^4|veraltet
 Kaffee;Wachmacher^4|ugs., scherzhaft;Bohnensaft^4|ugs., scherzhaft;Morgentrunk^4|ugs.;Bohnenelexier^4|ugs., scherzhaft;Bohnenwasser^4|ugs., scherzhaft;Bürotreibstoff^4|ugs., scherzhaft;Hirnbenzin^4|ugs., scherzhaft;Koffeinaufguss^4|ugs., scherzhaft;Wachwasser^4|ugs., scherzhaft
+retardiert^4|fachspr.;entwicklungsverzögert^4|fachspr.
 geographische Bezeichnung;geografischer Name;Landschaftsname;Choronym^4|fachspr.;Raumname^4|fachspr.
 Tag;vierundzwanzig Stunden;24 Stunden;Kalendertag
 Schlittschuhläufer;Schlittschuhfahrer
@@ -33175,7 +33165,6 @@ Autoventil;Motorradventil;Mountainbike-Ventil;MTB-Ventil;Schraderventil;amerikan
 GFK;Glasfaserverstärkter Kunststoff;Fiberglas^4|ugs.
 Können;Gewandtheit;Versiertheit;Geübtheit;Kennerschaft;Routiniertheit;Trainiertheit
 zu gleichen Teilen;in gleichem Abstand;abstandsgleich;äquidistant^4|fachspr.
-Sonderschule;Förderschule;Hilfsschule^4|veraltet;Dackelschule^4|ugs., schwäbisch, veraltet;Klippschule^4|ugs., abwertend;!Hammeruni^4|derb
 behauchte Aussprache;Aspiration^4|fachspr.
 Wahrscheinlichkeitsrechnung;Wahrscheinlichkeitstheorie;Wahrscheinlichkeitslehre;Probabilistik^4|fachspr.
 Selbstzweck;l'art pour l'art^4|geh.
@@ -34059,6 +34048,7 @@ Messbarmachung;Operationalisierung^4|fachspr.
 Pendlerpauschale;Entfernungspauschale
 Androtropie;Androtropismus
 Chorionzottenbiopsie;Chorionbiopsie;Mutterkuchenpunktion;Plazenta-Punktion;Zottenhaut-Test
+geistige Behinderung;Intelligenzminderung
 Eukarya;Eukaryont;Eukaryot
 Prokaryont;Prokaryot;Monera^4|fachspr., veraltet
 Feuerqualle;Gelbe Haarqualle
@@ -35982,7 +35972,7 @@ Festung im Oder-Warthe-Bogen;Festungsfront Oder-Warthe-Bogen;Ostwall^4|ugs.
 Pommern-Stellung;Pommernlinie;Pommernwall
 Tuamotu-Archipel;Paumotuinseln^4|veraltet
 Ahunui;Fangatau;Fangataufa
-Syphilis^0;harter Schanker^2;Lues^4|fachspr.;Lues venerea^4|fachspr.;Franzosenkrankheit^4|ugs., veraltend
+Syphilis^0;harter Schanker^2;Lues^4|fachspr.;Lues venerea^4|fachspr.
 Flachlandburg;Niederungsburg;Tieflandburg
 Karäer;Karaim;Karäim;Karaiten
 Drahtkammer;Vieldrahtkammer
@@ -37422,7 +37412,7 @@ Hydrothorax;Brustwassersucht^4|veraltet
 Bodenaustausch;Bodenauswechslung;Bodenersatz
 neoklassische Theorie;Neoklassik
 negativer Placebo-Effekt;Nocebo-Effekt
-Schwäbisch-Hällisches Landschwein;Schwäbisch-Hällisches Schwein;Mohrenköpfle^4|ugs.
+Schwäbisch-Hällisches Landschwein;Schwäbisch-Hällisches Schwein
 Schreibmaschinendistanz;Tastaturdistanz
 Härchen im Brustbereich von Insekten;Sternopleuralborsten
 Bahnsuizid;Eisenbahnsuizid;Schienensuizid
@@ -39237,8 +39227,6 @@ Lagerdenken;Lagermentalität
 Friedensexekutionskongress;Nürnberger Exekutionstag
 Elsässer Belchen;Welscher Belchen
 tiefe Hypothermie;hypothermischer Herzstillstand
-schlechtes Deutsch;gebrochenes Deutsch;Ausländerdeutsch;Gastarbeiterdeutsch;rudimentäres Deutsch^4|fachspr.;Kiezdeutsch^4|fachspr.;Kurzdeutsch^4|fachspr., verhüllend
-Türkendeutsch;türkendeutsche Jugendsprache
 Griechische Tanne;Kefalonische Tanne
 Kleinasiatische Tanne;Troja-Tanne;Westtürkische Tanne
 Nordmanntanne;Kaukasus-Tanne;Nordmann-Tanne;Nordmanns Tanne
@@ -40830,7 +40818,7 @@ Baumsteigerfrosch;Farbfrosch;Pfeilgiftfrosch
 Anura;Froschlurche
 Engpasssyndrom der oberen Thoraxapertur;Schultergürtel-Kompressionssyndrom
 Crush-Syndrom;Kompressionssyndrom
-Kleinwüchsigkeit;Minderwuchs;Kleinwuchs;Mikrosomie
+Kleinwüchsigkeit;Kleinwuchs;Mikrosomie
 Klangbeschaffenheit;Klangwirkung;Akustik^3|… eines Raums
 Hippus;Augenzwinkern^3|krankhaftes …
 Augenentzündung;Ophthalmie
@@ -40986,7 +40974,6 @@ Panromanismus;Panrumänismus
 Slawischer Kongress;Slawenkongress
 Hispanität;Spaniertum
 Rote Armee;Rote Arbeiter- und Bauernarmee
-Jüdischer Bolschewismus;Judäo-Bolschewismus
 Blaue Armee;Haller-Armee
 Quadratmetergewicht^2;Flächengewicht^4|ugs., Jargon;Grammgewicht^3|Drucktechnik;flächenbezogene Masse^4|fachspr.;Grammage^4|fachspr.;Grammatur^4|Papierherstellung, fachspr.;Massebelag^4|fachspr.;Massenbelag^4|fachspr.;Massenbelegung^4|fachspr.
 Mitspracherecht;Mitentscheidungsrecht
@@ -40998,7 +40985,6 @@ Divisionsgeneral;Divisionär
 sehr große Schuhe^2;Elbkähne^4|ugs., scherzhaft;Quadratlatschen^4|ugs., scherzhaft;Kindersärge^4|ugs., scherzhaft
 Antikenfilm;Antikfilm;Sandalenfilm;Peplum^4|fachspr., Jargon
 Diözesanpriester;Weltpriester
-!religiöser Idiot;Religiot
 Merkantilismus;Colbertismus
 Islamisches Erwachen;Re-Islamisierung
 Operation Exporter;Syrisch-Libanesischer Feldzug
@@ -41934,7 +41920,7 @@ Industriestandard;De-facto-Standard;Quasistandard
 Erntereife^4|Forstwirtsch., fachspr.;Haubarkeit^4|fachspr., regional;Hiebreife^4|fachspr.;Schlägerungsreife^4|fachspr., österr.;Schlagreife^4|fachspr.
 seriöser Journalismus;Qualitätsjournalismus
 skandalträchtig^0;mit Skandalfaktor^2;mit Skandalpotential^2
-Arme Ritter;Blinder Fisch;Rostige Ritter;Gebackener Weck;Bavesen;Kartäuserklöße;Pofesen;Semmelnudeln;Semmelschmarrn;Semmelschnitten;Weckschnitten;Weckzämmädä;!Fotzelschnitten^4|schweiz.
+Arme Ritter;Blinder Fisch;Rostige Ritter;Gebackener Weck;Bavesen;Kartäuserklöße;Pofesen;Semmelnudeln;Semmelschmarrn;Semmelschnitten;Weckschnitten;Weckzämmädä;Fotzelschnitten^4|schweiz.
 Focaccia;ligurisches Fladenbrot;Schiacciata
 Hörnchen;Schlesinger;Backhorn;Teigkarte;Teigschaber;!Gummifotze^4|fachspr., Jargon
 Dornröschen-Syndrom;Kleine-Levin-Syndrom
@@ -42863,7 +42849,6 @@ Humanes Herpes-Virus-3;Varicella-Zoster-Virus;Varizella-Zoster-Virus
 Militärgeologie;Wehrgeologie
 Marktfähigkeit;Marktgängigkeit
 Notfunk;Katastrophenfunk
-Austauschjude;Vorzugsjude
 vom Anwalt;anwaltlich;rechtsanwaltlich;rechtsfreundlich^4|österr.
 Leydig-Zelle;Leydig-Zwischenzelle
 Meiose;Reifeteilung
@@ -43630,7 +43615,7 @@ Bienenweide;Bienentrachtpflanze
 Gyropter;Monocopter
 Bindehemmer;breitenloser Nichtverbinder;Ligaturtrenner
 Strandräuber;Strandpirat
-Epikanthus-Falte;Mongolenfalte;Oberlidfalte;Epikanthus medialis^4|fachspr.
+Epikanthus-Falte;Oberlidfalte;Epikanthus medialis^4|fachspr.
 Arbeitsanfall;Arbeitsaufkommen;Menge an Arbeit^3|die …;Arbeitsdichte^4|fachspr.;Arbeitsfülle^4|geh.
 Rhyolith^0;Liparit^2;Quarzporphyr^2
 führende Zeitung;Leitmedium;meistzitiertes Printmedium;Referenz^4|eine …, fachspr.
@@ -43715,7 +43700,7 @@ Minipli-Frisur;Sauerkrauthaare^4|ugs., scherzhaft-ironisch
 Notfallwerkzeug;Bordmittel;Bordwerkzeug;Notfallkoffer^3|Werkzeug
 Chantalismus;Kevinismus
 Sorani;Südkurdisch;Zentralkurdisch
-Deutscher ohne Migrationshintergrund;Urdeutscher;kein Ausländer^4|ugs.;Bio-Deutscher^4|Jargon;Biodeutscher^4|Jargon;Altgermane^4|ugs., scherzhaft
+Deutscher ohne Migrationshintergrund;Urdeutscher;kein Ausländer^4|ugs.;Biodeutscher^4|Jargon;Altgermane^4|ugs., scherzhaft
 Kritischer Empirismus;Falsifikationismus
 Münzmeisterpfennig;Rechenpfennig;Zahlpfennig;Raitpfennig^4|süddt.
 dextrograd;rechtsläufig
@@ -44458,7 +44443,7 @@ Jungfernbraten;Schweinslunge^4|österr.
 Chateaustück;Filetkopf
 Filet mignon;Filetspitze
 Unterschale;Beinscherzel;Bodenschlegel;Semer
-Linchen;Falsche Lende;Mageres Meisel;Flasches Filet;Bugfilet;Buglende;Buglummer;Judenfilet;Judenlende;Judenlummer;Schulterfilet
+Linchen;Falsche Lende;Mageres Meisel;Flasches Filet;Bugfilet;Buglende;Buglummer;Schulterfilet
 Steak^0;Beefsteak^2;kurzgebratene Rindfleischscheibe^2;kurzgegrillte Rindfleischscheibe^2
 Kluftschale;Oberschale
 Rib-Steak;Hochrippenkotelett
@@ -46472,7 +46457,6 @@ Zinsbauer;Gabelleute^4|Plural;Zensualen^4|Plural;Zinsleute^4|Plural
 Herrenhof;Fronhof
 Gemeindegut;Allmende;Gemeindeflur;Allmein^4|schweiz.;Allmeind^4|schweiz.;Allmend^4|schweiz.
 Flurstücksnummer;Grundstücksnummer^4|österr.
-!religiöse Idiotie;Religiotie
 Residualharn;Restharn
 Eibläschen;Eierstockfollikel;Eifollikel;Ovarialfollikel
 Dunkelstufe;Hell-dunkel-Wert;Helligkeitsstufe;Valeur
@@ -46766,6 +46750,7 @@ Jackfruchtbaum;Artocarpus heterophyllus^4|fachspr.
 Kopf-und-Steg-Schiene;Pilzschiene
 touristische Unterrichtungstafel^0;touristisches Hinweisschild^4|ugs.;touristische Signalisation^4|schweiz.
 Ankerziehschlepper^0;Anchor Handling Tug^2;Ankerleger^2;AHT^4|Abkürzung
+Preuße;Borusse^4|historisch, scherzhaft
 mittleres Einkommen;Medianeinkommen
 Grenzkuppelstelle;Interkonnektor
 gute Laune;Fidelität;Vergnügtheit
@@ -47439,7 +47424,7 @@ Contract for Difference;Differenzkontrakt;Differenzvertrag;CfD^4|Abkürzung
 Artischocke^0;Artischan^2;Artischoca^2;Artischock^2;Artischoss^2;Artschock^2;Erdschocke^2;Golddistel^2;Jockeles^2;Strobildorn^2;Welschdistel^2;Cynara cardunculus subsp. scolymus^4|fachspr.;Cynara scolymus^4|fachspr.
 Private-Equity-Gesellschaft;PEG^4|Abkürzung
 genehmigungspflichtig;bedarf einer Genehmigung;nur nach Zustimmung zulässig;autorisierungspflichtig;bewilligungspflichtig;erlaubnispflichtig;freigabepflichtig;genehmigungsbedürftig;unter Genehmigungsvorbehalt;zustimmungsbedürftig;zustimmungspflichtig
-Bevölkerungsaustausch^4|fachspr., Jargon;Ethnomorphose^4|fachspr.;Umvolkung^4|fachspr., Jargon
+Bevölkerungsaustausch^4|fachspr., Jargon;Ethnomorphose^4|fachspr.
 ohne erst zu fragen;ohne gefragt zu haben;ohne darum gebeten zu haben;unerwünschterweise;ungebetenerweise;ungefragterweise
 illegale Keipe;Wohnzimmerkneipe;Flüsterkneipe^4|fachspr., historisch;Speakeasy^4|fachspr., historisch;Schwarzkneipe^4|ugs.
 mangelnde Schreib- und Lesekompetenz;Illiteralität^4|fachspr.

@@ -1178,7 +1178,7 @@ press pr'Hs
 bother b'AxR
 foot f'Kt
 blame bl'Ym
-crap kr'Ep
+!crap kr'Ep
 drugs dr'Ugz
 type t'Ip
 rings r'Jqz
@@ -6553,7 +6553,7 @@ representing r,HprJz'HntJq
 drift dr'Jft
 ruthless r'ZolUs
 arguments 'ArgyUmUnts
-crappy kr'Ep,Q
+!crappy kr'Ep,Q
 musicians myZz'JaUnz
 depressing dJpr'HsJq
 lasts l'Ests
@@ -13514,7 +13514,7 @@ predecessor pr'HdUs,HsR
 canon k'EnUn
 underlying ,UndRl'IJq
 accessed 'Eks,Hst
-blowjob bl'Xj,Ab
+!blowjob bl'Xj,Ab
 transfusion trEnsfy'ZeUn
 blockade bl,Ak'Yd
 mischievous m'JscUvUs
@@ -15885,7 +15885,6 @@ dow d'W
 hooch h'Zc
 lacerations l,EsR'YaUnz
 tasteless t'YstlUs
-welch w'Hlc
 unbreakable Unbr'YkUbUl
 carnal k'ArnUl
 generic jUn'HrJk
@@ -21623,7 +21622,7 @@ haggard h'EgRd
 smiths sm'Jos
 ensures Hna'Krz Jna'Krz
 notches n'AcUz n'AcJz
-blowjobs bl'Xj,Abz
+!blowjobs bl'Xj,Abz
 esophagus Js'AfUgUs
 fanning f'EnJq
 epinephrine ,HpJn'HfrJn
@@ -40662,7 +40661,6 @@ collectives kUl'HktJvz
 enlivened Hnl'IvUnd
 jetted j'HtJd
 harasser hR'EsR
-welcher w'HlcR
 distributions d,JstrUby'ZaUnz
 stymie st'ImQ
 sniped sn'Ipt

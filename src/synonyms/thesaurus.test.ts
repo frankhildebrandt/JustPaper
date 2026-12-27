@@ -43,6 +43,10 @@ it.each([
   ["Mütter", ["Mutter"]],
   ["Weine", ["Wein", "weinen"]],
   ["lauf", ["laufen", "Lauf"]],
+  ["Strasse", ["Straße"]],
+  ["Strassen", ["Straße"]],
+  ["süsser", ["süß"]],
+  ["schliesst", ["schließen"]],
 ])("finds the German form %s under %j", async (form, expected) => {
   expect((await bases(form)).slice(0, expected.length)).toEqual(expected);
 });
@@ -61,6 +65,9 @@ it.each([
   ["happier", "happy"],
   ["running", "run"],
   ["stories", "story"],
+  ["children’s", "child"],
+  ["women's", "woman"],
+  ["friends'", "friend"],
 ])("finds the English form %s under %s", async (form, base) => {
   expect(await bases(form, "en")).toContain(base);
 });
@@ -69,6 +76,14 @@ it("changes the language only if the other one alone knows the word", async () =
   expect(await bases("children", "de")).toContain("child");
   expect(await bases("Häuser", "en")).toEqual(["Haus"]);
   expect(await find("Xyzzyq")).toEqual([]);
+});
+
+it.each(["constructor", "__proto__", "toString", "hasOwnProperty"])("takes %s for a word like any other", async (word) => {
+  expect(await find(word, "de")).toEqual(await find(word, "en"));
+});
+
+it("finds an English word that is also a name in JavaScript", async () => {
+  expect((await terms("constructor")).map(({ text }) => text)).toContain("builder");
 });
 
 it("keeps notes and what stands in brackets apart from the word", async () => {

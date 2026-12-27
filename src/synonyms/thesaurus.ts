@@ -1,7 +1,7 @@
 import { groupBy } from "../groupBy";
 import { oncePerLanguage, otherLanguage, type Language } from "../writing/language";
 import type { Base } from "./base";
-import { foldWord, readMeanings, type Entry, type Meaning, type MeaningList } from "./meanings";
+import { foldWord, isSameSpelling, readMeanings, type Entry, type Meaning, type MeaningList } from "./meanings";
 
 type Thesaurus = MeaningList & { basesOf: (word: string) => Base[] };
 
@@ -38,7 +38,7 @@ export async function findSynonyms(query: string, language: Language, withCrude:
 function entriesOf(thesaurus: Thesaurus, query: string, withCrude: boolean): Entry[] {
   const word = query.normalize().trim().replace(/\s+/g, " ");
   const sameLetters = thesaurus.entries(word);
-  const asWritten = sameLetters.filter((entry) => entry.word === word);
+  const asWritten = sameLetters.filter((entry) => isSameSpelling(entry.word, word));
   const bases = baseEntries(thesaurus, word, asWritten.length > 0);
   const found = asWritten.length + bases.length > 0 ? bases : baseEntries(thesaurus, `${word}e`, false);
   return merged([...asWritten, ...found, ...sameLetters])
@@ -51,7 +51,7 @@ function baseEntries({ entries, basesOf }: Thesaurus, word: string, isKnown: boo
   const isNoNoun = isKnown && word === word.toLowerCase();
   return basesOf(word)
     .filter((base) => !isNoNoun || base.word === base.word.toLowerCase())
-    .flatMap((base) => entries(base.word, base.kind).filter((entry) => entry.word === base.word));
+    .flatMap((base) => entries(base.word, base.kind).filter((entry) => isSameSpelling(entry.word, base.word)));
 }
 
 /** Joins the meanings of a word that several rules led to, as with the noun and the verb "walk". */

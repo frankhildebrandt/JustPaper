@@ -27,7 +27,7 @@ export function readMeanings(list: string): MeaningList {
     entries: (word, kind = "") => {
       const key = foldWord(word);
       const found = (linesOf.get(key) ?? [])
-        .map(({ number }) => lines[number])
+        .map((number) => lines[number])
         .filter((line) => line.startsWith(kind))
         .map(termsOf)
         .flatMap((terms) => {
@@ -44,13 +44,32 @@ export function readMeanings(list: string): MeaningList {
 
 /** Writes a word the way the index does, without the difference between "ß" and "ss". */
 export function foldWord(word: string): string {
-  return word.normalize().trim().toLowerCase().replaceAll("ß", "ss").replaceAll("’", "'").replace(/\s+/g, " ");
+  return withoutSharpS(word.normalize().trim().toLowerCase()).replaceAll("’", "'").replace(/\s+/g, " ");
+}
+
+/** Whether two words are spelled the same, apart from "ß" and "ss"; capitals count. */
+export function isSameSpelling(a: string, b: string): boolean {
+  return withoutSharpS(a) === withoutSharpS(b);
+}
+
+function withoutSharpS(word: string): string {
+  return word.replaceAll("ß", "ss");
 }
 
 /** The numbers of the lines each word stands in; similar words are not to be found. */
-function indexed(lines: readonly string[]): Map<string, { number: number }[]> {
-  const words = lines.flatMap((line, number) => Array.from(line.toLowerCase().matchAll(WORD_TO_FIND), ([, word]) => ({ word, number })));
-  return groupBy(words, ({ word }) => word.replaceAll("ß", "ss"));
+function indexed(lines: readonly string[]): Map<string, number[]> {
+  const index = new Map<string, number[]>();
+  lines.forEach((line, number) => {
+    for (const [, word] of withoutSharpS(line.toLowerCase()).matchAll(WORD_TO_FIND)) {
+      const numbers = index.get(word);
+      if (numbers) {
+        numbers.push(number);
+      } else {
+        index.set(word, [number]);
+      }
+    }
+  });
+  return index;
 }
 
 function termsOf(line: string): ListedTerm[] {

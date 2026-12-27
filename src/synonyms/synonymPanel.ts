@@ -16,7 +16,7 @@ export function bindSynonyms(editor: WordEditor, panel: WordPanel, settings: Pic
       const phrase = wordsOf(query.normalize()).map(({ text }) => text).join(" ");
       return phrase === "" ? { groups: [], note: "" } : resultsOf(phrase, await findSynonyms(phrase, language, withCrude));
     },
-    fit: sentenceCase,
+    fit: (word, editor, place) => sentenceCase(word, editor.getDocument(), editor.getProse(), place),
   });
 }
 

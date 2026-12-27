@@ -12,6 +12,16 @@ The data in `de.txt`, `en.txt`, and `en-forms.txt` is licensed under [CC BY-SA 4
 
 OpenThesaurus only offers its latest export, so a rebuild can differ.
 
+OpenThesaurus comes without any warranty. Its export says:
+
+```
+Copyright (C) 2003-2025 Daniel Naber
+
+This library is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+```
+
 ## What we changed
 
 - Slurs for origin, skin color, faith, disability, or sexuality were taken out. Vulgar words and insults carry a `!`.

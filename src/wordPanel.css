@@ -55,6 +55,13 @@
   color: var(--accent);
 }
 
+/* Long words break before they make the panel scroll sideways. */
+.word-panel-effect,
+.word-panel-note,
+.word-panel-word {
+  overflow-wrap: anywhere;
+}
+
 .word-panel-effect,
 .word-panel-note {
   margin: 0 0 8px;
