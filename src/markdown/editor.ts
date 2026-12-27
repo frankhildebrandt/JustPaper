@@ -41,6 +41,7 @@ import { linkFollowClick, linkFollowKey, type LinkFollowHandlers } from "./linkF
 import { continueListKey } from "./listContinuation";
 import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
+import { proseText } from "./proseText";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
 import { searchExtensions } from "./search";
 import { systemCorrection } from "./spelling/systemCorrection";
@@ -79,6 +80,8 @@ export type PaperEditor = {
   getSelectedText: () => string;
   select: (from: number, to: number) => void;
   headings: () => SectionHeading[];
+  /** The text with blanks in place of code and markup. */
+  getProse: () => string;
   setDocument: (text: string, caretLine?: number, resetUndo?: boolean) => void;
   getCaretOffset: () => number;
   setCaretOffset: (offset: number) => void;
@@ -259,6 +262,7 @@ export function bindPaperEditor(
       return view.state.sliceDoc(from, to);
     },
     headings: () => backendFor(view.state).headings(view.state),
+    getProse: () => proseText(view.state),
     setDocument: (text, caretLine, resetUndo) =>
       loadDocument(
         view,
