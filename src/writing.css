@@ -35,7 +35,8 @@
 }
 
 /* WebKit drops its own dots only for a visible kind of line, so this one is
-   transparent and above the text, where it leaves our underline alone. */
+   transparent. It also hides the lines of the element that holds the text,
+   which is why innermostText.ts keeps that element free of lines. */
 .marks-own-spelling ::spelling-error,
 .marks-own-spelling ::grammar-error {
   text-decoration: overline transparent;
