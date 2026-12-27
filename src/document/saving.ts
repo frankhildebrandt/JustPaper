@@ -1,27 +1,24 @@
 import { bindDebounce, type Debounced } from "../debounce";
-import { recordSnapshot, isDirty, type DocumentSession } from "../documentSession";
+import { recordSnapshot, isDirty } from "../documentSession";
 import { withLineEnding } from "../lineEndings";
 import { baseName } from "../projectPath";
 import { writeTextAtomically } from "./atomicWrite";
-import { readDiskSnapshot } from "./diskText";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
-import type { WriteQueue } from "./writeQueue";
+import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
 
 const AUTOSAVE_DELAY_MS = 800;
 const UNTITLED_FILE = "Unbenannt.md";
 
 type WriteOrigin = "user" | "autosave";
-type WriteOutcome = "saved" | "failed" | "diverged";
-
-/** The editor text to write and the document state it was taken from. */
-type Draft = { text: string; session: DocumentSession; generation: number };
 
 export type Saving = {
   /** Writes to `path` whatever is there; the caller has settled that with the user. */
   writeTo: (path: string) => Promise<boolean>;
+  /** The write behind `writeTo`, for use within a queue step. */
+  overwrite: (path: string) => Promise<FollowUp>;
   save: () => Promise<boolean>;
   saveAs: (defaultPath?: string) => Promise<boolean>;
   autosave: Debounced;
@@ -35,17 +32,17 @@ type SavingDeps = {
   dialogs: DialogPort;
   buffer: EditorBuffer;
   queue: WriteQueue;
-  isConflictPending: () => boolean;
-  /** Settles a file that changed on disk; true when editor and file agree afterwards. */
-  resolveDivergence: () => Promise<boolean>;
-  divergenceSettled: () => Promise<void>;
+  /** Takes over what changed on disk; undefined when the file may be written. */
+  reconcile: () => Promise<FollowUp | undefined>;
+  openQuestion: () => Promise<boolean> | null;
 };
 
 /**
  * Owns every write of the open document: explicit saves, Save As, and
- * debounced autosave. Writes are queued and atomic. Saving the open document
- * to its own file never overwrites a change made on disk since the last save;
- * `resolveDivergence` settles it instead. Only `writeTo` and Save As overwrite.
+ * debounced autosave. Writes are atomic, and each is one queue step from
+ * comparing to recording. Saving the open document to its own file never
+ * overwrites a change made on disk since the last save; `reconcile` takes care
+ * of it instead. Only `writeTo` and Save As overwrite.
  */
 export function bindSaving(deps: SavingDeps): Saving {
   const { store, fs, dialogs, buffer, queue } = deps;
@@ -55,102 +52,75 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Shows a save failure once per path for autosaves, so a broken disk does not
    * pop a modal after every typing pause; explicit saves always report.
    */
-  const reportFailure = async (path: string, origin: WriteOrigin): Promise<void> => {
-    if (origin === "autosave" && reportedFailure === path) {
-      return;
+  const reportFailure = async (path: string, origin: WriteOrigin): Promise<false> => {
+    if (origin === "user" || reportedFailure !== path) {
+      reportedFailure = path;
+      await dialogs.showError(messages.cannotSave(baseName(path)));
     }
-    reportedFailure = path;
-    await dialogs.showError(messages.cannotSave(baseName(path)));
+    return false;
   };
 
-  const takeDraft = (): Draft => ({
-    text: buffer.text(),
-    session: store.get(),
-    generation: buffer.generation(),
-  });
-
   /**
-   * Returns whether the editor still shows the document `draft` was taken from.
+   * Writes the text of this moment to `path`, as a queue step, and records it
+   * unless another document was loaded meanwhile.
    */
-  const isCurrent = (draft: Draft): boolean =>
-    store.get().path === draft.session.path && buffer.generation() === draft.generation;
-
-  /**
-   * Returns whether `path` holds text that is neither the last save nor the
-   * draft. Saves that landed while the draft was queued count as the last save;
-   * a reload does not, because the draft never saw that text.
-   */
-  const hasDiverged = async (path: string, draft: Draft): Promise<boolean> => {
-    const disk = await readDiskSnapshot(fs, path);
-    const { lastSaved } = isCurrent(draft) ? store.get() : draft.session;
-    return disk !== undefined && disk.text !== lastSaved && disk.text !== draft.text;
-  };
-
-  const write = async (path: string, origin: WriteOrigin, draft: Draft): Promise<WriteOutcome> => {
+  const overwrite = async (path: string, origin: WriteOrigin = "user"): Promise<FollowUp> => {
+    const text = buffer.text();
+    const generation = buffer.generation();
     try {
-      await writeTextAtomically(fs, path, withLineEnding(draft.text, buffer.lineEnding()));
+      await writeTextAtomically(fs, path, withLineEnding(text, buffer.lineEnding()));
     } catch {
-      await reportFailure(path, origin);
-      return "failed";
+      return () => reportFailure(path, origin);
     }
     reportedFailure = null;
-    if (isCurrent(draft)) {
-      store.set(recordSnapshot(store.get(), path, draft.text));
+    if (buffer.generation() === generation) {
+      store.set(recordSnapshot(store.get(), path, text));
     }
-    return "saved";
+    return () => true;
   };
 
-  const writeTo = async (path: string): Promise<boolean> => {
-    const draft = takeDraft();
-    return (await queue.run(() => write(path, "user", draft))) === "saved";
-  };
+  const writeTo = (path: string): Promise<boolean> => runStep(queue, () => overwrite(path));
 
   /**
-   * Writes the open document back to its own file. When that file changed on
-   * disk since the last save, the result is how the divergence was settled;
-   * that happens outside the queue, which must never wait for the user.
+   * Writes the open document back to its own file, unless that file changed on
+   * disk since the last save; then the result is how that was settled.
    */
-  const writeBack = async (path: string, origin: WriteOrigin): Promise<boolean> => {
-    const draft = takeDraft();
-    const outcome = await queue.run(async () =>
-      (await hasDiverged(path, draft)) ? "diverged" : write(path, origin, draft),
-    );
-    return outcome === "diverged" ? deps.resolveDivergence() : outcome === "saved";
-  };
+  const writeBack = (origin: WriteOrigin): Promise<boolean> =>
+    runStep(queue, async () => {
+      const settled = await deps.reconcile();
+      const path = store.get().path;
+      if (settled !== undefined) {
+        return settled;
+      }
+      return path === null ? () => false : overwrite(path, origin);
+    });
 
   const saveAs = async (defaultPath?: string): Promise<boolean> => {
     const path = await dialogs.pickSavePath(defaultPath ?? store.get().path ?? UNTITLED_FILE);
     return path === null ? false : writeTo(path);
   };
 
-  /**
-   * Saves the open document and returns whether that worked. While a conflict
-   * question is open, its answer decides instead of another write.
-   */
-  const save = async (): Promise<boolean> => {
-    const path = store.get().path;
-    if (path === null) {
-      return saveAs();
-    }
-    return deps.isConflictPending() ? deps.resolveDivergence() : writeBack(path, "user");
-  };
+  const save = (): Promise<boolean> => (store.get().path === null ? saveAs() : writeBack("user"));
 
   const autosave = bindDebounce(async () => {
     const session = store.get();
-    if (session.path === null || deps.isConflictPending() || !isDirty(session, buffer.text())) {
-      return;
+    if (session.path !== null && isDirty(session, buffer.text())) {
+      await writeBack("autosave");
     }
-    await writeBack(session.path, "autosave");
   }, AUTOSAVE_DELAY_MS);
 
   /**
-   * Lands everything under way: a due autosave, queued writes, and a divergence
-   * one of them ran into, up to the user's answer and the write that follows.
+   * Lands a due autosave and waits until neither a step nor the conflict
+   * question is left, as each can lead to the other.
    */
   const flushPending = async (): Promise<void> => {
-    await autosave.flush();
-    await queue.idle();
-    await deps.divergenceSettled();
+    let steps: Promise<void>;
+    do {
+      await Promise.allSettled([deps.openQuestion()]);
+      await autosave.flush();
+      steps = queue.idle();
+      await steps;
+    } while (deps.openQuestion() !== null || queue.idle() !== steps);
   };
 
   /**
@@ -168,5 +138,5 @@ export function bindSaving(deps: SavingDeps): Saving {
     return choice === "discard";
   };
 
-  return { writeTo, save, saveAs, autosave, flushPending, confirmProceed };
+  return { writeTo, overwrite, save, saveAs, autosave, flushPending, confirmProceed };
 }

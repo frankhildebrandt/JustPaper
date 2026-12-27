@@ -300,17 +300,107 @@ describe("bindDocument: saving over a file changed outside the app", () => {
     expect(h.content.getText()).toBe("mine");
   });
 
-  it("ignores a read that a save has overtaken", async () => {
+  it("keeps the order of a slow read and a later save", async () => {
     const h = await harness({ [PATH]: "base" });
     await openFile(h, PATH);
     const slowRead = h.ports.fs.gateRead(PATH);
     h.ports.fs.emit(PATH);
     await settle();
     h.content.type("mine");
-    expect(await h.doc.save()).toBe(true);
-    slowRead.release();
+    const saving = h.doc.save();
     await settle();
+    slowRead.release();
+    expect(await saving).toBe(true);
     expect(h.content.getText()).toBe("mine");
+    expect(diskText(h)).toBe("mine");
+  });
+
+  it("writes the text of the moment, not of the key press, after a slow read", async () => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    h.ports.fs.files.get(PATH)!.text = "base!";
+    const slowRead = h.ports.fs.gateRead(PATH);
+    const saving = h.doc.save();
+    await settle();
+    h.content.type("base!");
+    h.ports.fs.emit(PATH);
+    await settle();
+    slowRead.release();
+    expect(await saving).toBe(true);
+    await settle();
+    expect(diskText(h)).toBe("base!");
+    expect(h.doc.isDirty()).toBe(false);
+  });
+
+  it.each([
+    { typed: undefined, asked: [], text: "external" },
+    { typed: "mine", asked: ["a.md"], text: "mine" },
+  ])("does not settle a save with an older read of the watcher (typed: $typed)", async ({ typed, asked, text }) => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    const slowRead = h.ports.fs.gateRead(PATH);
+    h.ports.fs.emit(PATH);
+    await settle();
+    h.ports.fs.files.get(PATH)!.text = "external";
+    if (typed !== undefined) {
+      h.content.type(typed);
+    }
+    const saving = h.doc.save();
+    await settle();
+    slowRead.release();
+    expect(await saving).toBe(true);
+    expect(h.ports.dialogs.conflictsAsked).toEqual(asked);
+    expect(h.content.getText()).toBe(text);
+    expect(diskText(h)).toBe(text);
+  });
+
+  it("saves text typed while the kept text was being written without another key", async () => {
+    const h = await diverged("mine");
+    const answer = holdQuestion(h);
+    const saving = h.doc.save();
+    await settle();
+    const gate = h.ports.fs.gate(TEMP);
+    answer("keep");
+    await settle();
+    h.content.type("mine and more");
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    gate.release();
+    expect(await saving).toBe(true);
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect(diskText(h)).toBe("mine and more");
+    expect(h.doc.isDirty()).toBe(false);
+  });
+
+  it("keeps saving another file while the question about the previous one is open", async () => {
+    const h = await harness({ [PATH]: "base", "/p/b.md": "other" });
+    await openFile(h, PATH);
+    const slowPick = h.ports.fs.gateRead("/p/b.md");
+    const switching = h.doc.openRecent("/p/b.md");
+    await settle();
+    h.content.type("mine");
+    h.ports.fs.files.get(PATH)!.text = "external";
+    holdQuestion(h);
+    h.ports.fs.emit(PATH);
+    await settle();
+    slowPick.release();
+    await switching;
+    h.content.type("other and more");
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md"]);
+    expect(h.ports.fs.files.get("/p/b.md")?.text).toBe("other and more");
+    expect(diskText(h)).toBe("external");
+  });
+
+  it("does not hold up saving while an error is shown", async () => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    h.content.type("mine");
+    vi.spyOn(h.ports.fs, "writeText").mockRejectedValueOnce(new Error("disk full"));
+    h.ports.dialogs.showError = () => new Promise(() => undefined);
+    void h.doc.save();
+    await settle();
+    void h.doc.save();
+    await settle();
     expect(diskText(h)).toBe("mine");
   });
 
@@ -376,6 +466,31 @@ describe("bindDocument: saving over a file changed outside the app", () => {
     expect(h.doc.path()).toBe(PATH);
     gate.release();
     expect(await Promise.all([saving, renaming])).toEqual([true, true]);
+    expect(h.ports.fs.files.has(PATH)).toBe(false);
+    expect(h.ports.fs.files.get("/p/b.md")?.text).toBe("mine");
+  });
+
+  it("renames only after a second change reported during a slow read is settled", async () => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    vi.spyOn(h.ports.fs, "writeText").mockRejectedValueOnce(new Error("disk full"));
+    h.content.type("mine");
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    const answer = holdQuestion(h);
+    const slowRead = h.ports.fs.gateRead(PATH);
+    h.ports.fs.emit(PATH);
+    await settle();
+    h.ports.fs.files.get(PATH)!.text = "external";
+    h.ports.fs.emit(PATH);
+    const renaming = h.doc.rename("b");
+    await settle();
+    slowRead.release();
+    await settle();
+    expect(h.doc.path()).toBe(PATH);
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md"]);
+    answer("keep");
+    expect(await renaming).toBe(true);
+    await settle();
     expect(h.ports.fs.files.has(PATH)).toBe(false);
     expect(h.ports.fs.files.get("/p/b.md")?.text).toBe("mine");
   });

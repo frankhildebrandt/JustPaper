@@ -82,22 +82,23 @@ export function bindDocument(
   const sessionListeners = new Set<() => void>();
   const stateListeners = new Set<() => void>();
 
+  const queue = createWriteQueue();
   const diskSync = bindDiskSync({
     store,
     fs,
     dialogs,
     buffer,
-    writeTo: (path) => saving.writeTo(path),
+    queue,
+    overwrite: (path) => saving.overwrite(path),
   });
   const saving = bindSaving({
     store,
     fs,
     dialogs,
     buffer,
-    queue: createWriteQueue(),
-    isConflictPending: diskSync.isConflictPending,
-    resolveDivergence: diskSync.handleExternalChange,
-    divergenceSettled: diskSync.whenSettled,
+    queue,
+    reconcile: diskSync.reconcile,
+    openQuestion: diskSync.openQuestion,
   });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
@@ -111,7 +112,7 @@ export function bindDocument(
     saving,
     fileOps,
   });
-  const rename = bindRenaming({ store, fs, dialogs, saving, history });
+  const rename = bindRenaming({ store, fs, dialogs, queue, saving, history });
 
   const stopStore = store.subscribe((previous, current) => {
     carets.persist();
