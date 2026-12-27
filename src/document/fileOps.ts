@@ -41,6 +41,8 @@ type FileOpsDeps = {
   saving: Saving;
   carets: CaretMemory;
   history: NavigationHistory;
+  /** Runs once another document is in the editor. */
+  onSwitch: () => void;
 };
 
 /**
@@ -48,7 +50,7 @@ type FileOpsDeps = {
  * writes and asks about unsaved changes, so no edit is lost on the way.
  */
 export function bindFileOps(deps: FileOpsDeps): FileOps {
-  const { store, fs, dialogs, buffer, queue, saving, carets, history } = deps;
+  const { store, fs, dialogs, buffer, queue, saving, carets, history, onSwitch } = deps;
   let latestRequest = 0;
 
   /**
@@ -95,6 +97,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     history.remember(previous.path, path);
     const session = recordSnapshot(store.get(), path, text);
     store.set(asTypstMain ? applyOpenTypstDocument(session, path) : session);
+    onSwitch();
     buffer.content.focus();
     buffer.content.revealCaret();
   };
@@ -104,6 +107,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     buffer.load("", { lineEnding: "\n" });
     history.remember(previous.path, null);
     store.set(applyNew(store.get()));
+    onSwitch();
   };
 
   /**

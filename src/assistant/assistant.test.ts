@@ -125,6 +125,15 @@ it("shows only the answer to the latest request and cancels when closed", async 
   expect(root.hidden).toBe(true);
 });
 
+it("cancels a running request when the panel is closed from outside", async () => {
+  answer = () => new Promise(() => undefined);
+  void assistant().improve();
+  await vi.waitFor(() => expect(root.textContent).toContain("Abbrechen"));
+  textPanel.close();
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(root.hidden).toBe(true);
+});
+
 it("gives way to another helper for good, whatever the answer brings", async () => {
   let finish: (value: AssistantAnswer) => void = () => undefined;
   answer = () => new Promise((resolve) => (finish = resolve));

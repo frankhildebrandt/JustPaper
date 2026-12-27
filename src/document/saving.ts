@@ -65,6 +65,9 @@ export function bindSaving(deps: SavingDeps): Saving {
     origin: WriteOrigin,
     message: string,
   ): Promise<false> => {
+    if (store.get().path === path) {
+      store.set({ ...store.get(), hasSaveFailed: true });
+    }
     if (origin === "user" || reportedFailure !== path) {
       reportedFailure = path;
       await dialogs.showError(message);

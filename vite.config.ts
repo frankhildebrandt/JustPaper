@@ -8,6 +8,9 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
   },
 
+  // The word search loads its lists on demand, which only modules can do.
+  worker: { format: "es" },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

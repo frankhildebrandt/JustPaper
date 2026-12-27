@@ -1,4 +1,4 @@
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, isolateHistory } from "@codemirror/commands";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { Compartment, EditorState, type ChangeDesc } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
@@ -92,8 +92,11 @@ export type PaperEditor = {
   isSelectionEmpty: () => boolean;
   caretScreenBox: () => CaretScreenBox | null;
   replaceRange: (from: number, to: number, text: string) => void;
-  /** Applies changes the writer picked, as one step of the undo history. */
-  change: (changes: readonly TextChange[]) => void;
+  /**
+   * Applies changes the writer picked, as one step of the undo history. `caret`
+   * is its place in the new text; without one it moves along with the text.
+   */
+  change: (changes: readonly TextChange[], caret?: number) => void;
   offsetAtClientPoint: (clientX: number, clientY: number) => number | undefined;
   revealCaret: () => void;
   isReading: () => boolean;
@@ -145,6 +148,7 @@ export function bindPaperEditor(
   const spellcheck = new Compartment();
   const ownSpelling = spellingPort ? wholeTextSpelling(spellingPort) : [];
   const caretListeners = new Set<() => void>();
+  const measureListeners = new Set<() => void>();
   const editListeners = new Set<(changes: ChangeDesc) => void>();
   const changeListeners = new Set<() => void>();
   const surfaceListeners = new Set<() => void>();
@@ -209,6 +213,9 @@ export function bindPaperEditor(
           }
           if (update.docChanged || update.selectionSet) {
             notify(caretListeners);
+          }
+          if (update.heightChanged || update.viewportChanged) {
+            notify(measureListeners);
           }
         }),
       ],
@@ -306,9 +313,16 @@ export function bindPaperEditor(
         selection: { anchor: insertFrom + text.length },
       });
     },
-    change: (changes) => {
+    change: (changes, caret) => {
       if (!reading) {
-        view.dispatch({ changes, userEvent: PICKED_SUGGESTION, scrollIntoView: true });
+        const selection = caret === undefined ? undefined : { anchor: caret };
+        view.dispatch({
+          changes,
+          selection,
+          userEvent: PICKED_SUGGESTION,
+          annotations: isolateHistory.of("full"),
+          scrollIntoView: true,
+        });
       }
     },
     offsetAtClientPoint: (clientX, clientY) =>
@@ -372,9 +386,11 @@ export function bindPaperEditor(
     contentElement: view.contentDOM,
     typewriterTarget: {
       scrollElement: view.scrollDOM,
+      contentElement: view.contentDOM,
       isFocused: () => view.hasFocus,
       measureCaretTopPx: () => measureEditorCaretTopPx(view),
       onCaretMoved: onCaretOrDoc,
+      onMeasured: (listener) => subscribe(measureListeners, listener),
     },
     onChange: (listener) => subscribe(changeListeners, listener),
     onCaretOrDoc,
@@ -390,6 +406,7 @@ export function bindPaperEditor(
       view.contentDOM.removeEventListener("keydown", onLinkHelperKeyDown, true);
       selectionLock.destroy();
       caretListeners.clear();
+      measureListeners.clear();
       editListeners.clear();
       changeListeners.clear();
       surfaceListeners.clear();
@@ -444,13 +461,12 @@ function webSpellcheck(enabled: boolean) {
 }
 
 /**
- * Measures the caret line's Y offset inside the CodeMirror scroller.
+ * Measures the caret line's Y offset inside the CodeMirror scroller. Where a line
+ * wraps, the caret is drawn on the side it came from. Far out of sight nothing
+ * is drawn, so there the start of its paragraph has to do.
  */
 function measureEditorCaretTopPx(view: EditorView): number {
-  const coords = view.coordsAtPos(view.state.selection.main.head);
-  if (!coords) {
-    return parseFloat(getComputedStyle(view.contentDOM).paddingTop) || 0;
-  }
-  const scroller = view.scrollDOM.getBoundingClientRect();
-  return coords.top - scroller.top + view.scrollDOM.scrollTop;
+  const { head, assoc } = view.state.selection.main;
+  const top = view.coordsAtPos(head, assoc || 1)?.top ?? view.documentTop + view.lineBlockAt(head).top;
+  return top - view.scrollDOM.getBoundingClientRect().top + view.scrollDOM.scrollTop;
 }

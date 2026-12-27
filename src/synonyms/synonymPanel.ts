@@ -4,17 +4,27 @@ import { bindWordHelp, type WordEditor, type WordHelp, type WordTarget } from ".
 import type { WordGroup, WordPanel, WordResults } from "../wordPanel";
 import { wordsOf } from "../writing/words";
 import { foldWord, type Entry } from "./meanings";
-import { sentenceCase } from "./sentenceCase";
-import { findSynonyms } from "./thesaurus";
+import { sentenceCase, startsSentence } from "./sentenceCase";
+import type { findSynonyms } from "./thesaurus";
 
 /** Offers synonyms for the word at the caret or the selected ones, by meaning. */
-export function bindSynonyms(editor: WordEditor, panel: WordPanel, settings: Pick<SettingsBinding, "get">): WordHelp {
+export function bindSynonyms(
+  editor: WordEditor,
+  panel: WordPanel,
+  settings: Pick<SettingsBinding, "get">,
+  find: typeof findSynonyms,
+): WordHelp {
   return bindWordHelp(editor, panel, settings, {
     title: "Synonyme für",
     target: targetIn,
-    load: async (query, language, withCrude) => {
+    load: async (query, language, withCrude, target) => {
       const phrase = wordsOf(query.normalize()).map(({ text }) => text).join(" ");
-      return phrase === "" ? { groups: [], note: "" } : resultsOf(phrase, await findSynonyms(phrase, language, withCrude));
+      if (phrase === "") {
+        return { groups: [], note: "" };
+      }
+      const entries = await find(phrase, language, withCrude);
+      const isFirstWord = target.startsSentence && query === target.queries[0];
+      return resultsOf(phrase, isFirstWord ? lowerCaseFirst(entries) : entries);
     },
     fit: (word, editor, place) => sentenceCase(word, editor.getDocument(), editor.getProse(), place),
   });
@@ -22,13 +32,22 @@ export function bindSynonyms(editor: WordEditor, panel: WordPanel, settings: Pic
 
 function targetIn(editor: WordEditor): WordTarget {
   const selection = editor.getSelection();
-  const words = phraseAt(editor.getDocument(), editor.getProse(), selection);
+  const [text, prose] = [editor.getDocument(), editor.getProse()];
+  const words = phraseAt(text, prose, selection);
+  const from = words[0]?.from ?? selection.to;
   const phrase = words.map(({ text }) => text).join(" ").normalize();
   return {
-    from: words[0]?.from ?? selection.to,
+    from,
     to: words.at(-1)?.to ?? selection.to,
     queries: phrase === "" ? [] : [phrase],
+    startsSentence: startsSentence(text, prose, from),
   };
+}
+
+/** "Alles ist gut" is about "alles" rather than a form of "All". */
+function lowerCaseFirst(entries: readonly Entry[]): Entry[] {
+  const isLowerCase = ({ word }: Entry): boolean => /^\p{Ll}/u.test(word);
+  return [...entries.filter(isLowerCase), ...entries.filter((entry) => !isLowerCase(entry))];
 }
 
 /** Tells the base forms unless it is just the word itself, and heads the meanings with them if there are several. */

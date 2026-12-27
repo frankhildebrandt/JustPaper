@@ -4,7 +4,7 @@ import { bindWordHelp, type WordEditor, type WordHelp, type WordTarget } from ".
 import type { WordGroup, WordPanel } from "../wordPanel";
 import { countSyllables } from "../writing/syllables";
 import { wordsOf } from "../writing/words";
-import { findRhymes, type FoundRhymes } from "./dictionaries";
+import type { findRhymes, FoundRhymes } from "./dictionaries";
 import { RhymeKind } from "./rhymeKind";
 import { rhymeTarget } from "./rhymeTarget";
 
@@ -19,13 +19,18 @@ const LOOSE = [
 ];
 
 /** Offers rhymes for the words at hand, or for the last one of the line above. */
-export function bindRhymes(editor: WordEditor, panel: WordPanel, settings: Pick<SettingsBinding, "get">): WordHelp {
+export function bindRhymes(
+  editor: WordEditor,
+  panel: WordPanel,
+  settings: Pick<SettingsBinding, "get">,
+  find: typeof findRhymes,
+): WordHelp {
   return bindWordHelp(editor, panel, settings, {
     title: "Reime auf",
     target: targetIn,
     load: async (query, language, withCrude) => {
       const spoken = spokenWords(query).slice(-MAX_PHRASE);
-      const groups = spoken.length === 0 ? [] : grouped(await findRhymes(spoken, language, withCrude), spoken);
+      const groups = spoken.length === 0 ? [] : grouped(await find(spoken, language, withCrude), spoken);
       return { groups, note: groups.length === 0 ? "Keine Reime gefunden" : "" };
     },
   });

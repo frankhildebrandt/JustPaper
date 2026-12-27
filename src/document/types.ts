@@ -48,6 +48,8 @@ export type DocumentBinding = {
   /** Adopts recent files that another window opened. */
   reloadRecents: () => void;
   isDirty: () => boolean;
+  /** Whether unsaved text gets to disk on its own; not after a failure or without a file. */
+  savesItself: () => boolean;
   prepareToQuit: () => Promise<boolean>;
   /** Registers work that runs after the user agreed to quit, right before the window closes. */
   addQuitTask: (task: () => Promise<void>) => () => void;
@@ -55,6 +57,8 @@ export type DocumentBinding = {
   goForward: () => Promise<void>;
   onRecentsChange: (listener: () => void) => () => void;
   onSessionChange: (listener: () => void) => () => void;
+  /** Reports that another text took the place of the open one, unlike a new name for it. */
+  onDocumentSwitch: (listener: () => void) => () => void;
   /** Reports every session update, including a save of the same file. */
   onStateChange: (listener: () => void) => () => void;
   disconnect: () => void;

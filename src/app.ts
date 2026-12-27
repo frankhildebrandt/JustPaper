@@ -33,6 +33,7 @@ import { bindStartHint } from "./startHint";
 import { bindStatusBar } from "./statusBar";
 import { bindSynonyms } from "./synonyms/synonymPanel";
 import { bindTextPanel } from "./textPanel";
+import { closePanelWithText, panelCommands } from "./textPanelUse";
 import { bindTheme } from "./theme";
 import { bindUpdates } from "./updates/bindUpdates";
 import { bindViewMode } from "./viewMode";
@@ -46,6 +47,7 @@ import {
   isWindowsChrome,
 } from "./windowChrome";
 import type { AppWindows, Opening } from "./windows/appWindows";
+import { createSearches } from "./wordHelp/searches";
 import { createWordPanel } from "./wordPanel";
 import { DAILY_WORDS_KEY } from "./writing/dailyWords";
 
@@ -91,6 +93,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     path: paperDoc.path,
     projectRoot: paperDoc.projectRoot,
     isDirty: paperDoc.isDirty,
+    savesItself: paperDoc.savesItself,
     text: editor.getDocument,
     selectedText: editor.getSelectedText,
     caret: editor.caretPosition,
@@ -145,8 +148,9 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   const textPanelRoot = requiredElement("text-panel");
   const textPanel = bindTextPanel(textPanelRoot, () => resumeWriting(editor));
   keepCaretAbove(textPanelRoot, editor, host);
-  const rhymes = bindRhymes(editor, createWordPanel(textPanel, "Reime"), settings);
-  const synonyms = bindSynonyms(editor, createWordPanel(textPanel, "Synonyme"), settings);
+  const searches = createSearches();
+  const rhymes = bindRhymes(editor, createWordPanel(textPanel, "Reime"), settings, searches.rhymes);
+  const synonyms = bindSynonyms(editor, createWordPanel(textPanel, "Synonyme"), settings, searches.synonyms);
   const assistant = createAssistant({
     editor,
     panel: bindAssistantPanel(textPanel),
@@ -155,6 +159,8 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     openSettings: openAssistantSettings,
     openUrl: (url) => void openExternalUrl(url),
   });
+  closePanelWithText(textPanel, editor, paperDoc);
+  const helpers = panelCommands({ rhymes, synonyms, assistant }, settingsPage.isOpen);
   const specs = (): SubmenuSpec[] =>
     menuSpecs({
       windows,
@@ -163,7 +169,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       project,
       settings,
       appWindows,
-      assistant,
+      ...helpers,
       openSettings: () => {
         void account.refresh();
         settingsPage.open();
@@ -171,8 +177,6 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       openAssistantSettings,
       openCommands: () => openCommands(palette, specs, windows),
       openOutline: () => openOutline(palette, editor),
-      openRhymes: rhymes.open,
-      openSynonyms: synonyms.open,
     });
   const menu = bindAppMenu(specs, appWindows);
   const refreshStartHint = installStartHint(editor, paperDoc, project, windows);
@@ -198,8 +202,6 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   };
 
   paperDoc.onSessionChange(() => {
-    rhymes.close();
-    synonyms.close();
     syncDocument();
     syncLinkHelper.forgetFiles();
     menu.rebuild();

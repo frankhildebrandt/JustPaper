@@ -4,6 +4,8 @@ import { dirName } from "./projectPath";
 export type DocumentSession = {
   path: string | null;
   lastSaved: string;
+  /** Whether the last attempt to save failed. */
+  hasSaveFailed: boolean;
   recents: string[];
   projectRoot: string | null;
   typstMain: string | null;
@@ -13,7 +15,14 @@ export type DocumentSession = {
  * Starts an untitled session, optionally restoring recent files.
  */
 export function createDocumentSession(recents: string[] = []): DocumentSession {
-  return { path: null, lastSaved: "", recents, projectRoot: null, typstMain: null };
+  return {
+    path: null,
+    lastSaved: "",
+    hasSaveFailed: false,
+    recents,
+    projectRoot: null,
+    typstMain: null,
+  };
 }
 
 /**
@@ -45,7 +54,7 @@ export function diskChangeAction(
  * Returns an untitled session that keeps recents and the project root.
  */
 export function applyNew(session: DocumentSession): DocumentSession {
-  return { ...session, path: null, lastSaved: "" };
+  return { ...session, path: null, lastSaved: "", hasSaveFailed: false };
 }
 
 /**
@@ -60,6 +69,7 @@ export function recordSnapshot(
     ...session,
     path,
     lastSaved: content,
+    hasSaveFailed: false,
     recents: rememberRecent(session.recents, path),
   };
 }

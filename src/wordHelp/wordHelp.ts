@@ -10,22 +10,24 @@ const CONTEXT = 600;
 
 export type WordEditor = Pick<
   PaperEditor,
-  | "change" | "follow" | "getDocument" | "getProse" | "getSelection" | "headings" | "isReading" | "onChange"
-  | "onSurfaceChange" | "revealCaret" | "setCaretOffset"
+  "change" | "follow" | "getDocument" | "getProse" | "getSelection" | "headings" | "isReading" | "onChange" | "revealCaret"
 >;
 
-/** What to look up, the likeliest first, and the range a picked word goes to. */
-export type WordTarget = SourceRange & { queries: readonly string[] };
+/**
+ * What to look up, the likeliest first, and the range a picked word goes to. At
+ * the start of a sentence, a capital tells nothing about the first query.
+ */
+export type WordTarget = SourceRange & { queries: readonly string[]; startsSentence?: boolean };
 
 export type WordHelper = {
   title: string;
   target: (editor: WordEditor) => WordTarget;
-  load: (query: string, language: Language, withCrude: boolean) => Promise<WordResults>;
+  load: (query: string, language: Language, withCrude: boolean, target: WordTarget) => Promise<WordResults>;
   /** Fits a picked word into the place it goes to. */
   fit?: (word: string, editor: WordEditor, place: SourceRange) => string;
 };
 
-export type WordHelp = { open: () => void; close: () => void };
+export type WordHelp = { open: () => void };
 
 /**
  * Offers other words for the ones at hand below the text. A picked one replaces
@@ -44,19 +46,18 @@ export function bindWordHelp(
     }
     const target = findTarget(editor);
     const language = guessLanguage(editor.getDocument().slice(Math.max(0, target.from - CONTEXT), target.to + CONTEXT));
-    const { crudeWords } = settings.get();
     const words = editor.follow(target);
     const showEffect = (): void => {
       const place = words.place();
       const replaced = place && editor.getDocument().slice(place.from, place.to);
       panel.showEffect(replaced ? `ersetzt „${replaced}“` : "am Cursor einfügen");
     };
-    const stops = [words.stop, editor.onChange(showEffect), editor.onSurfaceChange(closeForReading)];
+    const stops = [words.stop, editor.onChange(showEffect)];
 
     panel.open({
       title,
       queries: target.queries,
-      load: (query) => load(query, language, crudeWords),
+      load: (query) => load(query, language, settings.get().crudeWords, target),
       onPick: (word) => {
         const place = words.place() ?? caretOf(editor);
         insertWord(editor, place, fit(word, editor, place));
@@ -66,13 +67,7 @@ export function bindWordHelp(
     showEffect();
   };
 
-  const closeForReading = (): void => {
-    if (editor.isReading()) {
-      panel.close();
-    }
-  };
-
-  return { open, close: panel.close };
+  return { open };
 }
 
 function caretOf(editor: WordEditor): SourceRange {
@@ -82,7 +77,6 @@ function caretOf(editor: WordEditor): SourceRange {
 
 function insertWord(editor: WordEditor, place: SourceRange, word: string): void {
   const { change, caret } = wordChange(editor.getDocument(), place, word);
-  editor.change([change]);
-  editor.setCaretOffset(caret);
+  editor.change([change], caret);
   editor.revealCaret();
 }

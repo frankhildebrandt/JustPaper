@@ -9,6 +9,9 @@ export type PanelArea = {
 export type TextPanel = {
   /** Sets up a helper; `onLeave` runs when its content goes away, for whatever reason. */
   area: (label: string, onLeave: () => void) => PanelArea;
+  isOpen: () => boolean;
+  /** Closes the panel, whichever helper has it. */
+  close: () => void;
 };
 
 /**
@@ -47,6 +50,8 @@ export function bindTextPanel(root: HTMLElement, onClose: () => void): TextPanel
   });
 
   return {
+    isOpen: () => !root.hidden,
+    close,
     area: (label, onLeave) => ({
       show: (heading, body) => {
         const isOpening = leave !== onLeave;

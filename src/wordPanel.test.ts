@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { bindTextPanel } from "./textPanel";
 import { createWordPanel, type WordResults } from "./wordPanel";
 
@@ -89,6 +89,18 @@ it("waits for the result of the last word before Enter picks", async () => {
   expect(words()).not.toContain("a1");
 });
 
+it("shows the last answer when the writer comes back to a word", async () => {
+  const answers: ((results: WordResults) => void)[] = [];
+  const { type, words } = mount(() => new Promise((resolve) => answers.push(resolve)));
+  type("b");
+  type("a");
+  answers[2](found("neu"));
+  await settle();
+  answers[0](found("alt"));
+  await settle();
+  expect(words()[0]).toBe("neu1");
+});
+
 it("offers no words of the last search while the next one runs, and forgets Enter when the word changes", async () => {
   const waiting = new Map<string, () => void>();
   const { type, press, words, onPick, input } = mount((query) =>
@@ -147,4 +159,28 @@ it("shows the note above the groups, a label at its word, and the title of a qui
   press("Enter");
   await settle();
   expect(onPick).toHaveBeenCalledExactlyOnceWith("Hütte");
+});
+
+it("says that the dictionary is loading only when that takes a while, also while the writer types on", async () => {
+  vi.useFakeTimers();
+  onTestFinished(() => void vi.useRealTimers());
+  const waiting = new Map<string, () => void>();
+  const { root, type, words } = mount((query) => new Promise((resolve) => waiting.set(query, () => resolve(found(query)))));
+  const note = () => root.querySelector(".word-panel-note")?.textContent;
+  await vi.advanceTimersByTimeAsync(150);
+  expect(note()).toBeUndefined();
+  type("ab");
+  await vi.advanceTimersByTimeAsync(50);
+  expect(note()).toBe("Wörterbuch wird geladen …");
+  type("abc");
+  expect(note()).toBe("Wörterbuch wird geladen …");
+  waiting.get("abc")!();
+  await vi.advanceTimersByTimeAsync(300);
+  expect([note(), words()[0]]).toEqual([undefined, "abc1"]);
+});
+
+it("tells when the dictionary cannot be loaded", async () => {
+  const { root } = mount(() => Promise.reject(new Error("broken")));
+  await settle();
+  expect(root.querySelector(".word-panel-note")!.textContent).toBe("Das Wörterbuch konnte nicht geladen werden.");
 });

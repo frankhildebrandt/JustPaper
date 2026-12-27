@@ -80,6 +80,7 @@ export function bindDocument(
   const carets = bindCaretMemory({ store, storage, buffer });
   const recentsListeners = new Set<() => void>();
   const sessionListeners = new Set<() => void>();
+  const switchListeners = new Set<() => void>();
   const stateListeners = new Set<() => void>();
 
   const queue = createWriteQueue();
@@ -103,7 +104,17 @@ export function bindDocument(
   });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
-  const fileOps = bindFileOps({ store, fs, dialogs, buffer, queue, saving, carets, history });
+  const fileOps = bindFileOps({
+    store,
+    fs,
+    dialogs,
+    buffer,
+    queue,
+    saving,
+    carets,
+    history,
+    onSwitch: () => switchListeners.forEach((listener) => listener()),
+  });
   const navigation = bindProjectNavigation({
     store,
     fs,
@@ -191,12 +202,17 @@ export function bindDocument(
       }
     },
     isDirty: () => isDirty(store.get(), buffer.text()),
+    savesItself: () => {
+      const { path, hasSaveFailed } = store.get();
+      return path !== null && !hasSaveFailed;
+    },
     prepareToQuit,
     addQuitTask: (task) => addListener(quitTasks, task),
     goBack: () => history.hop("back", store.get().path, (path) => fileOps.switchTo(path)),
     goForward: () => history.hop("forward", store.get().path, (path) => fileOps.switchTo(path)),
     onRecentsChange: (listener) => addListener(recentsListeners, listener),
     onSessionChange: (listener) => addListener(sessionListeners, listener),
+    onDocumentSwitch: (listener) => addListener(switchListeners, listener),
     onStateChange: (listener) => addListener(stateListeners, listener),
     disconnect: (): void => {
       carets.persist();
@@ -210,6 +226,7 @@ export function bindDocument(
       unlistenClose?.();
       recentsListeners.clear();
       sessionListeners.clear();
+      switchListeners.clear();
       stateListeners.clear();
     },
   };

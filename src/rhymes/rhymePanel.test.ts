@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { undo } from "@codemirror/commands";
+import { redo, undo } from "@codemirror/commands";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { PICKED_SUGGESTION } from "../markdown/draftMode";
 import { mountEditor } from "../markdown/editor.testkit";
@@ -23,7 +23,7 @@ function mountRhymes(text: string, caret = text.length) {
   root.hidden = true;
   document.body.append(root);
   const settings = { ...DEFAULT_SETTINGS };
-  const { open } = bindRhymes(editor, createWordPanel(bindTextPanel(root, () => {}), "Reime"), { get: () => settings });
+  const { open } = bindRhymes(editor, createWordPanel(bindTextPanel(root, () => {}), "Reime"), { get: () => settings }, findRhymes);
   const input = () => root.querySelector("input")!;
   const texts = (selector: string) => [...root.querySelectorAll(selector)].map((node) => node.textContent);
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -58,6 +58,14 @@ it("rhymes a new line with the last one and takes the rhyme back in one step", a
   expect(typed).not.toHaveBeenCalled();
   undo(view);
   expect(editor.getDocument()).toBe("In tiefer Nacht\nmit aller ");
+});
+
+it("puts the caret behind the rhyme again when it is redone", async () => {
+  const { editor, view, pick } = mountRhymes("In tiefer Nacht!", 12);
+  await pick("Schlacht", "Nacht");
+  undo(view);
+  redo(view);
+  expect([editor.getDocument(), editor.getCaretOffset()]).toEqual(["In tiefer Schlacht!", 18]);
 });
 
 it("keeps the rhyme when only the words typed right behind it are undone", async () => {
@@ -120,12 +128,11 @@ it("groups the rhymes, with those over several syllables first for long words", 
   expect(texts("h3")[0]).toBe("Rein");
 });
 
-it("offers crude words only with the setting, from the next opening on", async () => {
+it("offers crude words only with the setting, from the next search on", async () => {
   const { start, look, settings } = mountRhymes("");
   await start();
   expect(await look("Barsch")).not.toContain("Arsch");
   settings.crudeWords = true;
-  await start();
   expect(await look("Barsch")).toContain("Arsch");
 });
 
@@ -171,13 +178,9 @@ it.each([
   expect(editor.getDocument()).toBe(expected);
 });
 
-it("closes when reading begins, and stays closed while reading", async () => {
+it("stays closed while reading", async () => {
   const { editor, root, start } = mountRhymes("In tiefer Nacht");
-  await start();
-  editor.setDrafting(true);
-  expect(root.hidden).toBe(false);
   editor.setReading(true);
-  expect(root.hidden).toBe(true);
   await start();
   expect(root.hidden).toBe(true);
 });

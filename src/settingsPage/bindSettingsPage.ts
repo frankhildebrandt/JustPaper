@@ -12,6 +12,7 @@ export type SettingsPage = {
   /** Opens the page, at the section with `sectionId` if one is given. */
   open: (sectionId?: string) => void;
   close: () => void;
+  isOpen: () => boolean;
   refresh: () => void;
 };
 
@@ -76,6 +77,7 @@ export function bindSettingsPage(root: HTMLElement, options: SettingsPageOptions
       root.focus();
     },
     close,
+    isOpen: () => isOpen,
     refresh: () => {
       if (isOpen) {
         render();

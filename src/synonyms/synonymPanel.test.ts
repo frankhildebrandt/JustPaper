@@ -26,8 +26,7 @@ async function mountSynonyms(text: string, caret = text.length, prepare: (editor
   root.hidden = true;
   document.body.append(root);
   const settings = { ...DEFAULT_SETTINGS };
-  const help = bindSynonyms(editor, createWordPanel(bindTextPanel(root, () => {}), "Synonyme"), { get: () => settings });
-  help.open();
+  bindSynonyms(editor, createWordPanel(bindTextPanel(root, () => {}), "Synonyme"), { get: () => settings }, findSynonyms).open();
   await settle();
   const input = root.querySelector("input")!;
   const look = async (query: string) => {
@@ -38,7 +37,7 @@ async function mountSynonyms(text: string, caret = text.length, prepare: (editor
   const note = () => root.querySelector(".word-panel-results .word-panel-note")?.textContent;
   const buttons = () => [...root.querySelectorAll<HTMLElement>(".word-panel-word")];
   const pick = (word: string) => buttons().find((button) => button.firstChild!.textContent === word)!.click();
-  return { editor, view, root, typed, settings, help, input, look, note, buttons, pick };
+  return { editor, view, root, typed, settings, input, look, note, buttons, pick };
 }
 
 it("replaces the word at the caret without its note, and takes that back in one step", async () => {
@@ -78,6 +77,22 @@ it.each([
   expect(editor.getDocument()).toBe(expected);
 });
 
+it.each([
+  ["Alles ist gut", 3, "Gesucht unter „alles“ und „All“"],
+  ["Ja. Alles ist gut", 7, "Gesucht unter „alles“ und „All“"],
+  ["Im Allen und Alles", 18, "Gesucht unter „All“ und „alles“"],
+  ["Haus und Hof", 2, undefined],
+])("takes the capital at the start of a sentence for no sign of a noun in %j", async (text, caret, expected) => {
+  const { note } = await mountSynonyms(text, caret);
+  expect(note()).toBe(expected);
+});
+
+it("trusts a capital that was typed into the field", async () => {
+  const { look, note } = await mountSynonyms("Haus und Hof", 2);
+  await look("Alles");
+  expect(note()).toBe("Gesucht unter „All“ und „alles“");
+});
+
 it("starts empty without a word at the caret and then writes to it", async () => {
   const { editor, input, note, buttons, look, pick } = await mountSynonyms("Es ist ");
   expect([input.value, note(), buttons()]).toEqual(["", undefined, []]);
@@ -105,18 +120,11 @@ it("replaces the word while drafting and follows it while the writer goes on", a
   expect(editor.getDocument()).toBe("Mein Heim steht");
 });
 
-it("offers crude words only with the setting, from the next opening on", async () => {
-  const { settings, help, buttons } = await mountSynonyms("Hintern");
+it("offers crude words only with the setting, from the next search on", async () => {
+  const { settings, look, buttons } = await mountSynonyms("Hintern");
   const words = () => buttons().map((button) => button.firstChild!.textContent);
   expect(words()).not.toContain("Arsch");
   settings.crudeWords = true;
-  help.open();
-  await settle();
+  await look("Hintern");
   expect(words()).toContain("Arsch");
-});
-
-it("closes when reading begins", async () => {
-  const { editor, root } = await mountSynonyms("Haus");
-  editor.setReading(true);
-  expect(root.hidden).toBe(true);
 });

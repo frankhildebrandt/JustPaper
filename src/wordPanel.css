@@ -1,3 +1,8 @@
+/* Keeps its height whatever is found, so the text above stays where it is. */
+.text-panel:has(.word-panel-query) {
+  height: min(46vh, 340px);
+}
+
 .word-panel-queries {
   display: flex;
   flex: 1;
