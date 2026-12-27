@@ -1,10 +1,10 @@
 use std::{
     fs,
     io::ErrorKind,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
-use tauri::{scope::fs::Scope, AppHandle, Manager, Runtime};
+use tauri::{async_runtime::spawn_blocking, scope::fs::Scope, AppHandle, Manager, Runtime};
 use tauri_plugin_fs::FsExt;
 
 use crate::target::Target;
@@ -39,13 +39,37 @@ pub fn grant_document_access(app: AppHandle, path: PathBuf) -> Result<(), String
 }
 
 /**
- * Whether there is certainly no file at `path`; one out of our reach may still
- * be there. Off the main thread, as a drive that is gone can take minutes to
- * answer.
+ * Whether there is no file at `path`; fails when nobody can tell. The system is
+ * asked on a thread of its own, as a drive that is gone can take minutes.
  */
-#[tauri::command(async)]
-pub fn is_file_missing(path: PathBuf) -> bool {
-    fs::metadata(path).is_err_and(|error| error.kind() == ErrorKind::NotFound)
+#[tauri::command]
+pub async fn is_file_missing(app: AppHandle, path: PathBuf) -> Result<bool, String> {
+    let home = app.path().home_dir().map_err(|error| error.to_string())?;
+    let scope = app.fs_scope();
+    spawn_blocking(move || is_missing(&scope, &home, &path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+fn is_missing(scope: &Scope, home: &Path, path: &Path) -> Result<bool, String> {
+    if !is_within_reach(scope, home, path) {
+        return Err("not a document of this app".into());
+    }
+    match fs::metadata(path) {
+        Ok(_) => Ok(false),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(true),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// The capability file opens the home folder, `scope` holds what the user chose
+/// besides. The folder stands in for a link whose target is gone.
+fn is_within_reach(scope: &Scope, home: &Path, path: &Path) -> bool {
+    let is_plain =
+        path.is_absolute() && !path.components().any(|part| part == Component::ParentDir);
+    let is_chosen =
+        || scope.is_allowed(path) || path.parent().is_some_and(|folder| scope.is_allowed(folder));
+    is_plain && (path.starts_with(home) || is_chosen())
 }
 
 /// The file itself, its temporary sibling, and the bare folder path for the
@@ -65,7 +89,7 @@ fn allow_document(scope: &Scope, path: &Path) -> tauri::Result<()> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::{symlink, PermissionsExt};
     use tempfile::tempdir;
 
     #[test]
@@ -74,14 +98,59 @@ mod tests {
         let folder = dir.path().join("closed");
         let file = folder.join("a.md");
         fs::create_dir(&folder).unwrap();
-        assert!(is_file_missing(file.clone()));
+        let scope = empty_scope();
+        let look = || is_missing(&scope, dir.path(), &file);
+        assert_eq!(look(), Ok(true));
         fs::write(&file, "text").unwrap();
-        assert!(!is_file_missing(file.clone()));
+        assert_eq!(look(), Ok(false));
 
         fs::set_permissions(&folder, fs::Permissions::from_mode(0o000)).unwrap();
-        let is_missing = is_file_missing(file);
+        let closed = look();
         fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
-        assert!(!is_missing);
+        assert!(closed.is_err());
+    }
+
+    #[test]
+    fn tells_nothing_about_files_the_user_never_chose() {
+        let dir = tempdir().unwrap();
+        let home = dir.path().join("home");
+        let file = dir.path().join("elsewhere/a.md");
+        let scope = empty_scope();
+        assert!(is_missing(&scope, &home, &file).is_err());
+        assert!(is_missing(&scope, &home, &home.join("../elsewhere/a.md")).is_err());
+        assert!(is_missing(&scope, &home, Path::new("a.md")).is_err());
+
+        allow_document(&scope, &file).unwrap();
+        assert_eq!(is_missing(&scope, &home, &file), Ok(true));
+    }
+
+    #[test]
+    fn misses_the_deleted_target_of_a_link() {
+        let dir = tempdir().unwrap();
+        let folder = dir.path().canonicalize().unwrap();
+        let home = folder.join("home");
+        let target = folder.join("target.md");
+        for (name, points_to) in [
+            ("absolute.md", target.as_path()),
+            ("relative.md", Path::new("target.md")),
+        ] {
+            let link = folder.join(name);
+            fs::write(&target, "text").unwrap();
+            symlink(points_to, &link).unwrap();
+            let scope = empty_scope();
+            allow_document(&scope, &link).unwrap();
+            assert_eq!(is_missing(&scope, &home, &link), Ok(false));
+            fs::remove_file(&target).unwrap();
+            assert_eq!(is_missing(&scope, &home, &link), Ok(true));
+        }
+    }
+
+    fn empty_scope() -> Scope {
+        Scope::new(
+            &tauri::test::mock_app(),
+            &tauri::utils::config::FsScope::default(),
+        )
+        .unwrap()
     }
 
     #[test]
