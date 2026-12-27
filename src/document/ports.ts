@@ -23,8 +23,6 @@ export type FileSystemPort = {
   /** Creates an empty file; one that is already there stays as it is. */
   createFile: (path: string) => Promise<void>;
   exists: (path: string) => Promise<boolean>;
-  /** Whether a file is seen at `path`; may take long on a drive that is gone. */
-  isThere: (path: string) => Promise<boolean>;
   lstat: (path: string) => Promise<FileInfo>;
   mkdir: (path: string) => Promise<void>;
   rename: (from: string, to: string) => Promise<void>;

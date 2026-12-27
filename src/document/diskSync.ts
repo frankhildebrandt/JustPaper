@@ -5,26 +5,20 @@ import { baseName, dirName } from "../projectPath";
 import { readDisk, type DiskSnapshot } from "./diskText";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
-import type { MissingFile } from "./missingFile";
 import type { ConflictChoice, DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
 import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
 
 type Question = { path: string; settled: Promise<boolean> };
 
-export type Reconciled = FollowUp | "unreadable" | "missing" | undefined;
-
 type DiskSync = {
   follow: (path: string | null) => void;
   /**
    * Part of a queue step: takes over what changed on disk. Returns how the step
    * ends, "unreadable" when the file is there but must not be overwritten
-   * unseen, "missing" when there is none, or undefined when it holds nothing
-   * new. In the last two cases it may be written.
+   * unseen, or undefined when it holds nothing new and may be written.
    */
-  reconcile: () => Promise<Reconciled>;
-  /** Runs `reconcile` as a queue step of its own. */
-  refresh: () => Promise<boolean>;
+  reconcile: () => Promise<FollowUp | "unreadable" | undefined>;
   /** The result of the open conflict question, or null when none is open. */
   openQuestion: () => Promise<boolean> | null;
   disconnect: () => void;
@@ -36,7 +30,6 @@ type DiskSyncDeps = {
   dialogs: DialogPort;
   buffer: EditorBuffer;
   queue: WriteQueue;
-  missingFile: MissingFile;
   /** Writes the buffer to `path`, as a queue step. */
   overwrite: (path: string) => Promise<FollowUp>;
   /** Tells the user that `path` cannot be read and was left alone. */
@@ -46,13 +39,11 @@ type DiskSyncDeps = {
 /**
  * Keeps the open document in step with its file: reloads a clean buffer after
  * external edits, asks when both sides changed, and tells the user once per
- * file when the OS refuses to watch it. A file that stays away leaves its text
- * unsaved, so another one in its place is a change on both sides. Every look at
- * the file is one queue step; only the conflict question stays outside, and at
- * most one is open.
+ * file when the OS refuses to watch it. Every look at the file is one queue
+ * step; only the conflict question stays outside, and at most one is open.
  */
 export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
-  const { store, fs, dialogs, buffer, queue, missingFile } = deps;
+  const { store, fs, dialogs, buffer, queue } = deps;
   let question: Question | null = null;
   const unwatchable = new Set<string>();
 
@@ -132,7 +123,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     return () => settled;
   };
 
-  const reconcile = async (): Promise<Reconciled> => {
+  const reconcile = async (): Promise<FollowUp | "unreadable" | undefined> => {
     const { path } = store.get();
     if (path === null) {
       return undefined;
@@ -145,18 +136,13 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     if (buffer.generation() !== generation) {
       return () => false;
     }
-    if (disk === "missing") {
-      void missingFile.suspect();
-      return disk;
+    if (typeof disk === "string") {
+      return disk === "missing" ? undefined : disk;
     }
-    if (disk === "unreadable") {
-      return disk;
-    }
-    missingFile.dismiss(true);
     const session = store.get();
     const text = buffer.text();
     const action = diskChangeAction(text, session.lastSaved, disk.text);
-    if (action === "conflict" || (action === "reload" && session.isMissing)) {
+    if (action === "conflict") {
       return askOnce(path);
     }
     if (action === "reload") {
@@ -169,7 +155,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     return undefined;
   };
 
-  const refresh = (): Promise<boolean> =>
+  const onFileChanged = (): Promise<boolean> =>
     runStep(queue, async () => {
       const settled = await reconcile();
       return typeof settled === "function" ? settled : () => true;
@@ -189,14 +175,13 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       }
     },
     () => {
-      void refresh();
+      void onFileChanged();
     },
   );
 
   return {
     follow: watch.follow,
     reconcile,
-    refresh,
     openQuestion: () => question?.settled ?? null,
     disconnect: watch.disconnect,
   };

@@ -4,8 +4,6 @@ import { dirName } from "./projectPath";
 export type DocumentSession = {
   path: string | null;
   lastSaved: string;
-  /** Whether the file is gone or out of sight, so that only the editor may still have the text. */
-  isMissing: boolean;
   /** Whether the last attempt to save failed. */
   hasSaveFailed: boolean;
   recents: string[];
@@ -20,7 +18,6 @@ export function createDocumentSession(recents: string[] = []): DocumentSession {
   return {
     path: null,
     lastSaved: "",
-    isMissing: false,
     hasSaveFailed: false,
     recents,
     projectRoot: null,
@@ -29,11 +26,10 @@ export function createDocumentSession(recents: string[] = []): DocumentSession {
 }
 
 /**
- * Returns whether the editor holds text that is not on disk: it differs from the
- * last saved snapshot, or the file with that is gone.
+ * Returns whether the editor text differs from the last saved snapshot.
  */
 export function isDirty(session: DocumentSession, currentText: string): boolean {
-  return session.isMissing || currentText !== session.lastSaved;
+  return currentText !== session.lastSaved;
 }
 
 type DiskChangeAction = "ignore" | "reload" | "conflict";
@@ -58,7 +54,7 @@ export function diskChangeAction(
  * Returns an untitled session that keeps recents and the project root.
  */
 export function applyNew(session: DocumentSession): DocumentSession {
-  return { ...session, path: null, lastSaved: "", isMissing: false, hasSaveFailed: false };
+  return { ...session, path: null, lastSaved: "", hasSaveFailed: false };
 }
 
 /**
@@ -73,7 +69,6 @@ export function recordSnapshot(
     ...session,
     path,
     lastSaved: content,
-    isMissing: false,
     hasSaveFailed: false,
     recents: rememberRecent(session.recents, path),
   };

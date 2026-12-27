@@ -3,10 +3,8 @@ import { recordSnapshot, isDirty } from "../documentSession";
 import { withLineEnding, type LineEnding } from "../lineEndings";
 import { baseName } from "../projectPath";
 import { writeTextAtomically } from "./atomicWrite";
-import type { Reconciled } from "./diskSync";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
-import type { MissingFile } from "./missingFile";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
 import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
@@ -14,8 +12,7 @@ import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
 const AUTOSAVE_DELAY_MS = 800;
 const UNTITLED_FILE = "Unbenannt.md";
 
-/** A retry is an autosave made up for, once the file it missed is back. */
-type WriteOrigin = "user" | "autosave" | "retry";
+type WriteOrigin = "user" | "autosave";
 
 /** What to write, taken from the editor at one moment. */
 type Draft = { text: string; lineEnding: LineEnding; generation: number };
@@ -31,12 +28,7 @@ export type Saving = {
   saveAs: (defaultPath?: string) => Promise<boolean>;
   autosave: Debounced;
   flushPending: () => Promise<void>;
-  /**
-   * Lands pending writes, then asks about unsaved changes; true means nothing
-   * would be lost by leaving the document at once. Asks nothing once
-   * `isWanted` says that nobody wants to leave any more.
-   */
-  settle: (isWanted?: () => boolean) => Promise<boolean>;
+  confirmProceed: () => Promise<boolean>;
 };
 
 type SavingDeps = {
@@ -46,12 +38,11 @@ type SavingDeps = {
   buffer: EditorBuffer;
   queue: WriteQueue;
   /**
-   * Takes over what changed on disk; "unreadable" when the file must be left
-   * alone.
+   * Takes over what changed on disk; undefined when the file may be written,
+   * "unreadable" when it must be left alone.
    */
-  reconcile: () => Promise<Reconciled>;
+  reconcile: () => Promise<FollowUp | "unreadable" | undefined>;
   openQuestion: () => Promise<boolean> | null;
-  missingFile: MissingFile;
 };
 
 /**
@@ -60,10 +51,9 @@ type SavingDeps = {
  * comparing to recording. Saving the open document to its own file never
  * overwrites a change made on disk since the last save, nor a file that cannot
  * be read; `reconcile` takes care of it instead. Only `writeTo` and Save As overwrite.
- * An autosave does not bring back a file that was just deleted.
  */
 export function bindSaving(deps: SavingDeps): Saving {
-  const { store, fs, dialogs, buffer, queue, missingFile } = deps;
+  const { store, fs, dialogs, buffer, queue } = deps;
   let reportedFailure: string | null = null;
 
   /**
@@ -107,7 +97,6 @@ export function bindSaving(deps: SavingDeps): Saving {
     reportedFailure = null;
     if (buffer.generation() === draft.generation) {
       store.set(recordSnapshot(store.get(), path, draft.text));
-      missingFile.dismiss(true);
     }
     return () => true;
   };
@@ -137,17 +126,9 @@ export function bindSaving(deps: SavingDeps): Saving {
     if (path === null) {
       return () => false;
     }
-    if (settled === "unreadable") {
-      return () => reportUnreadable(path, origin);
-    }
-    if (settled === undefined || origin === "user" || store.get().isMissing) {
-      return write(path, origin, takeDraft());
-    }
-    if (origin === "autosave") {
-      return autosaveOnceBack;
-    }
-    missingFile.giveUp();
-    return () => false;
+    return settled === "unreadable"
+      ? () => reportUnreadable(path, origin)
+      : write(path, origin, takeDraft());
   };
 
   const saveAs = async (defaultPath?: string): Promise<boolean> => {
@@ -162,14 +143,11 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Compares with the last save only once earlier writes have landed, as they
    * may have saved text that was undone since.
    */
-  const autosaveStep = async (origin: "autosave" | "retry"): Promise<FollowUp> =>
-    isDirty(store.get(), buffer.text()) ? writeBack(origin) : () => true;
-
-  const autosaveOnceBack = async (): Promise<boolean> =>
-    (await missingFile.suspect()) && runStep(queue, () => autosaveStep("retry"));
+  const autosaveStep = async (): Promise<FollowUp> =>
+    isDirty(store.get(), buffer.text()) ? writeBack("autosave") : () => true;
 
   const autosave = bindDebounce(async () => {
-    await runStep(queue, () => autosaveStep("autosave"));
+    await runStep(queue, autosaveStep);
   }, AUTOSAVE_DELAY_MS);
 
   /**
@@ -187,31 +165,19 @@ export function bindSaving(deps: SavingDeps): Saving {
   };
 
   /**
-   * Asks about unsaved changes, and about a text whose file is gone; true means
-   * nothing would be lost by going on.
-   * Text typed while the save was running is asked about again, but nothing is
-   * asked for a request that is no longer wanted.
+   * Asks about unsaved changes; true means nothing would be lost by going on.
+   * Text typed while the save was running is asked about again.
    */
-  const confirmProceed = async (isWanted: () => boolean): Promise<boolean> => {
+  const confirmProceed = async (): Promise<boolean> => {
     if (!isDirty(store.get(), buffer.text())) {
       return true;
     }
-    if (!isWanted()) {
-      return false;
-    }
     const choice = await dialogs.askSaveChanges();
     if (choice === "save") {
-      return (await save()) && confirmProceed(isWanted);
+      return (await save()) && confirmProceed();
     }
     return choice === "discard";
   };
 
-  /** Asks last, so that nothing can happen between the answer and what follows. */
-  const settle = async (isWanted = () => true): Promise<boolean> => {
-    await flushPending();
-    await missingFile.notice();
-    return confirmProceed(isWanted);
-  };
-
-  return { writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, settle };
+  return { writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
 }

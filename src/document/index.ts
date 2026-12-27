@@ -11,7 +11,6 @@ import { createDefaultPorts } from "./defaultPorts";
 import { bindDiskSync } from "./diskSync";
 import { createEditorBuffer } from "./editorBuffer";
 import { bindFileOps } from "./fileOps";
-import { bindMissingFile } from "./missingFile";
 import { bindNavigationHistory } from "./navigationHistory";
 import { loadRecents, loadStoredSession, saveRecents } from "./persistence";
 import type { DocumentPorts } from "./ports";
@@ -85,20 +84,12 @@ export function bindDocument(
   const stateListeners = new Set<() => void>();
 
   const queue = createWriteQueue();
-  const missingFile = bindMissingFile({
-    store,
-    fs,
-    buffer,
-    queue,
-    refresh: () => void diskSync.refresh(),
-  });
   const diskSync = bindDiskSync({
     store,
     fs,
     dialogs,
     buffer,
     queue,
-    missingFile,
     overwrite: (path) => saving.overwrite(path),
     reportUnreadable: (path) => saving.reportUnreadable(path),
   });
@@ -110,7 +101,6 @@ export function bindDocument(
     queue,
     reconcile: diskSync.reconcile,
     openQuestion: diskSync.openQuestion,
-    missingFile,
   });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
@@ -123,7 +113,6 @@ export function bindDocument(
     saving,
     carets,
     history,
-    missingFile,
     onSwitch: () => switchListeners.forEach((listener) => listener()),
   });
   const navigation = bindProjectNavigation({
@@ -148,9 +137,6 @@ export function bindDocument(
       return;
     }
     sessionListeners.forEach((listener) => listener());
-    if (previous.path !== current.path) {
-      missingFile.dismiss(false);
-    }
     diskSync.follow(current.path);
     if (sameProject(previous, current)) {
       tags.indexOpenFile();
@@ -217,8 +203,8 @@ export function bindDocument(
     },
     isDirty: () => isDirty(store.get(), buffer.text()),
     savesItself: () => {
-      const { path, isMissing, hasSaveFailed } = store.get();
-      return path !== null && !isMissing && !hasSaveFailed;
+      const { path, hasSaveFailed } = store.get();
+      return path !== null && !hasSaveFailed;
     },
     prepareToQuit,
     addQuitTask: (task) => addListener(quitTasks, task),
@@ -231,7 +217,6 @@ export function bindDocument(
     disconnect: (): void => {
       carets.persist();
       saving.autosave.cancel();
-      missingFile.dismiss(false);
       diskSync.disconnect();
       tags.disconnect();
       stopStore();

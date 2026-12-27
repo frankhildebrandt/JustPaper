@@ -7,8 +7,3 @@ commands.allow = ["take_opening", "report_document", "open_window", "is_only_win
 identifier = "allow-grant-document-access"
 description = "Save and watch a document the user picked in a file dialog."
 commands.allow = ["grant_document_access"]
-
-[[permission]]
-identifier = "allow-is-file-there"
-description = "Ask whether the open document is still there."
-commands.allow = ["is_file_there"]

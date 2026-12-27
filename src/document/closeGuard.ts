@@ -10,9 +10,10 @@ export function createQuitPreparation(
   carets: CaretMemory,
   saving: Saving,
 ): () => Promise<boolean> {
-  return () => {
+  return async () => {
     carets.persist();
-    return saving.settle();
+    await saving.flushPending();
+    return saving.confirmProceed();
   };
 }
 
