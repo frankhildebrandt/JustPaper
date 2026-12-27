@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
+import { undo } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 import { expect, it, vi } from "vitest";
-import { mountEditor } from "./editor.testkit";
+import { mountEditor } from "../editor.testkit";
 
 /** Sends the event of the spelling menu that replaces `[from, to]`. */
 function correct(view: EditorView, from: number, to: number, data: string): InputEvent {
@@ -30,6 +31,30 @@ it.each([true, false])("corrects the misspelled word, not the selection (draft: 
   expect(editor.getDocument()).toBe("viel zu Hause");
   expect(editor.getSelection()).toEqual({ from: 0, to: 4 });
   expect(typed).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["the word itself", 5, 10],
+  ["a part of the word", 6, 8],
+  ["a caret in the word", 7, 7],
+])("puts the caret behind the correction of %s", (_, from, to) => {
+  const { editor, view } = mountEditor();
+  editor.setDocument("viel falsh", 1, true);
+  editor.select(from, to);
+  correct(view, 5, 10, "falsch");
+  expect(editor.getSelection()).toEqual({ from: 11, to: 11 });
+});
+
+it("is a step of its own to undo", () => {
+  const { editor, view } = mountEditor();
+  editor.setDocument("", 1, true);
+  view.dispatch({ changes: { from: 0, insert: "falsh" }, userEvent: "input.type" });
+  correct(view, 0, 5, "falsch");
+  view.dispatch({ changes: { from: 6, insert: "!" }, userEvent: "input.type" });
+  undo(view);
+  expect(editor.getDocument()).toBe("falsch");
+  undo(view);
+  expect(editor.getDocument()).toBe("falsh");
 });
 
 it("keeps the caret behind an automatic correction", () => {

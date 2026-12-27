@@ -1,12 +1,12 @@
 import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { PICKED_SUGGESTION } from "./draftMode";
+import { applyCorrection } from "./applyCorrection";
 
 /**
  * Applies a correction of the system's spelling check to the word it is meant
- * for, wherever the selection is, and marks it as a picked suggestion.
+ * for, wherever the selection is.
  */
-export function spellingCorrection(): Extension {
+export function systemCorrection(): Extension {
   return EditorView.domEventHandlers({
     beforeinput: (event, view) => {
       if (event.inputType !== "insertReplacementText" || view.state.readOnly) {
@@ -19,7 +19,7 @@ export function spellingCorrection(): Extension {
       }
       const from = view.posAtDOM(target.startContainer, target.startOffset);
       const to = view.posAtDOM(target.endContainer, target.endOffset);
-      view.dispatch({ changes: { from, to, insert }, userEvent: PICKED_SUGGESTION });
+      applyCorrection(view, { from, to }, insert);
       return true;
     },
   });

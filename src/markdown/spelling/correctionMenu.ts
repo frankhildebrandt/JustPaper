@@ -1,9 +1,9 @@
-import { isolateHistory } from "@codemirror/commands";
 import type { Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import type { PopUpEntry } from "../../menu/popUpMenu";
 import { separator, type ActionEntry } from "../../menu/spec";
 import type { SpellingIssue, SpellingPort } from "../../spelling/spellingPort";
+import { applyCorrection } from "./applyCorrection";
 import type { SpellingMarks } from "./spellingMarks";
 
 /**
@@ -29,7 +29,7 @@ export async function correctionEntries(
   });
   const corrections = await correctionsOf(port, doc.lineAt(issue.from), issue);
   const replacements = corrections.map((correction, index) =>
-    choice(`spelling-correction-${index}`, correction, () => correct(view, issue, correction)),
+    choice(`spelling-correction-${index}`, correction, () => applyCorrection(view, issue, correction)),
   );
   const word = doc.sliceString(issue.from, issue.to);
   return [
@@ -52,16 +52,6 @@ async function correctionsOf(
   return kind === "grammar"
     ? corrections
     : port.guesses(line.text, from - line.from, to - line.from).catch(() => []);
-}
-
-/** Replaces the passage as one step of the undo history. */
-function correct(view: EditorView, { from, to }: SpellingIssue, correction: string): void {
-  view.dispatch({
-    changes: { from, to, insert: correction },
-    selection: { anchor: from + correction.length },
-    annotations: isolateHistory.of("full"),
-    userEvent: "input.spelling",
-  });
 }
 
 /** A line that only informs. */
