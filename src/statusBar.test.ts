@@ -12,6 +12,7 @@ it("never promises a save that does not come", () => {
   expect(saveState("/a.md", false, true)).toBe("Gespeichert");
   expect(saveState("/a.md", true, true)).toBe("Wird gespeichert …");
   expect(saveState("/a.md", true, false)).toBe("Nicht gespeichert");
+  expect(saveState("/a.md", false, false)).toBe("Nicht gespeichert");
   expect(saveState(null, true, false)).toBe("Nicht gespeichert");
   expect(saveState(null, false, false)).toBe("Neues Dokument");
 });

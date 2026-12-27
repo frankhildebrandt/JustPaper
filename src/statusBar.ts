@@ -108,8 +108,11 @@ export function location(path: string | null, root: string | null): string {
 }
 
 export function saveState(path: string | null, isDirty: boolean, savesItself: boolean): string {
-  if (!isDirty) {
-    return path === null ? "Neues Dokument" : "Gespeichert";
+  if (path === null) {
+    return isDirty ? "Nicht gespeichert" : "Neues Dokument";
   }
-  return savesItself ? "Wird gespeichert …" : "Nicht gespeichert";
+  if (!savesItself) {
+    return "Nicht gespeichert";
+  }
+  return isDirty ? "Wird gespeichert …" : "Gespeichert";
 }
