@@ -25,6 +25,7 @@ import { bindPalette, type PaletteBinding } from "./palette";
 import { bindParagraphNav } from "./paragraphNav";
 import { bindProjectCommands, type ProjectCommands } from "./projectCommands";
 import { baseName } from "./projectPath";
+import { openRhymes } from "./rhymes/rhymePalette";
 import { bindSettings } from "./settings";
 import { installSettingsPage } from "./settingsPage";
 import { ASSISTANT_SECTION } from "./settingsPage/assistantSection";
@@ -161,6 +162,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       openAssistantSettings,
       openCommands: () => openCommands(palette, specs, windows),
       openOutline: () => openOutline(palette, editor),
+      openRhymes: () => openRhymes(palette, editor),
     });
   const menu = bindAppMenu(specs, appWindows);
   const refreshStartHint = installStartHint(editor, paperDoc, project, windows);

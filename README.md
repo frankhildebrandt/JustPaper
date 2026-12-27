@@ -11,6 +11,7 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 | **⌘F** | **Ctrl+F** | find and replace |
 | **⌘K** | **Ctrl+K** | jump to a chapter; shows the words of each |
 | **⇧⌘T** | **Ctrl+Shift+T** | typewriter: the line you write stays in the middle |
+| **⇧⌘D** | **Ctrl+Shift+D** | find rhymes |
 | **⇧⌘E** / **⇧⌘B** | **Ctrl+Shift+E** / **Ctrl+Shift+B** | improve a passage / check its facts with the AI |
 | **⇧⌘N** | **Ctrl+Shift+N** | new window |
 | **⇧⌘R** / **⇧⌘M** | **Ctrl+Shift+R** / **Ctrl+Shift+M** | reading mode / raw source |
@@ -20,6 +21,8 @@ The **Schreiben** menu keeps only the current line, sentence, paragraph, or chap
 - spelling and grammar, checked by the operating system while you type
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
+
+**Schreiben → Reime finden …** lists German and English rhymes for the word at the caret, or on a new line for the last word of the line above. It goes by sound, puts pure rhymes before rough ones, and works offline. **↩** puts the rhyme into the text.
 
 For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start. Under **Settings → Schreiben** you can set a daily goal; the status line then counts the words you typed today, without pasted or suggested text.
 
@@ -112,3 +115,5 @@ On macOS, `make install` builds the app and copies it to `/Applications`.
 Copyright (C) 2026 Frank Hildebrandt.
 
 JustPaper is **AGPLv3**. Bundled libraries are compatible (MIT, Apache-2.0, Unlicense, SIL OFL-1.1 for Courier Prime). See [LICENSE](LICENSE).
+
+The rhyme lists build on [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) (BSD style), and [german-wordlist](https://github.com/enz/german-wordlist) (CC0), and are licensed under CC BY-SA 4.0. All sources and notices: [`src/rhymes/data/SOURCES.md`](src/rhymes/data/SOURCES.md).

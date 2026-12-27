@@ -24,6 +24,8 @@ export type PaletteBinding = {
 
 export type PaletteOpenOptions = {
   placeholder: string;
+  /** Stands in the input at first, selected so that typing replaces it. */
+  query?: string;
   load: (query: string) => Promise<PaletteItem[]> | PaletteItem[];
   onPick: (item: PaletteItem, mode: PickMode) => void;
   /** Shown in the results area when `load` returns no items. */
@@ -266,9 +268,10 @@ export function bindPalette(
       active = 0;
       loadedQuery = "";
       queryInput.placeholder = options.placeholder;
-      queryInput.value = "";
+      queryInput.value = options.query ?? "";
       root.hidden = false;
       queryInput.focus();
+      queryInput.select();
       refresh();
     },
     close: (): void => close(),

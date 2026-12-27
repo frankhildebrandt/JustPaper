@@ -1,0 +1,22 @@
+/**
+ * A place where a word can rhyme: the sounds from a stressed vowel to the end,
+ * and the consonants in front of that vowel. The letters stand for sounds, not
+ * for spelling, one letter each.
+ */
+export type RhymePoint = { onset: string; tail: string };
+
+/** One way to say a word; the main stress comes first, a side stress may follow. */
+export type Pronunciation = readonly RhymePoint[];
+
+/** A language as the rhyme search sees it. */
+export type Lexicon = {
+  /** Every word, the most frequent first. */
+  words: readonly string[];
+  /** Whether `word` is listed, in upper or lower case. */
+  has: (word: string) => boolean;
+  /** All ways to say `word`; none if the language cannot tell. */
+  pronounce: (word: string) => readonly Pronunciation[];
+  /** Maps tails that rhyme only roughly to the same text, letter by letter. */
+  roughTail: (tail: string) => string;
+  syllables: (word: string) => number;
+};

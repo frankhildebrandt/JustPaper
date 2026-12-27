@@ -24,6 +24,7 @@ type MenuSpecDeps = {
   openAssistantSettings: () => void;
   openCommands: () => void;
   openOutline: () => void;
+  openRhymes: () => void;
 };
 
 /**
@@ -36,7 +37,7 @@ export function menuSpecs(deps: MenuSpecDeps): SubmenuSpec[] {
     appSubmenuSpec(windows, { ...deps, quit: appWindows.quit }),
     fileMenuSpec(paperDoc, () => appWindows.open()),
     editMenuSpec(editor),
-    writingMenuSpec(settings, editor),
+    writingMenuSpec(settings, editor, deps.openRhymes),
     assistantMenuSpec(deps.assistant, deps.openAssistantSettings),
     viewMenuSpec({ settings, editor, windows }),
     goMenuSpec(paperDoc, project, { openOutline: deps.openOutline, openGotoLine: editor.openGotoLine }),

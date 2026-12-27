@@ -7,15 +7,17 @@ import { switchEntries } from "./switchEntries";
 const FOCUS_CHOICES = HIGHLIGHT_CHOICES.map((choice) => ({ ...choice, text: `Fokus: ${choice.text}` }));
 
 /**
- * Describes the Writing menu: the typewriter, what stays in focus, and the
- * help shown in the text. Drafting belongs to the open window, so a new
+ * Describes the Writing menu: the typewriter, rhymes, what stays in focus, and
+ * the help shown in the text. Drafting belongs to the open window, so a new
  * start never surprises with a dead delete key.
  */
 export function writingMenuSpec(
   settings: SettingsBinding,
-  editor: Pick<PaperEditor, "isDrafting" | "setDrafting">,
+  editor: Pick<PaperEditor, "isDrafting" | "kind" | "setDrafting">,
+  openRhymes: () => void,
 ): SubmenuSpec {
   const { viewMode, highlightMode } = settings.get();
+  const isProse = editor.kind() !== "code";
   return {
     text: "Schreiben",
     entries: [
@@ -34,6 +36,14 @@ export function writingMenuSpec(
         text: "Entwurf ohne Löschen",
         checked: editor.isDrafting(),
         run: () => editor.setDrafting(!editor.isDrafting()),
+      },
+      {
+        kind: "action",
+        id: "writing-rhymes",
+        text: "Reime finden …",
+        accelerator: "Shift+CmdOrCtrl+D",
+        enabled: isProse,
+        run: isProse ? openRhymes : undefined,
       },
       separator,
       ...radioEntries(FOCUS_CHOICES, highlightMode, (next) => settings.update({ highlightMode: next })),

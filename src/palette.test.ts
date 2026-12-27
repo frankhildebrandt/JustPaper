@@ -194,3 +194,16 @@ it("finds source files but no images and opens a pick in a new window with Mod-E
   expect(openInNewWindow).toHaveBeenCalledWith("/p/config.lua", undefined);
   expect(doc.path()).toBeNull();
 });
+
+it("starts with a given query and selects it for typing over", async () => {
+  const palette = mount();
+  const search = { ...options((query) => [item(query)]), query: "Nacht" };
+  palette.open(search);
+  await flush();
+  expect(palette.results.textContent).toBe("Nacht");
+  const input = palette.root.querySelector("input")!;
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+  palette.key("Enter");
+  await flush();
+  expect(search.onPick).toHaveBeenCalledWith(item("Nacht"), { newWindow: false });
+});
