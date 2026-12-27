@@ -33,9 +33,10 @@ export type Saving = {
   flushPending: () => Promise<void>;
   /**
    * Lands pending writes, then asks about unsaved changes; true means nothing
-   * would be lost by leaving the document at once.
+   * would be lost by leaving the document at once. Asks nothing once
+   * `isWanted` says that nobody wants to leave any more.
    */
-  settle: () => Promise<boolean>;
+  settle: (isWanted?: () => boolean) => Promise<boolean>;
 };
 
 type SavingDeps = {
@@ -202,10 +203,10 @@ export function bindSaving(deps: SavingDeps): Saving {
   };
 
   /** Asks last, so that nothing can happen between the answer and what follows. */
-  const settle = async (): Promise<boolean> => {
+  const settle = async (isWanted = () => true): Promise<boolean> => {
     await flushPending();
     await missingFile.notice();
-    return confirmProceed();
+    return isWanted() && confirmProceed();
   };
 
   return { writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, settle };

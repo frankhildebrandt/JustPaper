@@ -179,22 +179,91 @@ it("makes up for an autosave only once", async () => {
   expect([diskText(h), h.doc.isDirty(), h.doc.savesItself()]).toEqual([undefined, true, false]);
 });
 
-it.each([
-  ["another file", (h: Harness) => h.doc.openRecent(OTHER), OTHER],
-  ["a new document", (h: Harness) => h.doc.newDocument(), null],
-  ["closing", (h: Harness) => h.ports.close(), PATH],
-  ["Save As", (h: Harness) => h.doc.saveAs(), "/p/c.md"],
-])("goes on to %s when the drive does not answer", async (_what, leave: (h: Harness) => Promise<unknown>, path) => {
+/** Answers whether a file is missing after the given times in turn, or never. */
+function answerAfter(h: Harness, ...delays: (number | "never")[]) {
+  const { fs } = h.ports;
+  const isMissing = fs.isMissing;
+  let asked = 0;
+  return vi.spyOn(fs, "isMissing").mockImplementation(async (path) => {
+    const delay = delays[asked++ % delays.length]!;
+    await new Promise((resolve) => delay !== "never" && setTimeout(resolve, delay));
+    return isMissing(path);
+  });
+}
+
+const LEAVING: [string, (h: Harness) => Promise<unknown>, string | null][] = [
+  ["another file", (h) => h.doc.openRecent(OTHER), OTHER],
+  ["a new document", (h) => h.doc.newDocument(), null],
+  ["closing", (h) => h.ports.close(), PATH],
+];
+
+it.each(LEAVING)("goes on to %s when the drive does not answer", async (_what, leave, path) => {
   const h = await opened();
   const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges");
-  h.ports.dialogs.nextPick = "/p/c.md";
-  deleteFile(h);
-  await settle();
-  vi.spyOn(h.ports.fs, "isMissing").mockReturnValue(new Promise(() => undefined));
+  answerAfter(h, "never");
   const onLeft = vi.fn();
   void leave(h).then(onLeft);
   await vi.advanceTimersByTimeAsync(LONG_MS);
   expect([onLeft.mock.calls.length, h.doc.path(), ask.mock.calls.length]).toEqual([1, path, 0]);
+});
+
+it.each(LEAVING.flatMap(([what, leave]) => ([1001, "never"] as const).map((delay) => [what, delay, leave] as const)))(
+  "asks before %s about a file seen missing, though the next answers take %s ms",
+  async (_what, delay, leave) => {
+    const h = await opened();
+    const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("cancel");
+    answerAfter(h, delay);
+    deleteFile(h);
+    await settle();
+    await patiently(leave(h));
+    expect(ask).toHaveBeenCalledOnce();
+    expect([h.doc.path(), h.content.getText(), h.doc.isDirty()]).toEqual([PATH, "base", true]);
+  },
+);
+
+it("keeps counting the text as unsaved when nobody can tell whether the file is back", async () => {
+  const h = await opened();
+  answerAfter(h, 1001);
+  deleteFile(h);
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  expect([h.doc.isDirty(), h.doc.savesItself()]).toEqual([true, false]);
+});
+
+it("does not ask for a request that another one replaced while the drive kept silent", async () => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges");
+  answerAfter(h, "never");
+  void h.doc.newDocument();
+  await settle();
+  h.content.type("base and more");
+  void h.doc.openRecent(OTHER);
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  expect([h.doc.path(), diskText(h), ask.mock.calls.length]).toEqual([OTHER, "base and more", 0]);
+});
+
+it("comes to a question when every other answer is late", async () => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("cancel");
+  h.ports.fs.files.delete(PATH);
+  const look = answerAfter(h, 1100, 0);
+  await patiently(h.doc.openRecent(OTHER));
+  expect([ask.mock.calls.length, h.doc.path()]).toEqual([1, PATH]);
+  expect(look.mock.calls.length).toBeLessThan(5);
+});
+
+it("saves elsewhere although the drive stops answering before an autosave is made up for", async () => {
+  const h = await opened();
+  h.ports.dialogs.nextPick = "/p/c.md";
+  h.content.type("base and more");
+  await vi.advanceTimersByTimeAsync(600);
+  deleteFile(h);
+  await vi.advanceTimersByTimeAsync(300);
+  answerAfter(h, "never");
+  vi.spyOn(h.ports.fs, "readText").mockReturnValue(new Promise(() => undefined));
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  void h.doc.saveAs();
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  expect([h.doc.path(), diskText(h, "/p/c.md"), h.doc.isDirty()]).toEqual(["/p/c.md", "base and more", false]);
 });
 
 it("does not mix up an absence with one from before a save", async () => {

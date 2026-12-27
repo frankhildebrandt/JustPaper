@@ -141,15 +141,15 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     isLatest: () => boolean,
     options?: ShowOptions,
   ): Promise<boolean> => {
-    while (isLatest() && (await saving.settle())) {
+    while (isLatest() && (await saving.settle(isLatest))) {
       const isUnchanged = watchForChanges();
       const raw = await readForOpening(path, isLatest);
       if (raw === undefined) {
         return false;
       }
       const shown = await queue.run(async () => {
-        const isOverlooked = await missingFile.isOverlooked();
-        const current = !isOverlooked && isLatest() && isUnchanged();
+        await missingFile.giveUpIfGone();
+        const current = isLatest() && isUnchanged();
         if (current) {
           show(path, raw, options);
         }
@@ -189,7 +189,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
 
   const newDocument = async (): Promise<void> => {
     const isLatest = startRequest();
-    if (!(await saving.settle()) || !isLatest()) {
+    if (!(await saving.settle(isLatest)) || !isLatest()) {
       return;
     }
     resetToUntitled();
@@ -205,7 +205,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
 
   const openRoot = async (root: string): Promise<void> => {
     const isLatest = startRequest();
-    if (!(await saving.settle()) || !isLatest()) {
+    if (!(await saving.settle(isLatest)) || !isLatest()) {
       return;
     }
     store.set(applyOpenFolder(store.get(), root));

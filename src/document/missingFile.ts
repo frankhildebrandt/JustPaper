@@ -10,6 +10,9 @@ const REPLACING_MS = 1000;
 /** A drive that is gone may leave us without an answer for minutes. */
 const ANSWER_MS = 1000;
 
+/** Unknown when the drive did not answer in time or would not tell. */
+type Sight = "there" | "missing" | "unknown";
+
 type Check = { isBack: Promise<boolean>; end: (isBack: boolean) => void };
 
 export type MissingFile = {
@@ -24,10 +27,10 @@ export type MissingFile = {
   /** Counts the text of the open file as unsaved, without another look. */
   giveUp: () => void;
   /**
-   * Whether the text counts as saved although its file is gone. Only for use
-   * within a queue step, as a rename moves the file before its path changes.
+   * Looks once and gives up at once on a file that is gone. Only for use within
+   * a queue step, as a rename moves the file before its path changes.
    */
-  isOverlooked: () => Promise<boolean>;
+  giveUpIfGone: () => Promise<void>;
   /**
    * Waits until the text of a file that is gone counts as unsaved, or the file
    * is back. One that is gone again right away gets no second chance.
@@ -44,27 +47,32 @@ type MissingFileDeps = {
 
 /**
  * Finds out whether the open file is gone for good. At most one check runs, and
- * it is about one absence of one file.
+ * it is about one absence of one file. While it runs, only the sight of the file
+ * ends the suspicion; without one, a drive that does not answer holds up nothing.
  */
 export function bindMissingFile({ store, fs, buffer, queue }: MissingFileDeps): MissingFile {
   let check: Check | null = null;
 
-  /**
-   * Whether there is certainly no open file. Without an answer in time it
-   * counts as there, so that a drive that is gone holds up nothing.
-   */
-  const isGone = async (): Promise<boolean> => {
-    const { path } = store.get();
-    if (path === null) {
-      return false;
-    }
-    const isMissing = await inTime(fs.isMissing(path), false);
-    return isMissing && store.get().path === path;
-  };
-
   const dismiss = (isBack: boolean): void => {
     check?.end(isBack);
     check = null;
+  };
+
+  /** Looks for the open file; the sight of it ends the check. */
+  const look = async (): Promise<Sight> => {
+    const { path } = store.get();
+    if (path === null) {
+      return "unknown";
+    }
+    const answer = fs.isMissing(path).then((isMissing): Sight => (isMissing ? "missing" : "there"));
+    const sight = await inTime(answer, "unknown");
+    if (store.get().path !== path) {
+      return "unknown";
+    }
+    if (sight === "there") {
+      dismiss(true);
+    }
+    return sight;
   };
 
   const giveUp = (): void => {
@@ -74,14 +82,9 @@ export function bindMissingFile({ store, fs, buffer, queue }: MissingFileDeps): 
 
   /** Looks once more, unless the check has ended meanwhile. */
   const conclude = async (concluded: Check): Promise<void> => {
-    const isStillGone = await isGone();
-    if (check !== concluded) {
-      return;
-    }
-    if (isStillGone) {
+    await look();
+    if (check === concluded) {
       giveUp();
-    } else {
-      dismiss(true);
     }
   };
 
@@ -110,20 +113,28 @@ export function bindMissingFile({ store, fs, buffer, queue }: MissingFileDeps): 
     return check.isBack;
   };
 
-  const isOverlooked = async (): Promise<boolean> =>
-    !isDirty(store.get(), buffer.text()) && (await isGone());
+  /** Whether the text counts as saved although its file is gone, as far as we can tell. */
+  const isOverlooked = async (): Promise<boolean> => {
+    if (isDirty(store.get(), buffer.text())) {
+      return false;
+    }
+    const sight = await look();
+    return sight === "missing" || (sight === "unknown" && check !== null);
+  };
 
-  const notice = async (): Promise<void> => {
-    if ((await queue.run(isOverlooked)) && (await suspect())) {
-      await queue.run(async () => {
-        if (await isOverlooked()) {
-          giveUp();
-        }
-      });
+  const giveUpIfGone = async (): Promise<void> => {
+    if (await isOverlooked()) {
+      giveUp();
     }
   };
 
-  return { suspect, dismiss, giveUp, isOverlooked, notice };
+  const notice = async (): Promise<void> => {
+    if ((await queue.run(isOverlooked)) && (await suspect())) {
+      await queue.run(giveUpIfGone);
+    }
+  };
+
+  return { suspect, dismiss, giveUp, giveUpIfGone, notice };
 }
 
 /** The answer, or `otherwise` when it fails or takes too long. */
