@@ -280,7 +280,7 @@ function installFilenameBar(editor: PaperEditor, paperDoc: DocumentBinding) {
       requiredElement("paper").style.setProperty("--filename-height", `${heightPx}px`);
     },
   );
-  bar.setScroller(editor.scrollElement);
+  bar.setScroller(editor.scrollElement, editor.contentElement);
   const syncTags = (): void => {
     bar.setTags(editor.kind() === "code" ? [] : extractFrontmatterTags(editor.getDocument()));
   };

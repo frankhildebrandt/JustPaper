@@ -15,7 +15,8 @@ type FilenameBarTargets = {
 type FilenameBar = {
   setPath: (path: string | null) => void;
   setTags: (tags: readonly string[]) => void;
-  setScroller: (element: HTMLElement) => void;
+  /** Follows `element` while it scrolls `content`. */
+  setScroller: (element: HTMLElement, content: HTMLElement) => void;
   sync: () => void;
   disconnect: () => void;
 };
@@ -32,6 +33,7 @@ export function bindFilenameBar(
   let path: string | null = null;
   let editing: HTMLInputElement | undefined;
   let scroller: HTMLElement | undefined;
+  let text: HTMLElement | undefined;
   let stopScroll: (() => void) | undefined;
   const inputs = peek ? [flow.input, peek.input] : [flow.input];
   const observer = new ResizeObserver(() => {
@@ -91,12 +93,12 @@ export function bindFilenameBar(
 
   const layout = (): void => {
     onHeightChange?.(flow.row.offsetHeight);
-    if (!scroller) {
+    if (!scroller || !text) {
       flow.row.style.opacity = "0";
       flow.row.style.pointerEvents = "none";
       return;
     }
-    const style = getComputedStyle(scroller);
+    const style = getComputedStyle(text);
     const lineHeightPx = parseFloat(style.lineHeight) || flow.row.offsetHeight;
     const top = filenameFlowTopPx({
       paddingTopPx: parseFloat(style.paddingTop) || 0,
@@ -133,9 +135,10 @@ export function bindFilenameBar(
       }
       layout();
     },
-    setScroller: (element: HTMLElement): void => {
+    setScroller: (element: HTMLElement, content: HTMLElement): void => {
       stopScroll?.();
       scroller = element;
+      text = content;
       observer.observe(element);
       const onScroll = (): void => {
         layout();

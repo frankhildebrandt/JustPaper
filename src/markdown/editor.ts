@@ -101,6 +101,7 @@ export type PaperEditor = {
   openSearch: () => void;
   openGotoLine: () => void;
   scrollElement: HTMLElement;
+  contentElement: HTMLElement;
   typewriterTarget: TypewriterTarget;
   onChange: (listener: () => void) => () => void;
   onCaretOrDoc: (listener: () => void) => () => void;
@@ -330,6 +331,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
       gotoLine(view);
     },
     scrollElement: view.scrollDOM,
+    contentElement: view.contentDOM,
     typewriterTarget: {
       scrollElement: view.scrollDOM,
       isFocused: () => view.hasFocus,
@@ -405,7 +407,7 @@ function spellcheckOf(enabled: boolean) {
 function measureEditorCaretTopPx(view: EditorView): number {
   const coords = view.coordsAtPos(view.state.selection.main.head);
   if (!coords) {
-    return parseFloat(getComputedStyle(view.scrollDOM).paddingTop) || 0;
+    return parseFloat(getComputedStyle(view.contentDOM).paddingTop) || 0;
   }
   const scroller = view.scrollDOM.getBoundingClientRect();
   return coords.top - scroller.top + view.scrollDOM.scrollTop;
