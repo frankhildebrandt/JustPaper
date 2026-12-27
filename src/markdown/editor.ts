@@ -42,6 +42,7 @@ import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
 import { searchExtensions } from "./search";
+import { spellingCorrection } from "./spellingCorrection";
 import { syntaxDecorations } from "./syntaxDecorations";
 import { headingKeymap, toggleTodoKey } from "./syntaxKeymap";
 import { tabKey } from "./tabKey";
@@ -187,6 +188,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         EditorView.mouseSelectionStyle.of(paperMouseSelectionStyle),
         linkFollowClick(linkHandlers),
         draftInput(draftsProse),
+        spellingCorrection(),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             notify(changeListeners);

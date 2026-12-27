@@ -23,9 +23,8 @@ export function keepDraft(tr: Transaction): Transaction {
 }
 
 /**
- * Prepares native input that a transaction can no longer correct: a
- * composition starts behind the selection instead of inside it, and a
- * correction from the spelling menu counts as picked.
+ * Starts a composition behind the selection instead of inside it, because
+ * correcting its text later would interrupt the input method.
  */
 export function draftInput(isDrafting: () => boolean): Extension {
   return EditorView.domEventHandlers({
@@ -34,17 +33,6 @@ export function draftInput(isDrafting: () => boolean): Extension {
         view.dispatch({ selection: { anchor: view.state.selection.main.to } });
       }
       return false;
-    },
-    beforeinput: (event, view) => {
-      if (!isDrafting() || event.inputType !== "insertReplacementText" || view.state.selection.main.empty) {
-        return false;
-      }
-      const correction = event.dataTransfer?.getData("text/plain") || event.data;
-      if (!correction) {
-        return false;
-      }
-      view.dispatch(view.state.replaceSelection(correction), { userEvent: PICKED_SUGGESTION });
-      return true;
     },
   });
 }
@@ -80,28 +68,31 @@ function insertsText(tr: Transaction): boolean {
   return inserts;
 }
 
+/** Whether an input method goes on with text it has already put in. */
+export function isRunningComposition(tr: Transaction): boolean {
+  return tr.isUserEvent("input.type.compose") && !tr.isUserEvent("input.type.compose.start");
+}
+
 /**
  * Whether typing or pasting takes the place of the selection. A composition
  * that has started may select its own provisional text and is left alone.
  */
 function replacesSelection(tr: Transaction): boolean {
-  const isRunningComposition =
-    tr.isUserEvent("input.type.compose") && !tr.isUserEvent("input.type.compose.start");
   return (
     tr.isUserEvent("input") &&
     !tr.isUserEvent(PICKED_SUGGESTION) &&
-    !isRunningComposition &&
+    !isRunningComposition(tr) &&
     tr.startState.selection.ranges.some((range) => !range.empty)
   );
 }
 
-/** Keeps the text `tr` would replace and puts the new text behind it. */
+/** Keeps every text `tr` would replace, adjacent ones too, and puts the new text behind each. */
 function writeBehind(tr: Transaction): Transaction {
   const state = tr.startState;
   const insertions: { from: number; insert: string }[] = [];
   tr.changes.iterChanges((_fromA, toA, _fromB, _toB, inserted) => {
     insertions.push({ from: toA, insert: inserted.sliceString(0, undefined, state.lineBreak) });
-  });
+  }, true);
   const changes = state.changes(insertions);
   const carets = insertions.map(({ from }) => EditorSelection.cursor(changes.mapPos(from, 1)));
   return state.update({

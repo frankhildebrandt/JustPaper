@@ -100,6 +100,14 @@ it("writes behind every selection when there are several carets", () => {
   expect(view.state.selection.ranges.map(({ head }) => head)).toEqual([4, 9]);
 });
 
+it("writes behind each of two adjacent selections", () => {
+  const { editor, view } = mountDraft("haha");
+  view.dispatch({ selection: EditorSelection.create([EditorSelection.range(0, 2), EditorSelection.range(2, 4)]) });
+  type(view, "!");
+  expect(editor.getDocument()).toBe("ha!ha!");
+  expect(view.state.selection.ranges.map(({ head }) => head)).toEqual([3, 6]);
+});
+
 it("breaks the line behind the selection", () => {
   const { editor, view } = mountDraft("one two three");
   editor.select(4, 7);
@@ -136,15 +144,6 @@ it("starts a composition behind the selection", () => {
   view.contentDOM.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
   expect(editor.getSelection()).toEqual({ from: 3, to: 3 });
   expect(editor.getDocument()).toBe("one two");
-});
-
-it("takes a correction from the spelling menu instead of writing it behind the word", () => {
-  const { editor, view } = mountDraft("falsh geschrieben");
-  editor.select(0, 5);
-  view.contentDOM.dispatchEvent(
-    new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertReplacementText", data: "falsch" }),
-  );
-  expect(editor.getDocument()).toBe("falsch geschrieben");
 });
 
 it("continues and ends lists, and still outdents", () => {
