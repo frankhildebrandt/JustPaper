@@ -1,13 +1,12 @@
 import type { Text, ChangeSet } from "@codemirror/state";
 import { TreeFragment, type ChangedRange, type Tree } from "@lezer/common";
 import type { Block } from "../ast";
-import type { MarkdownFeatures } from "../features";
 import { frontmatterEndOf } from "../parseFrontmatter";
 import { DocInput } from "./docInput";
 import { lineStartAt } from "./lineBounds";
 import { BlockRegion, type RegionSpan } from "./blockRegion";
 import { regionsFromTree, type RegionReuse } from "./mapBlocks";
-import { markdownParserFor } from "./markdownParser";
+import { markdownParser } from "./markdownParser";
 
 /**
  * One parsed document version: the Lezer tree (frontmatter blanked), the
@@ -29,7 +28,7 @@ export class MarkdownParse {
   }
 }
 
-/** An earlier parse with the same features and the edits since then. */
+/** An earlier parse and the edits since then. */
 export type PreviousParse = {
   parse: MarkdownParse;
   changes: ChangeSet;
@@ -43,20 +42,17 @@ export type PreviousParse = {
  */
 export function parseMarkdownDoc(
   doc: Text,
-  features: MarkdownFeatures,
   previous?: PreviousParse,
   source: string = doc.toString(),
 ): MarkdownParse {
-  const frontmatterEnd = features.frontmatter
-    ? frontmatterEndOf(doc)
-    : undefined;
+  const frontmatterEnd = frontmatterEndOf(doc);
   const changed = previous ? changedRanges(previous.changes) : [];
-  const tree = markdownParserFor(features).parse(
+  const tree = markdownParser.parse(
     new DocInput(doc, frontmatterEnd),
     reusableFragments(previous, frontmatterEnd, changed),
   );
   const reuse = previous && regionReuse(previous, source, changed);
-  const regions = regionsFromTree(tree, { source, features }, reuse);
+  const regions = regionsFromTree(tree, { source }, reuse);
   if (frontmatterEnd !== undefined) {
     regions.unshift(frontmatterRegion(source, frontmatterEnd, reuse));
   }

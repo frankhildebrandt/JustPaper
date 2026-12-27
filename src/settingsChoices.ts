@@ -1,6 +1,6 @@
 import type { HighlightMode } from "./highlightMode";
 import type { Choice } from "./menu/spec";
-import type { Appearance, FontSize, HighlightColor } from "./settings";
+import type { Appearance, AppSettings, FontSize, HighlightColor, SettingsBinding } from "./settings";
 import type { ViewMode } from "./viewMode";
 
 export const VIEW_CHOICES: Choice<ViewMode>[] = [
@@ -9,10 +9,11 @@ export const VIEW_CHOICES: Choice<ViewMode>[] = [
 ];
 
 export const HIGHLIGHT_CHOICES: Choice<HighlightMode>[] = [
-  { value: "none", id: "highlight-none", text: "Kein Highlight" },
-  { value: "paragraph", id: "highlight-paragraph", text: "Absatz" },
+  { value: "none", id: "highlight-none", text: "Aus" },
+  { value: "line", id: "highlight-line", text: "Zeile" },
   { value: "sentence", id: "highlight-sentence", text: "Satz" },
-  { value: "headline", id: "highlight-headline", text: "Überschrift" },
+  { value: "paragraph", id: "highlight-paragraph", text: "Absatz" },
+  { value: "headline", id: "highlight-headline", text: "Kapitel" },
 ];
 
 export const FONT_CHOICES: Choice<FontSize>[] = [
@@ -35,4 +36,42 @@ export const APPEARANCE_CHOICES: Choice<Appearance>[] = [
   { value: "system", id: "appearance-system", text: "Automatisch" },
   { value: "light", id: "appearance-light", text: "Hell" },
   { value: "dark", id: "appearance-dark", text: "Dunkel" },
+];
+
+/** The settings that are simply on or off. */
+type SwitchKey = {
+  [K in keyof AppSettings]: AppSettings[K] extends boolean ? K : never;
+}[keyof AppSettings];
+
+export type SettingSwitch = {
+  key: SwitchKey;
+  text: string;
+  hint?: string;
+  accelerator?: string;
+};
+
+export function setSwitch(settings: SettingsBinding, key: SwitchKey, on: boolean): void {
+  settings.update({ [key]: on } as Partial<AppSettings>);
+}
+
+/** Help while writing and revising, shared by the menu and the settings page. */
+export const WRITING_SWITCHES: SettingSwitch[] = [
+  { key: "spelling", text: "Rechtschreibung und Grammatik", hint: "Dein System unterstreicht Fehler, während du tippst." },
+  { key: "fillerWords", text: "Füllwörter", hint: "Markiert Wörter wie „eigentlich“ und „irgendwie“, auf Deutsch und Englisch." },
+  { key: "repeatedWords", text: "Wortwiederholungen", hint: "Markiert Wörter, die kurz hintereinander wiederkehren." },
+  { key: "longSentences", text: "Lange Sätze", hint: "Hinterlegt Sätze mit mehr als 25 Wörtern." },
+  { key: "syllables", text: "Silben je Zeile", hint: "Zählt am Zeilenende mit, für Songtexte und Gedichte." },
+];
+
+/** What surrounds the text; quick to reach in the menu as well. */
+export const VIEW_SWITCHES: SettingSwitch[] = [
+  { key: "formatted", text: "Formatierte Ansicht", hint: "Markdown und Typst gestaltet statt als reinen Quelltext zeigen.", accelerator: "Shift+CmdOrCtrl+M" },
+  { key: "paragraphNav", text: "Absatzmarkierungen", hint: "Striche am rechten Rand springen zu Absätzen." },
+  { key: "statusBar", text: "Statuszeile", hint: "Speicherort, Wörter, Redezeit und Position." },
+];
+
+/** Rarely changed, so only the settings page shows them. */
+export const FORMAT_SWITCHES: SettingSwitch[] = [
+  { key: "markdownGraphic", text: "Tabellen und Codeblöcke als Grafik" },
+  { key: "externalImages", text: "Bilder aus dem Internet laden", hint: "Der fremde Server erfährt dabei, dass du das Dokument öffnest." },
 ];

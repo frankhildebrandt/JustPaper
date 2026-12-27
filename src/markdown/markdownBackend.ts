@@ -7,18 +7,19 @@ import {
   todoBoxRanges,
   type DecorationKind,
 } from "./decorationSpecs";
-import { featuresField, graphicField, showMarksField } from "./editorFields";
+import { graphicField, showMarksField } from "./editorFields";
 import type { LanguageBackend, SyntaxPass } from "./languageBackend";
 import { linkAt } from "./linkAt";
 import type { Block } from "./parse";
 import { docSource, markdownBlocks, markdownParse } from "./parsedDoc";
 import { atomicRangesOf, type RevealTrace } from "./syntaxReveal";
 
+const NON_PROSE = new Set<Block["kind"]>(["codeblock", "frontmatter", "table"]);
 const ATOMIC_KINDS = new Set<DecorationKind>(["hide"]);
 
 /** The cached markdown blocks of `state`. */
 function blocksOf(state: EditorState): Block[] {
-  return markdownBlocks(state.doc, state.field(featuresField));
+  return markdownBlocks(state.doc);
 }
 
 /**
@@ -46,7 +47,7 @@ function decorate(
  */
 export const markdownBackend: LanguageBackend = {
   regions(state) {
-    const parse = markdownParse(state.doc, state.field(featuresField));
+    const parse = markdownParse(state.doc);
     return parse.regions.map((region) => ({
       from: region.from,
       to: region.to,
@@ -59,6 +60,8 @@ export const markdownBackend: LanguageBackend = {
 
   headings: (state) => sectionHeadings(blocksOf(state)),
 
+  nonProse: (state) => blocksOf(state).filter((block) => NON_PROSE.has(block.kind)),
+
   graphicBlocks: (state) =>
     blocksOf(state).filter(
       (block) =>
@@ -70,23 +73,14 @@ export const markdownBackend: LanguageBackend = {
   headingKey: "#",
 
   addHeading(state, pos) {
-    if (!state.field(featuresField).heading) {
-      return undefined;
-    }
     return addHeadingMark(docSource(state.doc), blocksOf(state), pos, "#");
   },
 
   removeHeading(state, pos) {
-    if (!state.field(featuresField).heading) {
-      return undefined;
-    }
     return removeHeadingMark(blocksOf(state), pos, "#");
   },
 
   toggleTodo(state, pos) {
-    if (!state.field(featuresField).todo) {
-      return undefined;
-    }
     const line = state.doc.lineAt(pos);
     const task = blocksOf(state).find(
       (block) =>

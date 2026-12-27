@@ -14,6 +14,7 @@ import { menuCommands } from "./menu/commandItems";
 import { menuSpecs } from "./menu/menuSpecs";
 import { shortcutLabel } from "./menu/shortcutLabel";
 import type { SubmenuSpec } from "./menu/spec";
+import { openOutline } from "./outline";
 import { bindPalette, type PaletteBinding } from "./palette";
 import { bindParagraphNav } from "./paragraphNav";
 import { bindProjectCommands, type ProjectCommands } from "./projectCommands";
@@ -79,6 +80,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     projectRoot: paperDoc.projectRoot,
     isDirty: paperDoc.isDirty,
     text: editor.getDocument,
+    selectedText: editor.getSelectedText,
     caret: editor.caretPosition,
     kind: editor.kind,
     label: () => documentLabel(paperDoc.path()),
@@ -90,9 +92,13 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     highlightMode: bindHighlightMode(editor).setHighlightMode,
     paragraphNav: paragraphNav.setEnabled,
     statusBar: status.setVisible,
-    markdownFeatures: editor.setMarkdownFeatures,
     markdownGraphic: editor.setMarkdownGraphic,
-    typstFeatures: editor.setTypstFeatures,
+    externalImages: editor.setExternalImages,
+    spelling: editor.setSpelling,
+    fillerWords: (on) => editor.setWritingAid("fillerWords", on),
+    repeatedWords: (on) => editor.setWritingAid("repeatedWords", on),
+    longSentences: (on) => editor.setWritingAid("longSentences", on),
+    syllables: (on) => editor.setWritingAid("syllables", on),
   });
   editor.setWikiFollow((target) => void paperDoc.followWiki(target));
   editor.setIncludeFollow((target) => void paperDoc.followTypstInclude(target));
@@ -123,6 +129,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       appWindows,
       openSettings: settingsPage.open,
       openCommands: () => openCommands(palette, specs, windows),
+      openOutline: () => openOutline(palette, editor),
     });
   const menu = bindAppMenu(specs, appWindows);
   const refreshStartHint = installStartHint(editor, paperDoc, project, windows);

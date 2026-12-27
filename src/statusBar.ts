@@ -2,15 +2,17 @@ import type { DocumentKind } from "./documentKind";
 import { coalesceToFrame } from "./editorEvents";
 import type { CaretPosition } from "./markdown/editor";
 import { baseName, relativeFromRoot } from "./projectPath";
+import { speakingTimeLabel, wordCountLabel } from "./writing/textSize";
+import { countWords } from "./writing/words";
 
 const HOME_FOLDER = /^\/(?:Users|home)\/[^/]+(?=\/)/;
-const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 
 type StatusSource = {
   path: () => string | null;
   projectRoot: () => string | null;
   isDirty: () => boolean;
   text: () => string;
+  selectedText: () => string;
   caret: () => CaretPosition;
   kind: () => DocumentKind;
   label: () => string;
@@ -24,16 +26,26 @@ type StatusBar = {
 };
 
 /**
- * Shows where the document lives, whether it is saved, the caret position,
- * and its size in one quiet line below the paper.
+ * Shows where the document lives, whether it is saved, its size, how long it
+ * takes to speak, and the caret position in one quiet line below the paper.
  */
 export function bindStatusBar(root: HTMLElement, source: StatusSource): StatusBar {
   const path = segment("status-path");
   const saved = segment("status-saved");
   const words = segment("status-words");
+  const speech = segment("status-speech");
   const caret = segment("status-caret");
   const language = segment("status-language");
-  root.replaceChildren(path, saved, words, caret, language);
+  root.replaceChildren(path, saved, words, speech, caret, language);
+
+  /** Words and speaking time, of the selection if there is one. */
+  const paintTextSize = (): void => {
+    const isProse = source.kind() !== "code";
+    const total = isProse ? countWords(source.text()) : 0;
+    const selected = isProse ? countWords(source.selectedText()) : 0;
+    words.textContent = isProse ? wordCountLabel(total, selected) : "";
+    speech.textContent = speakingTimeLabel(selected || total);
+  };
 
   const paint = (): void => {
     if (root.hidden) {
@@ -45,7 +57,7 @@ export function bindStatusBar(root: HTMLElement, source: StatusSource): StatusBa
     path.title = file ?? "";
     const { line, column } = source.caret();
     caret.textContent = source.isReading() ? "Lesemodus" : `Zeile ${line}, Spalte ${column}`;
-    words.textContent = source.kind() === "code" ? "" : wordCountLabel(source.text());
+    paintTextSize();
     language.textContent = source.label();
   };
   const painter = coalesceToFrame(paint);
@@ -79,12 +91,4 @@ function saveState(path: string | null, dirty: boolean): string {
     return dirty ? "Nicht gespeichert" : "Neues Dokument";
   }
   return dirty ? "Wird gespeichert …" : "Gespeichert";
-}
-
-/**
- * Counts words for the status line, with the German singular.
- */
-export function wordCountLabel(text: string): string {
-  const count = text.match(WORD)?.length ?? 0;
-  return count === 1 ? "1 Wort" : `${count.toLocaleString("de-DE")} Wörter`;
 }

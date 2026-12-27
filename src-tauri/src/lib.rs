@@ -7,6 +7,8 @@ mod navigation;
 mod project;
 #[cfg(unix)]
 mod protocol;
+#[cfg(target_os = "macos")]
+mod spelling;
 mod target;
 mod updates;
 mod windows;
@@ -30,6 +32,8 @@ pub fn run() -> ExitCode {
 }
 
 fn run_app(targets: Vec<Target>) {
+    #[cfg(target_os = "macos")]
+    spelling::enable_by_default();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())

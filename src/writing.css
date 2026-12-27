@@ -1,0 +1,23 @@
+.style-filler {
+  text-decoration: underline dotted var(--accent-orange);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.style-repeated {
+  text-decoration: underline dashed var(--accent-pink);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+.style-long {
+  background: color-mix(in srgb, var(--accent-orange) 12%, transparent);
+}
+
+.syllable-line::after {
+  content: attr(data-syllables);
+  margin-left: 2ch;
+  color: color-mix(in srgb, var(--ink) 42%, transparent);
+  font-size: 0.8em;
+  pointer-events: none;
+}

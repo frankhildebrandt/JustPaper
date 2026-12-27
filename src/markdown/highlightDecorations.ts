@@ -2,12 +2,7 @@ import { StateField, type EditorState } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import { dimRanges } from "../highlightRange";
 import { backendFor } from "./backendFor";
-import {
-  featuresField,
-  highlightModeField,
-  kindField,
-  typstFeaturesField,
-} from "./editorFields";
+import { highlightModeField, kindField } from "./editorFields";
 import { docSource } from "./parsedDoc";
 
 const dimMark = Decoration.mark({ class: "highlight-dim" });
@@ -27,10 +22,7 @@ export const highlightDecorations = StateField.define<DecorationSet>({
       transaction.selection ||
       mode !== startState.field(highlightModeField) ||
       (mode === "headline" &&
-        (state.field(kindField) !== startState.field(kindField) ||
-          state.field(featuresField) !== startState.field(featuresField) ||
-          state.field(typstFeaturesField) !==
-            startState.field(typstFeaturesField)))
+        state.field(kindField) !== startState.field(kindField))
     ) {
       return dimDecorations(state);
     }

@@ -2,19 +2,14 @@ import { expect, it } from "vitest";
 import { typstDecorationSpecs } from "../typst/decorationSpecs";
 import { parseTypst } from "../typst/parse";
 import { displayOffsetToSource } from "./cellClick";
-import { DEFAULT_MARKDOWN_FEATURES } from "./features";
 import { CodeWidget, TableWidget } from "./graphicWidgets";
 import { parseMarkdown } from "./parse";
 import { RevealTrace } from "./syntaxReveal";
 import { tableRows, type TableCell } from "./tableCells";
 
-function markdownTable(
-  row: string,
-  prefix = "",
-  features = DEFAULT_MARKDOWN_FEATURES,
-) {
+function markdownTable(row: string, prefix = "") {
   const source = `${prefix}| Header |\n| --- |\n| ${row} |`;
-  const table = parseMarkdown(source, features).find(
+  const table = parseMarkdown(source).find(
     (block) => block.kind === "table",
   );
   if (!table) throw new Error("Missing table");
@@ -61,15 +56,7 @@ it("maps every visible character in a formatted cell back through the source del
   );
 });
 
-it("keeps literal delimiters clickable when styling is disabled and handles empty cells", () => {
-  const { source, cell, base } = markdownTable("**ab**", "", {
-    ...DEFAULT_MARKDOWN_FEATURES,
-    strong: false,
-  });
-  const first = source.indexOf("**");
-  expect(positions(cell, base, "**ab**")).toEqual(
-    [0, 1, 2, 3, 4, 5].map((n) => first + n),
-  );
+it("maps clicks in empty and unpadded cells", () => {
   const { rows, source: sparse } = markdownTable("a||b| ");
   expect(rows[1].map((cell) => displayOffsetToSource(cell, 0))).toEqual([
     sparse.lastIndexOf("a"),

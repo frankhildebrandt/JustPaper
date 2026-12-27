@@ -1,14 +1,9 @@
 import type { PaperEditor } from "../markdown/editor";
 import { DEFAULT_SETTINGS, type SettingsBinding } from "../settings";
-import {
-  APPEARANCE_CHOICES,
-  COLOR_CHOICES,
-  FONT_CHOICES,
-  HIGHLIGHT_CHOICES,
-  VIEW_CHOICES,
-} from "../settingsChoices";
+import { FONT_CHOICES, VIEW_SWITCHES } from "../settingsChoices";
 import { toggleNativeFullscreen } from "../windowChrome";
-import { radioEntries, separator, type SubmenuSpec } from "./spec";
+import { separator, type SubmenuSpec } from "./spec";
+import { switchEntries } from "./switchEntries";
 
 type ViewMenuDeps = {
   settings: SettingsBinding;
@@ -26,11 +21,10 @@ function stepFontSize(settings: SettingsBinding, step: 1 | -1): void {
 }
 
 /**
- * Describes the View menu. Reading mode belongs to the open window; every
- * other pick goes through `settings`, which applies, persists, and announces it.
+ * Describes the View menu. Reading mode belongs to the open window; colors
+ * and other rarely changed looks live on the settings page only.
  */
 export function viewMenuSpec({ settings, editor, windows }: ViewMenuDeps): SubmenuSpec {
-  const current = settings.get();
   return {
     text: "Darstellung",
     entries: [
@@ -42,47 +36,11 @@ export function viewMenuSpec({ settings, editor, windows }: ViewMenuDeps): Subme
         checked: editor.isReading(),
         run: () => editor.setReading(!editor.isReading()),
       },
-      {
-        kind: "check",
-        id: "view-formatted",
-        text: "Formatierte Ansicht",
-        accelerator: "Shift+CmdOrCtrl+M",
-        checked: current.formatted,
-        run: () => settings.update({ formatted: !settings.get().formatted }),
-      },
-      separator,
-      ...radioEntries(VIEW_CHOICES, current.viewMode, (viewMode) => settings.update({ viewMode })),
-      separator,
-      ...radioEntries(HIGHLIGHT_CHOICES, current.highlightMode, (highlightMode) =>
-        settings.update({ highlightMode }),
-      ),
-      separator,
-      {
-        kind: "check",
-        id: "view-paragraph-nav",
-        text: "Absatzmarkierungen",
-        checked: current.paragraphNav,
-        run: () => settings.update({ paragraphNav: !settings.get().paragraphNav }),
-      },
-      {
-        kind: "check",
-        id: "view-status-bar",
-        text: "Statuszeile",
-        checked: current.statusBar,
-        run: () => settings.update({ statusBar: !settings.get().statusBar }),
-      },
+      ...switchEntries(settings, VIEW_SWITCHES),
       separator,
       { kind: "action", id: "font-bigger", text: "Schrift vergrößern", accelerator: "CmdOrCtrl+NumpadAdd", run: () => stepFontSize(settings, 1) },
       { kind: "action", id: "font-smaller", text: "Schrift verkleinern", accelerator: "CmdOrCtrl+-", run: () => stepFontSize(settings, -1) },
       { kind: "action", id: "font-reset", text: "Standardgröße", accelerator: "CmdOrCtrl+0", run: () => settings.update({ fontSize: DEFAULT_SETTINGS.fontSize }) },
-      separator,
-      ...radioEntries(COLOR_CHOICES, current.highlightColor, (highlightColor) =>
-        settings.update({ highlightColor }),
-      ),
-      separator,
-      ...radioEntries(APPEARANCE_CHOICES, current.appearance, (appearance) =>
-        settings.update({ appearance }),
-      ),
       separator,
       {
         kind: "action",

@@ -4,10 +4,11 @@ import type { ProjectCommands } from "../projectCommands";
 import type { SettingsBinding } from "../settings";
 import type { AppWindows } from "../windows/appWindows";
 import { appSubmenuSpec, editMenuSpec } from "./appSubmenus";
-import { markdownMenuSpec, typstMenuSpec } from "./featureMenus";
 import { fileMenuSpec } from "./fileMenu";
+import { goMenuSpec } from "./goMenu";
 import type { SubmenuSpec } from "./spec";
 import { viewMenuSpec } from "./viewMenu";
+import { writingMenuSpec } from "./writingMenu";
 
 type MenuSpecDeps = {
   windows: boolean;
@@ -18,6 +19,7 @@ type MenuSpecDeps = {
   appWindows: Pick<AppWindows, "open" | "quit">;
   openSettings: () => void;
   openCommands: () => void;
+  openOutline: () => void;
 };
 
 /**
@@ -28,10 +30,10 @@ export function menuSpecs(deps: MenuSpecDeps): SubmenuSpec[] {
   const { windows, editor, paperDoc, project, settings, appWindows } = deps;
   return [
     appSubmenuSpec(windows, { ...deps, quit: appWindows.quit }),
-    fileMenuSpec(paperDoc, project, () => appWindows.open()),
+    fileMenuSpec(paperDoc, () => appWindows.open()),
     editMenuSpec(editor),
-    markdownMenuSpec(settings),
-    typstMenuSpec(settings),
+    writingMenuSpec(settings),
     viewMenuSpec({ settings, editor, windows }),
+    goMenuSpec(paperDoc, project, { openOutline: deps.openOutline, openGotoLine: editor.openGotoLine }),
   ];
 }

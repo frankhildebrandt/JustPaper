@@ -1,5 +1,6 @@
 import type { HighlightMode } from "./highlightMode";
 import { parseMarkdown, type Block } from "./markdown/parse";
+import { lineEndAt, lineStartAt } from "./markdown/syntax/lineBounds";
 import type { Block as TypstBlock } from "./typst/parse";
 
 export type SourceRange = {
@@ -29,6 +30,9 @@ export function focusRange(
   if (mode === "headline") {
     const outline = headings ? headings() : sectionHeadings(parseMarkdown(source));
     return headlineRange(source, caret, outline);
+  }
+  if (mode === "line") {
+    return { from: lineStartAt(source, caret), to: lineEndAt(source, caret) };
   }
   const paragraph = rangeAtCaret(paragraphRanges(source), caret);
   return mode === "paragraph"
@@ -93,7 +97,7 @@ const NOT_SENTENCE_END =
  * end is only whitespace. Periods of common German abbreviations never end
  * a sentence.
  */
-function sentenceRanges(source: string, paragraph: SourceRange): SourceRange[] {
+export function sentenceRanges(source: string, paragraph: SourceRange): SourceRange[] {
   const ranges: SourceRange[] = [];
   const protectedEnds = abbreviationPeriods(source, paragraph);
   let start = paragraph.from;

@@ -1,5 +1,4 @@
 import type { HighlightMode } from "./highlightMode";
-import { DEFAULT_MARKDOWN_FEATURES, type MarkdownFeatures } from "./markdown/features";
 import type { Choice } from "./menu/spec";
 import {
   APPEARANCE_CHOICES,
@@ -8,7 +7,6 @@ import {
   HIGHLIGHT_CHOICES,
   VIEW_CHOICES,
 } from "./settingsChoices";
-import { DEFAULT_TYPST_FEATURES, type TypstFeatures } from "./typst/features";
 import type { ViewMode } from "./viewMode";
 
 export type FontSize = "xs" | "s" | "m" | "l" | "xl";
@@ -25,9 +23,15 @@ export type AppSettings = {
   highlightMode: HighlightMode;
   paragraphNav: boolean;
   statusBar: boolean;
-  markdownFeatures: MarkdownFeatures;
   markdownGraphic: boolean;
-  typstFeatures: TypstFeatures;
+  externalImages: boolean;
+  /** Spelling and grammar marks of the operating system. */
+  spelling: boolean;
+  fillerWords: boolean;
+  repeatedWords: boolean;
+  longSentences: boolean;
+  /** Syllable count beside every line, for lyrics and verse. */
+  syllables: boolean;
   autoCheckUpdates: boolean;
   autoInstallUpdates: boolean;
 };
@@ -36,14 +40,18 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   fontSize: "m",
   highlightColor: "blue",
   appearance: "system",
-  viewMode: "normal",
+  viewMode: "typewriter",
   formatted: true,
   highlightMode: "none",
   paragraphNav: true,
   statusBar: true,
-  markdownFeatures: { ...DEFAULT_MARKDOWN_FEATURES },
   markdownGraphic: false,
-  typstFeatures: { ...DEFAULT_TYPST_FEATURES },
+  externalImages: false,
+  spelling: true,
+  fillerWords: false,
+  repeatedWords: false,
+  longSentences: false,
+  syllables: false,
   autoCheckUpdates: true,
   autoInstallUpdates: false,
 };
@@ -56,21 +64,6 @@ function storedChoice<T>(value: unknown, choices: readonly Choice<T>[], fallback
 
 function storedBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
-}
-
-/** Preserve defaults for new features and ignore obsolete or malformed flags. */
-function storedFeatures<K extends string>(
-  value: unknown,
-  defaults: Record<K, boolean>,
-): Record<K, boolean> {
-  const features = { ...defaults };
-  if (value && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    for (const id in features) {
-      features[id] = storedBoolean(record[id], defaults[id]);
-    }
-  }
-  return features;
 }
 
 function loadSettings(): AppSettings {
@@ -94,9 +87,13 @@ function loadSettings(): AppSettings {
     highlightMode: storedChoice(saved.highlightMode, HIGHLIGHT_CHOICES, defaults.highlightMode),
     paragraphNav: storedBoolean(saved.paragraphNav, defaults.paragraphNav),
     statusBar: storedBoolean(saved.statusBar, defaults.statusBar),
-    markdownFeatures: storedFeatures(saved.markdownFeatures, defaults.markdownFeatures),
     markdownGraphic: storedBoolean(saved.markdownGraphic, defaults.markdownGraphic),
-    typstFeatures: storedFeatures(saved.typstFeatures, defaults.typstFeatures),
+    externalImages: storedBoolean(saved.externalImages, defaults.externalImages),
+    spelling: storedBoolean(saved.spelling, defaults.spelling),
+    fillerWords: storedBoolean(saved.fillerWords, defaults.fillerWords),
+    repeatedWords: storedBoolean(saved.repeatedWords, defaults.repeatedWords),
+    longSentences: storedBoolean(saved.longSentences, defaults.longSentences),
+    syllables: storedBoolean(saved.syllables, defaults.syllables),
     autoCheckUpdates: storedBoolean(saved.autoCheckUpdates, defaults.autoCheckUpdates),
     autoInstallUpdates: storedBoolean(saved.autoInstallUpdates, defaults.autoInstallUpdates),
   };
@@ -136,8 +133,7 @@ export function bindSettings(
     effects[key]?.(current[key]);
   };
   const adopt = (next: AppSettings): void => {
-    const keys = Object.keys(next) as (keyof AppSettings)[];
-    const changed = keys.filter((key) => !sameValue(current[key], next[key]));
+    const changed = settingKeys(next).filter((key) => current[key] !== next[key]);
     current = next;
     applyTheme(current);
     changed.forEach(runEffect);
@@ -147,7 +143,7 @@ export function bindSettings(
   };
 
   applyTheme(current);
-  (Object.keys(current) as (keyof AppSettings)[]).forEach(runEffect);
+  settingKeys(current).forEach(runEffect);
 
   return {
     get: () => current,
@@ -158,7 +154,7 @@ export function bindSettings(
     },
     reload: () => {
       const stored = loadSettings();
-      if (!sameValue(stored, current)) {
+      if (settingKeys(stored).some((key) => stored[key] !== current[key])) {
         adopt(stored);
       }
     },
@@ -171,7 +167,6 @@ export function bindSettings(
   };
 }
 
-/** Compares setting values; feature sets are flat JSON records in fixed order. */
-function sameValue(a: unknown, b: unknown): boolean {
-  return a === b || JSON.stringify(a) === JSON.stringify(b);
+function settingKeys(settings: AppSettings): (keyof AppSettings)[] {
+  return Object.keys(settings) as (keyof AppSettings)[];
 }

@@ -4,9 +4,7 @@ import {
   type Extension,
   type Text,
 } from "@codemirror/state";
-import type { TypstFeatures } from "../typst/features";
 import { parseTypst, type Block as TypstBlock } from "../typst/parse";
-import type { MarkdownFeatures } from "./features";
 import type { Block } from "./parse";
 import {
   parseMarkdownDoc,
@@ -14,12 +12,11 @@ import {
   type PreviousParse,
 } from "./syntax/parseDoc";
 
-type Parsed<F, P> = { features: F; parsed: P };
 type Lineage = { base: Text; changes: ChangeSet };
 
 const sources = new WeakMap<Text, string>();
-const markdownCache = new WeakMap<Text, Parsed<MarkdownFeatures, MarkdownParse>>();
-const typstCache = new WeakMap<Text, Parsed<TypstFeatures, TypstBlock[]>>();
+const markdownCache = new WeakMap<Text, MarkdownParse>();
+const typstCache = new WeakMap<Text, TypstBlock[]>();
 const lineage = new WeakMap<Text, Lineage>();
 
 /**
@@ -35,46 +32,38 @@ export function docSource(doc: Text): string {
 }
 
 /**
- * Returns the markdown blocks of `doc`, parsed once per document version and
- * feature set so decorations, atomic ranges and key handlers share one parse.
+ * Returns the markdown blocks of `doc`, parsed once per document version,
+ * so decorations, atomic ranges and key handlers share one parse.
  * A version reached through tracked edits re-parses only the edited regions.
  */
-export function markdownBlocks(doc: Text, features: MarkdownFeatures): Block[] {
-  return markdownParse(doc, features).blocks;
+export function markdownBlocks(doc: Text): Block[] {
+  return markdownParse(doc).blocks;
 }
 
 /**
  * Returns the cached markdown parse of `doc` with its top-level regions.
  */
-export function markdownParse(
-  doc: Text,
-  features: MarkdownFeatures,
-): MarkdownParse {
+export function markdownParse(doc: Text): MarkdownParse {
   const hit = markdownCache.get(doc);
-  if (hit && hit.features === features) {
-    return hit.parsed;
+  if (hit) {
+    return hit;
   }
-  const parsed = parseMarkdownDoc(
-    doc,
-    features,
-    previousParse(doc, features),
-    docSource(doc),
-  );
-  markdownCache.set(doc, { features, parsed });
+  const parsed = parseMarkdownDoc(doc, previousParse(doc), docSource(doc));
+  markdownCache.set(doc, parsed);
   lineage.delete(doc);
   return parsed;
 }
 
 /**
- * Returns the Typst blocks of `doc`, parsed once per document version and feature set.
+ * Returns the Typst blocks of `doc`, parsed once per document version.
  */
-export function typstBlocks(doc: Text, features: TypstFeatures): TypstBlock[] {
+export function typstBlocks(doc: Text): TypstBlock[] {
   const hit = typstCache.get(doc);
-  if (hit && hit.features === features) {
-    return hit.parsed;
+  if (hit) {
+    return hit;
   }
-  const parsed = parseTypst(docSource(doc), features);
-  typstCache.set(doc, { features, parsed });
+  const parsed = parseTypst(docSource(doc));
+  typstCache.set(doc, parsed);
   return parsed;
 }
 
@@ -109,15 +98,9 @@ function recordEdit(prev: Text, next: Text, changes: ChangeSet): void {
   }
 }
 
-/** The parsed ancestor of `doc` and the edits since, if it used `features`. */
-function previousParse(
-  doc: Text,
-  features: MarkdownFeatures,
-): PreviousParse | undefined {
+/** The parsed ancestor of `doc` and the edits since. */
+function previousParse(doc: Text): PreviousParse | undefined {
   const origin = lineage.get(doc);
-  const base = origin && markdownCache.get(origin.base);
-  if (!origin || !base || base.features !== features) {
-    return undefined;
-  }
-  return { parse: base.parsed, changes: origin.changes };
+  const parse = origin && markdownCache.get(origin.base);
+  return parse && { parse, changes: origin.changes };
 }

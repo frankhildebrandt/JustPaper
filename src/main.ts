@@ -4,6 +4,7 @@ import "@fontsource/courier-prime/700.css";
 import "@fontsource/courier-prime/700-italic.css";
 import "./paper.css";
 import "./markdown.css";
+import "./writing.css";
 import "./chrome.css";
 import "./palette.css";
 import "./search.css";

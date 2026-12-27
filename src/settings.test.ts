@@ -4,7 +4,7 @@ import { bindSettings } from "./settings";
 import { bindTheme } from "./theme";
 import type { SettingsSection } from "./settingsPage/fields";
 import { renderSettings } from "./settingsPage/renderSettings";
-import { markdownSection } from "./settingsPage/sections";
+import { appearanceSection, writingSection } from "./settingsPage/sections";
 import { updatesSection } from "./settingsPage/updatesSection";
 import type { UpdateStatus } from "./updates/updateStatus";
 
@@ -53,8 +53,8 @@ it("keeps valid preferences from earlier versions and rejects malformed flags", 
       parserMode: "typstView",
       fontSize: "huge",
       autoInstallUpdates: "false",
-      markdownFeatures: { externalImage: "yes", table: false, removed: true },
-      typstFeatures: { math: false },
+      externalImages: "yes",
+      markdownFeatures: { table: false },
     }),
   );
   const saved = bindSettings(() => {}, {}).get();
@@ -62,32 +62,32 @@ it("keeps valid preferences from earlier versions and rejects malformed flags", 
     formatted: false,
     fontSize: "m",
     autoInstallUpdates: false,
-    markdownFeatures: { externalImage: false, table: false, heading: true },
-    typstFeatures: { math: false, heading: true },
+    externalImages: false,
   });
   expect(saved).not.toHaveProperty("parserMode");
-  expect(saved.markdownFeatures).not.toHaveProperty("removed");
+  expect(saved).not.toHaveProperty("markdownFeatures");
 });
 
 it("recovers from corrupt storage and restores changes made in the settings UI", () => {
   localStorage.setItem("justpaper.settings", "{");
   const { settings, render, toggle, updates } = page();
-  render(markdownSection(settings));
-  toggle("markdown-table").click();
+  render(writingSection(settings));
+  toggle("fillerWords").click();
+  render(appearanceSection(settings));
+  toggle("statusBar").click();
   updates({ kind: "idle" });
   toggle("auto-check").click();
   toggle("auto-install").click();
   settings.update({ appearance: "dark" });
 
-  const markdownFeatures = vi.fn();
+  const fillerWords = vi.fn();
   const restored = bindSettings(bindTheme(document.body), {
-    markdownFeatures,
+    fillerWords,
   });
   expect(document.body.dataset.theme).toBe("dark");
-  expect(markdownFeatures).toHaveBeenCalledWith(
-    expect.objectContaining({ table: false, wiki: true }),
-  );
+  expect(fillerWords).toHaveBeenCalledWith(true);
   expect(restored.get()).toMatchObject({
+    statusBar: false,
     autoCheckUpdates: false,
     autoInstallUpdates: true,
   });
@@ -120,10 +120,10 @@ it("applies changes before notifying listeners even when storage is unavailable"
   });
   log.length = 0;
   const stop = settings.onChange((next) => log.push(`notify ${next.viewMode}`));
-  settings.update({ viewMode: "typewriter" });
-  stop();
   settings.update({ viewMode: "normal" });
-  expect(log).toEqual(["apply typewriter", "notify typewriter", "apply normal"]);
+  stop();
+  settings.update({ viewMode: "typewriter" });
+  expect(log).toEqual(["apply normal", "notify normal", "apply typewriter"]);
 });
 
 it("adopts another window's settings and only applies what changed", () => {
@@ -133,9 +133,9 @@ it("adopts another window's settings and only applies what changed", () => {
     formatted: (formatted) => log.push(String(formatted)),
   });
   log.length = 0;
-  bindSettings(() => {}, {}).update({ viewMode: "typewriter" });
+  bindSettings(() => {}, {}).update({ viewMode: "normal" });
   settings.reload();
   settings.reload();
-  expect(log).toEqual(["typewriter"]);
-  expect(settings.get().viewMode).toBe("typewriter");
+  expect(log).toEqual(["normal"]);
+  expect(settings.get().viewMode).toBe("normal");
 });
