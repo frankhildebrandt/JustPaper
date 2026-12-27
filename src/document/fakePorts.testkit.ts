@@ -105,6 +105,7 @@ export function createFakeFileSystem(
       }
     },
     exists: async (path) => key(path) !== undefined,
+    isMissing: async (path) => key(path) === undefined,
     lstat: async (path): Promise<FileInfo> => {
       const found = key(path);
       if (found === undefined) {

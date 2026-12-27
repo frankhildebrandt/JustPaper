@@ -149,6 +149,66 @@ it("looks again when the file was back only for a moment", async () => {
   expect([h.doc.path(), h.content.getText()]).toEqual([PATH, "base"]);
 });
 
+/** Puts the file back for just as long as it takes to notice that. */
+async function flicker(h: Harness): Promise<void> {
+  const reading = h.ports.fs.gateRead(PATH);
+  writeFile(h, "base");
+  await settle();
+  h.ports.fs.files.delete(PATH);
+  reading.release();
+  await settle();
+}
+
+it("asks as soon as the file is gone a second time", async () => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("cancel");
+  deleteFile(h);
+  void h.doc.newDocument();
+  await settle();
+  await flicker(h);
+  expect(ask).toHaveBeenCalledOnce();
+});
+
+it("makes up for an autosave only once", async () => {
+  const h = await opened();
+  h.content.type("base and more");
+  await vi.advanceTimersByTimeAsync(600);
+  deleteFile(h);
+  await vi.advanceTimersByTimeAsync(300);
+  await flicker(h);
+  expect([diskText(h), h.doc.isDirty(), h.doc.savesItself()]).toEqual([undefined, true, false]);
+});
+
+it.each([
+  ["another file", (h: Harness) => h.doc.openRecent(OTHER), OTHER],
+  ["a new document", (h: Harness) => h.doc.newDocument(), null],
+  ["closing", (h: Harness) => h.ports.close(), PATH],
+  ["Save As", (h: Harness) => h.doc.saveAs(), "/p/c.md"],
+])("goes on to %s when the drive does not answer", async (_what, leave: (h: Harness) => Promise<unknown>, path) => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges");
+  h.ports.dialogs.nextPick = "/p/c.md";
+  deleteFile(h);
+  await settle();
+  vi.spyOn(h.ports.fs, "isMissing").mockReturnValue(new Promise(() => undefined));
+  const onLeft = vi.fn();
+  void leave(h).then(onLeft);
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  expect([onLeft.mock.calls.length, h.doc.path(), ask.mock.calls.length]).toEqual([1, path, 0]);
+});
+
+it("does not mix up an absence with one from before a save", async () => {
+  const h = await harness({ [PATH]: "base" });
+  h.ports.fs.failWatch = true;
+  await openFile(h, PATH);
+  h.ports.fs.files.delete(PATH);
+  await h.doc.save();
+  await vi.advanceTimersByTimeAsync(900);
+  h.ports.fs.files.delete(PATH);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(h.doc.isDirty()).toBe(false);
+});
+
 it("does not read the open file again to leave it", async () => {
   const h = await opened();
   const read = vi.spyOn(h.ports.fs, "readText");
@@ -159,7 +219,7 @@ it("does not read the open file again to leave it", async () => {
 it("does not take a file for missing when nobody can tell", async () => {
   const h = await opened();
   const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges");
-  vi.spyOn(h.ports.fs, "exists").mockRejectedValue(new Error("Permission denied"));
+  vi.spyOn(h.ports.fs, "isMissing").mockRejectedValue(new Error("Permission denied"));
   await patiently(h.doc.openRecent(OTHER));
   expect([ask.mock.calls.length, h.doc.path()]).toEqual([0, OTHER]);
 });

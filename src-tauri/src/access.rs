@@ -1,4 +1,8 @@
-use std::path::{Path, PathBuf};
+use std::{
+    fs,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+};
 
 use tauri::{scope::fs::Scope, AppHandle, Manager, Runtime};
 use tauri_plugin_fs::FsExt;
@@ -34,6 +38,16 @@ pub fn grant_document_access(app: AppHandle, path: PathBuf) -> Result<(), String
     allow_document(&scope, &path).map_err(|error| error.to_string())
 }
 
+/**
+ * Whether there is certainly no file at `path`; one out of our reach may still
+ * be there. Off the main thread, as a drive that is gone can take minutes to
+ * answer.
+ */
+#[tauri::command(async)]
+pub fn is_file_missing(path: PathBuf) -> bool {
+    fs::metadata(path).is_err_and(|error| error.kind() == ErrorKind::NotFound)
+}
+
 /// The file itself, its temporary sibling, and the bare folder path for the
 /// watcher. The folder's other files stay out of reach.
 fn allow_document(scope: &Scope, path: &Path) -> tauri::Result<()> {
@@ -51,8 +65,24 @@ fn allow_document(scope: &Scope, path: &Path) -> tauri::Result<()> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
     use tempfile::tempdir;
+
+    #[test]
+    fn tells_a_missing_file_from_one_out_of_reach() {
+        let dir = tempdir().unwrap();
+        let folder = dir.path().join("closed");
+        let file = folder.join("a.md");
+        fs::create_dir(&folder).unwrap();
+        assert!(is_file_missing(file.clone()));
+        fs::write(&file, "text").unwrap();
+        assert!(!is_file_missing(file.clone()));
+
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o000)).unwrap();
+        let is_missing = is_file_missing(file);
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(!is_missing);
+    }
 
     #[test]
     fn opens_a_dot_folder_only_for_the_chosen_document() {

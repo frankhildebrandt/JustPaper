@@ -14,7 +14,8 @@ import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
 const AUTOSAVE_DELAY_MS = 800;
 const UNTITLED_FILE = "Unbenannt.md";
 
-type WriteOrigin = "user" | "autosave";
+/** A retry is an autosave made up for, once the file it missed is back. */
+type WriteOrigin = "user" | "autosave" | "retry";
 
 /** What to write, taken from the editor at one moment. */
 type Draft = { text: string; lineEnding: LineEnding; generation: number };
@@ -105,6 +106,7 @@ export function bindSaving(deps: SavingDeps): Saving {
     reportedFailure = null;
     if (buffer.generation() === draft.generation) {
       store.set(recordSnapshot(store.get(), path, draft.text));
+      missingFile.dismiss(true);
     }
     return () => true;
   };
@@ -137,10 +139,14 @@ export function bindSaving(deps: SavingDeps): Saving {
     if (settled === "unreadable") {
       return () => reportUnreadable(path, origin);
     }
-    if (settled === "missing" && origin === "autosave" && !store.get().isMissing) {
+    if (settled === undefined || origin === "user" || store.get().isMissing) {
+      return write(path, origin, takeDraft());
+    }
+    if (origin === "autosave") {
       return autosaveOnceBack;
     }
-    return write(path, origin, takeDraft());
+    missingFile.giveUp();
+    return () => false;
   };
 
   const saveAs = async (defaultPath?: string): Promise<boolean> => {
@@ -155,14 +161,14 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Compares with the last save only once earlier writes have landed, as they
    * may have saved text that was undone since.
    */
-  const autosaveStep = async (): Promise<FollowUp> =>
-    isDirty(store.get(), buffer.text()) ? writeBack("autosave") : () => true;
+  const autosaveStep = async (origin: "autosave" | "retry"): Promise<FollowUp> =>
+    isDirty(store.get(), buffer.text()) ? writeBack(origin) : () => true;
 
   const autosaveOnceBack = async (): Promise<boolean> =>
-    (await missingFile.suspect()) && runStep(queue, autosaveStep);
+    (await missingFile.suspect()) && runStep(queue, () => autosaveStep("retry"));
 
   const autosave = bindDebounce(async () => {
-    await runStep(queue, autosaveStep);
+    await runStep(queue, () => autosaveStep("autosave"));
   }, AUTOSAVE_DELAY_MS);
 
   /**
