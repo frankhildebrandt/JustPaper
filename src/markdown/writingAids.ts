@@ -13,6 +13,7 @@ import { styleMarks, type StyleChecks } from "../writing/styleMarks";
 import { backendFor } from "./backendFor";
 import { kindField, writingAidsField } from "./editorFields";
 import { docSource } from "./parsedDoc";
+import { proseLines } from "./proseLines";
 
 /** Text above the viewport that is read too, so repetitions stay marked while scrolling. */
 const LOOKBACK_CHARS = 400;
@@ -76,23 +77,12 @@ function syllableCount(lineFrom: number, count: number): Range<Decoration> {
   }).range(lineFrom);
 }
 
-/** The non-empty lines between `from` and `to` outside code, tables, and frontmatter. */
-function proseLines(state: EditorState, from: number, to: number): SourceRange[] {
-  const skipped = backendFor(state).nonProse(state);
-  const lines: SourceRange[] = [];
-  for (let pos = from; pos <= to; ) {
-    const line = state.doc.lineAt(pos);
-    const inside = skipped.some((block) => line.from < block.to && line.to >= block.from);
-    if (!inside && line.text.trim() !== "") {
-      lines.push({ from: line.from, to: line.to });
-    }
-    pos = line.to + 1;
-  }
-  return lines;
-}
-
 /** Lines that are sung: everything but headings. */
 function verses(state: EditorState, lines: readonly SourceRange[]): SourceRange[] {
-  const headings = new Set(backendFor(state).headings(state).map((heading) => heading.from));
+  if (lines.length === 0) {
+    return [];
+  }
+  const range = { from: lines[0].from, to: lines[lines.length - 1].to };
+  const headings = new Set(backendFor(state).headings(state, range).map((heading) => heading.from));
   return lines.filter((line) => !headings.has(line.from));
 }

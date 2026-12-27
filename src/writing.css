@@ -21,3 +21,22 @@
   font-size: 0.8em;
   pointer-events: none;
 }
+
+.spelling-mark {
+  text-decoration: underline wavy color-mix(in srgb, var(--accent-red) 80%, transparent);
+  text-decoration-thickness: 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.2em;
+}
+
+.spelling-mark.is-grammar {
+  text-decoration-color: color-mix(in srgb, var(--accent-green) 80%, transparent);
+  text-decoration-style: double;
+}
+
+/* WebKit drops its own dots only for a visible kind of line, so this one is
+   transparent and above the text, where it leaves our underline alone. */
+.marks-own-spelling ::spelling-error,
+.marks-own-spelling ::grammar-error {
+  text-decoration: overline transparent;
+}

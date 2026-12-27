@@ -45,10 +45,12 @@ export type LanguageBackend = {
   regions(state: EditorState): SyntaxRegion[];
   /** The link, wiki link or include to follow at `offset`. */
   linkAt(state: EditorState, offset: number): LinkTarget | undefined;
-  /** Headings for headline highlighting, from the cached parse. */
-  headings(state: EditorState): SectionHeading[];
-  /** Code, tables, and frontmatter, which the writing aids skip. */
-  nonProse(state: EditorState): SourceRange[];
+  /** Headings from the cached parse; with `range`, only those around it. */
+  headings(state: EditorState, range?: SourceRange): SectionHeading[];
+  /** Code, tables, and frontmatter around `range`, which the writing aids skip. */
+  nonProse(state: EditorState, range: SourceRange): SourceRange[];
+  /** Code, addresses, link targets, and commands within the prose of `range`. */
+  inlineMarkup(state: EditorState, range: SourceRange): SourceRange[];
   /** Markdown blocks drawn as graphic widgets (tables, code, rules). */
   graphicBlocks(state: EditorState): Block[];
   /** Key that adds a heading level (`#` / `=`). */

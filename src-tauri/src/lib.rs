@@ -60,6 +60,12 @@ fn run_app(targets: Vec<Target>) {
             project::list_project_assets,
             project::search_project,
             project::read_project_notes,
+            #[cfg(target_os = "macos")]
+            spelling::check_spelling,
+            #[cfg(target_os = "macos")]
+            spelling::spelling_guesses,
+            #[cfg(target_os = "macos")]
+            spelling::learn_spelling,
             updates::can_self_update,
             windows::take_opening,
             windows::report_document,

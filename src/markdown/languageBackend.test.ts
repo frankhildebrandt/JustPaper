@@ -1,5 +1,5 @@
 import { EditorState } from "@codemirror/state";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { backendFor } from "./backendFor";
 import {
   assetBaseField,
@@ -11,7 +11,8 @@ import {
   showMarksField,
 } from "./editorFields";
 import type { DocumentKind } from "../documentKind";
-import { trackDocEdits } from "./parsedDoc";
+import { markdownParse, trackDocEdits } from "./parsedDoc";
+import { proseLines } from "./proseLines";
 import { RevealTrace } from "./syntaxReveal";
 
 function stateOf(doc: string, language: DocumentKind = "markdown"): EditorState {
@@ -119,4 +120,14 @@ it("respects Markdown fence boundaries and leaves Backspace at line start to Cod
   expect(backend.addHeading(open, open.doc.length)).toBeUndefined();
   expect(backend.addHeading(closed, closed.doc.length)).toBeUndefined();
   expect(backend.removeHeading(stateOf("intro\n## Title"), 6)).toBeUndefined();
+});
+
+it("reads only the blocks around the visible lines of a long document", () => {
+  const state = stateOf("> [!note] Ein Zitat\n\n".repeat(500));
+  const { regions } = markdownParse(state.doc);
+  const reads = regions.map((region) => vi.spyOn(region, "blocks", "get"));
+  const { from, to } = regions[250];
+  expect(proseLines(state, from, to)).toEqual([{ from, to }]);
+  expect(backendFor(state).inlineMarkup(state, { from, to })).not.toEqual([]);
+  expect(reads.flatMap((read, index) => (read.mock.calls.length > 0 ? [index] : []))).toEqual([250]);
 });

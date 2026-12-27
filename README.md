@@ -18,13 +18,13 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 
 The **Schreiben** menu keeps only the current line, sentence, paragraph, or chapter in focus. It also turns on help in the text:
 
-- spelling and grammar, checked by the operating system while you type
+- spelling and grammar, checked by the operating system. macOS checks the whole text, offline; right-click a marked word or press **⌥↩** at the caret for corrections, to teach the system a word, or to ignore it. On Windows and Linux the web view marks what you type
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
 
 **Schreiben → Reime finden …** lists German and English rhymes for the word at the caret, or on a new line for the last word of the line above. It goes by sound, puts pure rhymes before rough ones, and works offline. **↩** puts the rhyme into the text.
 
-For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start. Under **Settings → Schreiben** you can set a daily goal; the status line then counts the words you typed today, without pasted or suggested text.
+For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start. Under **Settings → Schreiben** you can set a daily goal; the status line then counts the words you typed today. Pasted and suggested text does not count, and only backspacing takes words back, so revising never costs you the day.
 
 The status line counts words and estimates the speaking time, for the selection as well.
 
@@ -66,8 +66,7 @@ The macOS, Windows, and AppImage builds update themselves: JustPaper checks for 
 ### macOS (Homebrew Cask)
 
 ```bash
-brew tap frankhildebrandt/justpaper
-brew install --cask justpaper
+brew install --cask frankhildebrandt/justpaper/justpaper
 ```
 
 Or download the `.dmg` from [Releases](https://github.com/frankhildebrandt/JustPaper/releases). macOS builds are signed with Developer ID and notarized.
@@ -77,7 +76,7 @@ Or download the `.dmg` from [Releases](https://github.com/frankhildebrandt/JustP
 Download the `.deb` from [Releases](https://github.com/frankhildebrandt/JustPaper/releases) and install it:
 
 ```bash
-sudo apt install ./justpaper_*_amd64.deb
+sudo apt install ./JustPaper_*_amd64.deb
 ```
 
 ### Arch Linux

@@ -42,11 +42,12 @@ it("keeps the rhyme when only the words typed right behind it are undone", () =>
 });
 
 it.each([false, true])("replaces the word at the caret, drafting: %s", (drafting) => {
-  const { editor, view, pick } = mountRhymes("In tiefer Nacht!", 12);
+  const { editor, view, typed, pick } = mountRhymes("In tiefer Nacht!", 12);
   editor.setDrafting(drafting);
   pick("Schlacht");
   expect(editor.getDocument()).toBe("In tiefer Schlacht!");
   expect(editor.getCaretOffset()).toBe(18);
+  expect(typed).not.toHaveBeenCalled();
   editor.setDrafting(false);
   undo(view);
   expect(editor.getDocument()).toBe("In tiefer Nacht!");
