@@ -2,7 +2,7 @@ import { recordSnapshot, diskChangeAction, isDirty } from "../documentSession";
 import { detectLineEnding } from "../lineEndings";
 import { bindOpenFileWatch, OPEN_FILE_WATCH_DELAY_MS } from "../openFileWatch";
 import { baseName, dirName } from "../projectPath";
-import { readDiskSnapshot, type DiskSnapshot } from "./diskText";
+import { readDisk, type DiskSnapshot } from "./diskText";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
 import type { ConflictChoice, DialogPort, FileSystemPort } from "./ports";
@@ -15,9 +15,10 @@ type DiskSync = {
   follow: (path: string | null) => void;
   /**
    * Part of a queue step: takes over what changed on disk. Returns how the step
-   * ends, or undefined when the file holds nothing new and may be written.
+   * ends, "unreadable" when the file is there but must not be overwritten
+   * unseen, or undefined when it holds nothing new and may be written.
    */
-  reconcile: () => Promise<FollowUp | undefined>;
+  reconcile: () => Promise<FollowUp | "unreadable" | undefined>;
   /** The result of the open conflict question, or null when none is open. */
   openQuestion: () => Promise<boolean> | null;
   disconnect: () => void;
@@ -31,6 +32,8 @@ type DiskSyncDeps = {
   queue: WriteQueue;
   /** Writes the buffer to `path`, as a queue step. */
   overwrite: (path: string) => Promise<FollowUp>;
+  /** Tells the user that `path` cannot be read and was left alone. */
+  reportUnreadable: (path: string) => Promise<false>;
 };
 
 /**
@@ -66,13 +69,34 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   /**
    * Reloads on the user's word, but keeps text typed after that answer.
    */
-  const reloadUnlessTyped = async (path: string, discarded: string): Promise<FollowUp> => {
-    const disk = await readDiskSnapshot(fs, path);
-    if (disk === undefined || store.get().path !== path || buffer.text() !== discarded) {
+  const reloadUnlessTyped = (path: string, disk: DiskSnapshot, discarded: string): FollowUp => {
+    if (buffer.text() !== discarded) {
       return () => false;
     }
     reload(path, disk);
     return () => true;
+  };
+
+  /**
+   * Carries out the answer to the conflict question, as a queue step, on the
+   * file as it is by then.
+   */
+  const settleConflict = async (
+    path: string,
+    choice: ConflictChoice,
+    answered: string,
+  ): Promise<FollowUp> => {
+    const disk = await readDisk(fs, path);
+    if (store.get().path !== path) {
+      return () => false;
+    }
+    if (disk === "unreadable") {
+      return () => deps.reportUnreadable(path);
+    }
+    if (choice === "keep") {
+      return deps.overwrite(path);
+    }
+    return disk === "missing" ? () => false : reloadUnlessTyped(path, disk, answered);
   };
 
   /**
@@ -87,12 +111,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       question = null;
     }
     const answered = buffer.text();
-    return runStep(queue, async () => {
-      if (store.get().path !== path) {
-        return () => false;
-      }
-      return choice === "keep" ? deps.overwrite(path) : reloadUnlessTyped(path, answered);
-    });
+    return runStep(queue, () => settleConflict(path, choice, answered));
   };
 
   /**
@@ -104,7 +123,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     return () => settled;
   };
 
-  const reconcile = async (): Promise<FollowUp | undefined> => {
+  const reconcile = async (): Promise<FollowUp | "unreadable" | undefined> => {
     const { path } = store.get();
     if (path === null) {
       return undefined;
@@ -113,12 +132,12 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       return askOnce(path);
     }
     const generation = buffer.generation();
-    const disk = await readDiskSnapshot(fs, path);
+    const disk = await readDisk(fs, path);
     if (buffer.generation() !== generation) {
       return () => false;
     }
-    if (disk === undefined) {
-      return undefined;
+    if (typeof disk === "string") {
+      return disk === "missing" ? undefined : disk;
     }
     const session = store.get();
     const text = buffer.text();
@@ -137,7 +156,10 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   };
 
   const onFileChanged = (): Promise<boolean> =>
-    runStep(queue, async () => (await reconcile()) ?? (() => true));
+    runStep(queue, async () => {
+      const settled = await reconcile();
+      return typeof settled === "function" ? settled : () => true;
+    });
 
   const watch = bindOpenFileWatch(
     async (path, onEvent) => {

@@ -1,3 +1,4 @@
+import { DocumentMissingError } from "./errors";
 import type {
   ConflictChoice,
   DocumentPorts,
@@ -77,7 +78,7 @@ export function createFakeFileSystem(
     readText: async (path) => {
       const found = key(path);
       if (found === undefined) {
-        throw new Error(`ENOENT ${path}`);
+        throw new DocumentMissingError();
       }
       const { text } = files.get(found)!;
       const gate = readGates.get(path);
@@ -97,6 +98,11 @@ export function createFakeFileSystem(
       });
       fs.writes.push(path);
       notify(found);
+    },
+    createFile: async (path) => {
+      if (key(path) === undefined) {
+        await fs.writeText(path, "");
+      }
     },
     exists: async (path) => key(path) !== undefined,
     lstat: async (path): Promise<FileInfo> => {

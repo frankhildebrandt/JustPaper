@@ -90,6 +90,7 @@ export function bindDocument(
     buffer,
     queue,
     overwrite: (path) => saving.overwrite(path),
+    reportUnreadable: (path) => saving.reportUnreadable(path),
   });
   const saving = bindSaving({
     store,
@@ -102,7 +103,7 @@ export function bindDocument(
   });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
-  const fileOps = bindFileOps({ store, fs, dialogs, buffer, saving, carets, history });
+  const fileOps = bindFileOps({ store, fs, dialogs, buffer, queue, saving, carets, history });
   const navigation = bindProjectNavigation({
     store,
     fs,
@@ -204,6 +205,7 @@ export function bindDocument(
       tags.disconnect();
       stopStore();
       stopChange();
+      buffer.disconnect();
       stopCaret();
       unlistenClose?.();
       recentsListeners.clear();
