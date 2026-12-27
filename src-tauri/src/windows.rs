@@ -61,7 +61,7 @@ pub fn open<R: Runtime>(app: &AppHandle<R>, target: Target) -> tauri::Result<()>
 /// window, or a new one.
 fn show_target<R: Runtime>(app: &AppHandle<R>, target: Target) -> tauri::Result<()> {
     let windows = app.state::<Windows>();
-    let labels = app.webview_windows().into_keys().collect::<Vec<_>>();
+    let labels = labels(app);
     let label = {
         let mut documents = windows.documents.lock().unwrap();
         match place(&documents, &labels, &target) {
@@ -81,6 +81,16 @@ fn show_target<R: Runtime>(app: &AppHandle<R>, target: Target) -> tauri::Result<
         Some(window) => bring_to_front(&window),
         None => Ok(()),
     }
+}
+
+/// Without any window the app is still starting: macOS announces a file before
+/// the first window exists, and that window then takes it.
+fn labels<R: Runtime>(app: &AppHandle<R>) -> Vec<String> {
+    let open = app.webview_windows();
+    if open.is_empty() {
+        return vec![app.config().app.windows[0].label.clone()];
+    }
+    open.into_keys().collect()
 }
 
 fn place(
