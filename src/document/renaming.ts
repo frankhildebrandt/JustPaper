@@ -5,7 +5,6 @@ import { baseName, relativeFromRoot } from "../projectPath";
 import { appendTypstInclude } from "../typst/includes";
 import { isCaseOnlyRename } from "../caseRename";
 import { writeTextAtomically } from "./atomicWrite";
-import type { CaretMemory } from "./caretMemory";
 import { messages } from "./messages";
 import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
@@ -19,7 +18,6 @@ type RenamingDeps = {
   fs: FileSystemPort;
   dialogs: DialogPort;
   saving: Saving;
-  carets: CaretMemory;
   history: NavigationHistory;
 };
 
@@ -52,7 +50,7 @@ async function isRenameTargetFree(fs: FileSystemPort, from: string, to: string):
  * saving it (inside the project when one is open, else through Save As).
  */
 export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boolean> {
-  const { store, fs, dialogs, saving, carets, history } = deps;
+  const { store, fs, dialogs, saving, history } = deps;
 
   const addIncludeToMain = async (newFile: string): Promise<void> => {
     const { projectRoot, typstMain } = store.get();
@@ -109,7 +107,6 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
       await dialogs.showError(messages.cannotRename(displayName(from)));
       return false;
     }
-    carets.rename(from, to);
     history.rename(from, to);
     store.set(applyRename(store.get(), to));
     return true;

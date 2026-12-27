@@ -9,7 +9,7 @@ export type ActionEntry = {
   run?: () => void;
 };
 
-export type CheckEntry = {
+type CheckEntry = {
   kind: "check";
   id: string;
   text: string;
@@ -17,13 +17,13 @@ export type CheckEntry = {
   run: () => void;
 };
 
-export type NativeEntry = {
+type NativeEntry = {
   kind: "native";
   item: NonNullable<PredefinedMenuItemOptions["item"]>;
   text?: string;
 };
 
-export type SeparatorEntry = { kind: "separator" };
+type SeparatorEntry = { kind: "separator" };
 
 export type MenuEntry = ActionEntry | CheckEntry | NativeEntry | SeparatorEntry;
 

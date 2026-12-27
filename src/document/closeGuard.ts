@@ -11,8 +11,6 @@ export function createQuitPreparation(
   saving: Saving,
 ): () => Promise<boolean> {
   return async () => {
-    carets.capture();
-    await carets.flush();
     carets.persist();
     await saving.flushPending();
     return saving.confirmProceed();

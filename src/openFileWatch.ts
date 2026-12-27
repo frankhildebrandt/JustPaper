@@ -1,9 +1,9 @@
-export type StartWatch = (
+type StartWatch = (
   path: string,
   onEvent: (eventPaths: string[]) => void,
 ) => Promise<() => void>;
 
-export type OpenFileWatch = {
+type OpenFileWatch = {
   follow: (path: string | null) => void;
   disconnect: () => void;
 };

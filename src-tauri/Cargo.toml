@@ -12,15 +12,19 @@ name = "justpaper_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["macos-private-api", "protocol-asset"] }
-tauri-plugin-dialog = "2.8"
-tauri-plugin-fs = { version = "2.7", features = ["watch"] }
-tauri-plugin-opener = "2.7"
-ignore = "0.4"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1.0.151"
-tauri-plugin-updater = "2.14.1"
+ignore = "0.4.35"
+serde = { version = "1.0.230", features = ["derive"] }
+# Referenced by tauri::generate_context! for the updater configuration.
+serde_json = "1.0.157"
+tauri = { version = "2.13.1", features = ["macos-private-api", "protocol-asset"] }
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-fs = { version = "2.8.0", features = ["watch"] }
+tauri-plugin-opener = "2.7.3"
 tauri-plugin-process = "2.4.0"
+tauri-plugin-updater = "2.14.1"
+
+[dev-dependencies]
+tempfile = "3.27.0"

@@ -25,7 +25,6 @@ export type WikiSpan = {
   from: number;
   to: number;
   target: string;
-  alias: string | undefined;
   markOpen: MarkRange;
   markClose: MarkRange;
   label: MarkRange;
@@ -41,7 +40,6 @@ export type LinkSpan = {
   markOpen: MarkRange;
   markClose: MarkRange;
   label: MarkRange;
-  dest: MarkRange;
 };
 
 export type InlineSpan = TextSpan | MarkedSpan | WikiSpan | LinkSpan;
@@ -63,7 +61,7 @@ export type HeadingBlock = {
   children: InlineSpan[];
 };
 
-export type FrontmatterBlock = {
+type FrontmatterBlock = {
   kind: "frontmatter";
   from: number;
   to: number;
@@ -104,13 +102,10 @@ export type TableBlock = {
   kind: "table";
   from: number;
   to: number;
-  header: MarkRange;
-  delimiter: MarkRange;
-  rows: MarkRange[];
   pipes: MarkRange[];
   headerCells: MarkRange[];
   /** Inline content of each trimmed cell: header row first, then body rows. */
-  cells: InlineSpan[][][];
+  cells: Array<Array<MarkRange & { children: InlineSpan[] }>>;
 };
 
 export type TodoBlock = {
@@ -124,7 +119,7 @@ export type TodoBlock = {
   children: InlineSpan[];
 };
 
-export type HrBlock = {
+type HrBlock = {
   kind: "hr";
   from: number;
   to: number;

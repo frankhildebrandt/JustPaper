@@ -1,149 +1,54 @@
-import { describe, expect, it } from "vitest";
-import {
-  coalesceToFrame,
-  pointerHitsScrollbar,
-  typewriterFollowAfterGesture,
-} from "./typewriter";
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from "vitest";
+import { bindTypewriterScroll, textareaTypewriterTarget } from "./typewriter";
 
-describe("typewriterFollowAfterGesture", () => {
-  it("releases follow on wheel and stays released", () => {
-    expect(typewriterFollowAfterGesture("follow", { type: "wheel" })).toBe(
-      "released",
-    );
-    expect(typewriterFollowAfterGesture("released", { type: "wheel" })).toBe(
-      "released",
-    );
-  });
+afterEach(() => vi.useRealTimers());
 
-  it("releases follow on a scroller scroll", () => {
-    expect(typewriterFollowAfterGesture("follow", { type: "scroll" })).toBe(
-      "released",
-    );
+it("lets the reader scroll until typing resumes and ignores programmatic scrolling", () => {
+  const scrollElement = document.createElement("div");
+  document.body.append(scrollElement);
+  scrollElement.style.lineHeight = "20px";
+  Object.defineProperty(scrollElement, "clientHeight", { value: 200 });
+  let caret = 170;
+  let moved!: () => void;
+  const disconnect = bindTypewriterScroll({
+    scrollElement,
+    isFocused: () => true,
+    measureCaretTopPx: () => caret,
+    onCaretMoved: (listener) => {
+      moved = listener;
+      return () => {};
+    },
   });
-
-  it("releases follow on a left click in the scroller content", () => {
-    expect(
-      typewriterFollowAfterGesture("follow", {
-        type: "click",
-        button: 0,
-        onScrollbar: false,
-      }),
-    ).toBe("released");
-    expect(
-      typewriterFollowAfterGesture("released", {
-        type: "click",
-        button: 0,
-        onScrollbar: false,
-      }),
-    ).toBe("released");
-  });
-
-  it("releases follow on a right click", () => {
-    expect(
-      typewriterFollowAfterGesture("follow", {
-        type: "click",
-        button: 2,
-        onScrollbar: false,
-      }),
-    ).toBe("released");
-  });
-
-  it("releases follow when the pointer presses the scroller content", () => {
-    expect(
-      typewriterFollowAfterGesture("follow", {
-        type: "pointerdown",
-        button: 0,
-        onScrollbar: false,
-      }),
-    ).toBe("released");
-  });
-
-  it("releases follow when the pointer presses the scrollbar", () => {
-    expect(
-      typewriterFollowAfterGesture("follow", {
-        type: "pointerdown",
-        button: 0,
-        onScrollbar: true,
-      }),
-    ).toBe("released");
-  });
-
-  it("resumes follow on keyboard input", () => {
-    expect(
-      typewriterFollowAfterGesture("released", { type: "keydown", key: "a" }),
-    ).toBe("follow");
-    expect(
-      typewriterFollowAfterGesture("released", {
-        type: "keydown",
-        key: "ArrowDown",
-      }),
-    ).toBe("follow");
-  });
-
-  it("does not resume follow on modifier keys", () => {
-    expect(
-      typewriterFollowAfterGesture("released", {
-        type: "keydown",
-        key: "Shift",
-      }),
-    ).toBe("released");
-  });
+  const key = (key: string) =>
+    scrollElement.dispatchEvent(new KeyboardEvent("keydown", { key }));
+  expect(scrollElement.scrollTop).toBe(80);
+  scrollElement.dispatchEvent(new Event("scroll"));
+  caret += 20;
+  moved();
+  expect(scrollElement.scrollTop).toBe(100);
+  scrollElement.dispatchEvent(new WheelEvent("wheel"));
+  scrollElement.scrollTop = 40;
+  key("Shift");
+  moved();
+  expect(scrollElement.scrollTop).toBe(40);
+  key("ArrowDown");
+  expect(scrollElement.scrollTop).toBe(100);
+  disconnect();
+  scrollElement.remove();
 });
 
-describe("pointerHitsScrollbar", () => {
-  it("treats a point past the client box as the scrollbar", () => {
-    expect(pointerHitsScrollbar(200, 10, 190, 400)).toBe(true);
-    expect(pointerHitsScrollbar(10, 410, 190, 400)).toBe(true);
-    expect(pointerHitsScrollbar(10, 10, 190, 400)).toBe(false);
-  });
-});
-
-describe("coalesceToFrame", () => {
-  const fakeFrames = () => {
-    const pending = new Map<number, FrameRequestCallback>();
-    let next = 1;
-    return {
-      request: (callback: FrameRequestCallback): number => {
-        pending.set(next, callback);
-        return next++;
-      },
-      cancel: (id: number): void => {
-        pending.delete(id);
-      },
-      flush: (): void => {
-        const callbacks = [...pending.values()];
-        pending.clear();
-        callbacks.forEach((callback) => callback(0));
-      },
-    };
-  };
-
-  it("runs the handler once per frame for several triggers", () => {
-    const frames = fakeFrames();
-    let calls = 0;
-    const coalesced = coalesceToFrame(() => {
-      calls += 1;
-    }, frames);
-    coalesced.schedule();
-    coalesced.schedule();
-    coalesced.schedule();
-    expect(calls).toBe(0);
-    frames.flush();
-    expect(calls).toBe(1);
-    coalesced.schedule();
-    frames.flush();
-    expect(calls).toBe(2);
-  });
-
-  it("drops a pending frame on cancel", () => {
-    const frames = fakeFrames();
-    let calls = 0;
-    const coalesced = coalesceToFrame(() => {
-      calls += 1;
-    }, frames);
-    coalesced.schedule();
-    coalesced.cancel();
-    frames.flush();
-    expect(calls).toBe(0);
-  });
+it("measures once per frame and cancels pending measurements on a surface switch", () => {
+  vi.useFakeTimers();
+  const textarea = document.createElement("textarea");
+  const measure = vi.fn();
+  const stop = textareaTypewriterTarget(textarea).onCaretMoved(measure);
+  textarea.dispatchEvent(new Event("input"));
+  textarea.dispatchEvent(new Event("keyup"));
+  vi.advanceTimersToNextFrame();
+  expect(measure).toHaveBeenCalledOnce();
+  textarea.dispatchEvent(new Event("input"));
+  stop();
+  vi.advanceTimersToNextFrame();
+  expect(measure).toHaveBeenCalledOnce();
 });

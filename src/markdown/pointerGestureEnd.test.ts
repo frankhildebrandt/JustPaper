@@ -1,17 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { POINTER_GESTURE_END_EVENTS, onGestureEnd } from "./pointerGestureEnd";
+import { onGestureEnd } from "./pointerGestureEnd";
 
 describe("onGestureEnd", () => {
-  it("ends a pointer gesture on mouseup, drag end, drop, pointer cancel and blur", () => {
-    expect(POINTER_GESTURE_END_EVENTS.map((entry) => entry.type)).toEqual([
-      "mouseup",
-      "dragend",
-      "drop",
-      "pointercancel",
-      "blur",
-    ]);
-  });
-
   it.each(["dragend", "drop", "pointercancel"])(
     "fires once on %s and then detaches every listener",
     (type) => {

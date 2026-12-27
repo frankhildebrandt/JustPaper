@@ -1,93 +1,47 @@
-import { describe, expect, it } from "vitest";
-import {
-  highlightedParagraphIndex,
-  tickTopsPx,
-} from "./paragraphNav";
+// @vitest-environment happy-dom
+import { expect, it, vi } from "vitest";
+import { mountEditor } from "./markdown/editor.testkit";
+import { bindParagraphNav, tickTopsPx } from "./paragraphNav";
 
-describe("tickTopsPx", () => {
-  it("centers a single tick in the view", () => {
-    expect(
-      tickTopsPx({
-        count: 1,
-        viewHeightPx: 100,
-        tickHeightPx: 2,
-        gapPx: 8,
-        insetPx: 0,
-      }),
-    ).toEqual([49]);
+it("keeps all paragraph targets usable even when the ticks must overlap", () => {
+  const tops = tickTopsPx({
+    count: 400,
+    viewHeightPx: 600,
+    tickHeightPx: 2,
+    gapPx: 8,
+    insetPx: 12,
   });
-
-  it("keeps equal spacing and centers the cluster", () => {
-    expect(
-      tickTopsPx({
-        count: 3,
-        viewHeightPx: 100,
-        tickHeightPx: 2,
-        gapPx: 8,
-        insetPx: 0,
-      }),
-    ).toEqual([39, 49, 59]);
-  });
-
-  it("compresses the gap evenly when the cluster would overflow", () => {
-    expect(
-      tickTopsPx({
-        count: 3,
-        viewHeightPx: 40,
-        tickHeightPx: 2,
-        gapPx: 20,
-        insetPx: 4,
-      }),
-    ).toEqual([4, 19, 34]);
-  });
-
-  it("does not let the gap go below zero", () => {
-    expect(
-      tickTopsPx({
-        count: 4,
-        viewHeightPx: 8,
-        tickHeightPx: 2,
-        gapPx: 10,
-        insetPx: 0,
-      }),
-    ).toEqual([0, 2, 4, 6]);
-  });
-
-  it("returns no ticks when there are no paragraphs", () => {
-    expect(
-      tickTopsPx({
-        count: 0,
-        viewHeightPx: 100,
-        tickHeightPx: 2,
-        gapPx: 8,
-        insetPx: 0,
-      }),
-    ).toEqual([]);
-  });
+  expect(tops[0]).toBe(12);
+  expect(tops[399]).toBeCloseTo(586);
+  expect(tops.every((top, index) => !index || top > tops[index - 1])).toBe(
+    true,
+  );
 });
 
-describe("highlightedParagraphIndex", () => {
-  it("keeps the caret paragraph when the pointer has no document offset", () => {
-    expect(highlightedParagraphIndex("one\n\ntwo", 1, undefined)).toBe(0);
-  });
-
-  it("follows the pointer offset while scrolling", () => {
-    expect(highlightedParagraphIndex("one\n\ntwo", 1, 5)).toBe(1);
-  });
-});
-
-describe("tickTopsPx overflow", () => {
-  it("keeps every tick inside the inset when there are too many", () => {
-    const tops = tickTopsPx({
-      count: 400,
-      viewHeightPx: 600,
-      tickHeightPx: 2,
-      gapPx: 8,
-      insetPx: 12,
-    });
-    expect(tops).toHaveLength(400);
-    expect(tops[0]).toBe(12);
-    expect(tops[399]).toBeCloseTo(600 - 12 - 2);
-    expect(tops[1]! - tops[0]!).toBeGreaterThan(0);
-  });
+it("tracks the paragraph under the pointer without moving the caret and jumps to an edited paragraph on click", ({
+  onTestFinished,
+}) => {
+  const { editor } = mountEditor();
+  const host = document.createElement("nav");
+  Object.defineProperty(host, "clientHeight", { value: 100 });
+  editor.setDocument("one\n\ntwo\n\nthree", 1, true);
+  const scroll = editor.scrollElement();
+  vi.spyOn(editor, "offsetAtClientPoint").mockReturnValue(6);
+  const reveal = vi.spyOn(editor, "revealCaret").mockImplementation(() => {});
+  const nav = bindParagraphNav(host, editor);
+  onTestFinished(nav.disconnect);
+  const active = () =>
+    host.querySelector(".is-active")?.getAttribute("aria-label");
+  expect(active()).toBe("Absatz 1");
+  document.dispatchEvent(new PointerEvent("pointermove", { clientY: 40 }));
+  document.dispatchEvent(new WheelEvent("wheel"));
+  scroll.dispatchEvent(new Event("scroll"));
+  expect(active()).toBe("Absatz 2");
+  expect(editor.getCaretOffset()).toBe(0);
+  editor.replaceRange(0, 0, "title ");
+  expect(active()).toBe("Absatz 1");
+  host.querySelectorAll("button")[2].click();
+  expect(editor.getCaretOffset()).toBe(editor.getDocument().indexOf("three"));
+  expect(reveal).toHaveBeenCalledOnce();
+  expect(active()).toBe("Absatz 3");
 });

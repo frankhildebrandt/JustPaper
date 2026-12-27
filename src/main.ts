@@ -7,6 +7,7 @@ import "./markdown.css";
 import "./chrome.css";
 import "./settingsPage.css";
 import { bindAppMenu } from "./appMenu";
+import { coalesceToFrame } from "./editorEvents";
 import { bindDocument } from "./document";
 import { extractFrontmatterTags } from "./frontmatterTags";
 import { bindFilenameBar } from "./filenameBar";
@@ -71,47 +72,17 @@ window.addEventListener("DOMContentLoaded", () => {
   const editor = requiredElement<HTMLTextAreaElement>("editor");
   const view = bindViewMode(textareaLayoutHost(editor));
   const parser = bindParserMode(editor, requiredElement("markdown"), view);
-  const highlight = bindHighlightMode(editor, requiredElement("highlight"), {
-    applyHighlightMode: parser.applyHighlightMode,
-    onCaretOrDoc: parser.onCaretOrDoc,
-    onWheel: parser.onWheel,
-  });
-  let syncLinkHelper = (): void => undefined;
+  const highlight = bindHighlightMode(editor, requiredElement("highlight"), parser);
   const settings = bindSettings(document.documentElement, {
-    fontSize: (size) => {
-      view.setFontSize(size);
-    },
-    viewMode: (mode) => {
-      view.setViewMode(mode);
-    },
-    parserMode: (mode) => {
-      parser.setParserMode(mode);
-      syncLinkHelper();
-    },
-    highlightMode: (mode) => {
-      highlight.setHighlightMode(mode);
-    },
-    markdownFeatures: (features) => {
-      parser.setMarkdownFeatures(features);
-    },
-    markdownGraphic: (enabled) => {
-      parser.setMarkdownGraphic(enabled);
-    },
-    typstFeatures: (features) => {
-      parser.setTypstFeatures(features);
-    },
+    fontSize: view.setFontSize,
+    viewMode: view.setViewMode,
+    parserMode: parser.setParserMode,
+    highlightMode: highlight.setHighlightMode,
+    markdownFeatures: parser.setMarkdownFeatures,
+    markdownGraphic: parser.setMarkdownGraphic,
+    typstFeatures: parser.setTypstFeatures,
   });
-  const paragraphNav = bindParagraphNav(requiredElement("paragraph-nav"), {
-    getDocument: parser.getDocument,
-    getCaretOffset: parser.getCaretOffset,
-    setCaretOffset: parser.setCaretOffset,
-    offsetAtClientPoint: parser.offsetAtClientPoint,
-    scrollElement: parser.scrollElement,
-    onScroll: parser.onScroll,
-    revealCaret: parser.revealCaret,
-    focus: parser.focus,
-    onCaretOrDoc: parser.onCaretOrDoc,
-  });
+  const paragraphNav = bindParagraphNav(requiredElement("paragraph-nav"), parser);
   const paperDoc = bindDocument({
     getText: parser.getDocument,
     setText: parser.setDocument,
@@ -144,9 +115,7 @@ window.addEventListener("DOMContentLoaded", () => {
       input: requiredElement<HTMLInputElement>("filename-peek"),
       tags: requiredElement("filename-peek-tags"),
     },
-    (heightPx) => {
-      view.setFilenameHeight(heightPx);
-    },
+    view.setFilenameHeight,
   );
   const syncFilename = (): void => {
     filename.setPath(paperDoc.path());
@@ -160,26 +129,23 @@ window.addEventListener("DOMContentLoaded", () => {
   const linkHelper = bindLinkHelperController({
     editor: parser,
     hasProject: () => paperDoc.projectRoot() !== null,
-    listFiles: () => paperDoc.listFiles(),
+    listFiles: paperDoc.listFiles,
     anchor: caretAnchor(requiredElement("paper"), requiredElement("markdown"), parser),
     createView: (onPick) =>
-      bindLinkHelper(requiredElement("link-helper"), requiredElement("link-helper-results"), onPick),
+      bindLinkHelper(
+        requiredElement("link-helper"),
+        requiredElement("link-helper-results"),
+        onPick,
+      ),
   });
-  let syncFrame = 0;
-  syncLinkHelper = (): void => {
-    cancelAnimationFrame(syncFrame);
-    syncFrame = requestAnimationFrame(linkHelper.sync);
-  };
+  const syncLinkHelper = coalesceToFrame(linkHelper.sync).schedule;
   parser.setLinkHelperKeys(linkHelper.handleKey);
   paperDoc.onSessionChange(() => {
     syncFilename();
     applyAssetBase();
     linkHelper.forgetFiles();
     syncLinkHelper();
-    const nextMode = parserModeForPath(
-      paperDoc.path(),
-      parser.getParserMode(),
-    );
+    const nextMode = parserModeForPath(paperDoc.path(), parser.getParserMode());
     if (nextMode !== parser.getParserMode()) {
       settings.setParserMode(nextMode);
     }
@@ -188,10 +154,9 @@ window.addEventListener("DOMContentLoaded", () => {
   parser.onScroll(syncLinkHelper);
   view.onHostChange(() => {
     filename.setScroller(view.getHost().layoutElement);
+    syncLinkHelper();
   });
-  view.onLayoutChange(() => {
-    filename.sync();
-  });
+  view.onLayoutChange(filename.sync);
   const palette = bindPalette(
     requiredElement("palette"),
     requiredElement("palette-query"),
@@ -219,9 +184,7 @@ window.addEventListener("DOMContentLoaded", () => {
   applyChromePlatform();
   bindWindowChrome(document.documentElement, requiredElement("window-chrome"), {
     reveal: [requiredElement("filename-peek-row")],
-    onChange: () => {
-      filename.sync();
-    },
+    onChange: filename.sync,
   });
   bindTrafficLights({
     close: requiredElement("window-close"),

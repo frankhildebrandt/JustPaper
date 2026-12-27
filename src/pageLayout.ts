@@ -9,7 +9,7 @@ export type VerticalPaddingPx = {
  * Returns the wrap width inside a padded textarea, matching the previous
  * full-width measurement (`clientWidth - 1`) when padding is zero.
  */
-export function contentWidthPx(
+function contentWidthPx(
   clientWidthPx: number,
   paddingLeftPx: number,
   paddingRightPx: number,
@@ -21,7 +21,7 @@ export function contentWidthPx(
  * Returns the font size in pixels so that `LINE_CAPACITY` monospace glyphs
  * fill `availableWidthPx` at scale 1. Named sizes multiply that auto-fit.
  */
-export function fontSizeForLineCapacity(
+function fontSizeForLineCapacity(
   availableWidthPx: number,
   charWidthAt1px: number,
   scale: number = 1,
@@ -54,7 +54,7 @@ export function scrollTopToCenterLine(
 /**
  * Measures the width of one monospace glyph when the font size is 1px.
  */
-export function measureCharWidthAt1px(fontFamily: string): number {
+function measureCharWidthAt1px(fontFamily: string): number {
   const sampleSizePx = 100;
   const probe = document.createElement("span");
   probe.textContent = "M".repeat(LINE_CAPACITY);
@@ -70,7 +70,7 @@ export function measureCharWidthAt1px(fontFamily: string): number {
   return lineWidthPx / (LINE_CAPACITY * sampleSizePx);
 }
 
-export type PageLayout = {
+type PageLayout = {
   apply: () => void;
   disconnect: () => void;
 };

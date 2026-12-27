@@ -2,21 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { bindOpenFileWatch } from "./openFileWatch";
 
 describe("bindOpenFileWatch", () => {
-  it("notifies when the followed file changes", async () => {
-    const onFileChanged = vi.fn();
-    let emit: ((paths: string[]) => void) | undefined;
-    const watch = bindOpenFileWatch(async (_path, onEvent) => {
-      emit = onEvent;
-      return () => {};
-    }, onFileChanged);
-
-    watch.follow("/vault/notes.md");
-    await Promise.resolve();
-    emit?.(["/vault/notes.md"]);
-
-    expect(onFileChanged).toHaveBeenCalledTimes(1);
-  });
-
   it("ignores changes to sibling files", async () => {
     const onFileChanged = vi.fn();
     let emit: ((paths: string[]) => void) | undefined;

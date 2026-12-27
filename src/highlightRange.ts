@@ -1,8 +1,6 @@
 import type { HighlightMode } from "./highlightMode";
-import { parseMarkdown } from "./markdown/parse";
-import { parseTypst } from "./typst/parse";
-
-export type HeadlineLanguage = "markdown" | "typst";
+import { parseMarkdown, type Block } from "./markdown/parse";
+import type { Block as TypstBlock } from "./typst/parse";
 
 export type SourceRange = {
   from: number;
@@ -15,7 +13,7 @@ export type SectionHeading = {
 };
 
 /** Supplies the document's headings; only called in headline mode. */
-export type HeadingProvider = () => readonly SectionHeading[];
+type HeadingProvider = () => readonly SectionHeading[];
 
 /**
  * Returns the in-focus source range for the caret, or undefined when
@@ -25,22 +23,18 @@ export function focusRange(
   source: string,
   caret: number,
   mode: HighlightMode,
-  headings: HeadingProvider = () => headingsOf(source),
+  headings?: HeadingProvider,
 ): SourceRange | undefined {
-  if (mode === "none") {
-    return undefined;
-  }
-  if (mode === "paragraph") {
-    return rangeAtCaret(paragraphRanges(source), caret);
-  }
-  if (mode === "sentence") {
-    const paragraph = rangeAtCaret(paragraphRanges(source), caret);
-    return rangeAtCaret(sentenceRanges(source, paragraph), caret);
-  }
+  if (mode === "none") return undefined;
   if (mode === "headline") {
-    return headlineRange(source, caret, headings());
+    // CodeMirror supplies cached headings. The plain textarea uses Markdown.
+    const outline = headings ? headings() : sectionHeadings(parseMarkdown(source));
+    return headlineRange(source, caret, outline);
   }
-  return undefined;
+  const paragraph = rangeAtCaret(paragraphRanges(source), caret);
+  return mode === "paragraph"
+    ? paragraph
+    : rangeAtCaret(sentenceRanges(source, paragraph), caret);
 }
 
 /**
@@ -50,7 +44,7 @@ export function dimRanges(
   source: string,
   caret: number,
   mode: HighlightMode,
-  headings: HeadingProvider = () => headingsOf(source),
+  headings?: HeadingProvider,
 ): SourceRange[] {
   const focus = focusRange(source, caret, mode, headings);
   if (!focus || (focus.from <= 0 && focus.to >= source.length)) {
@@ -131,10 +125,7 @@ function sentenceRanges(source: string, paragraph: SourceRange): SourceRange[] {
 /**
  * Returns offsets of periods that belong to abbreviations like "z. B.".
  */
-function abbreviationPeriods(
-  source: string,
-  paragraph: SourceRange,
-): Set<number> {
+function abbreviationPeriods(source: string, paragraph: SourceRange): Set<number> {
   const text = source.slice(paragraph.from, paragraph.to);
   const periods = new Set<number>();
   for (const match of text.matchAll(NOT_SENTENCE_END)) {
@@ -150,7 +141,7 @@ function abbreviationPeriods(
 }
 
 /**
- * Returns the ATX heading that contains the caret, plus following
+ * Returns the section that contains the caret, plus following
  * content until the next heading of the same or higher level.
  */
 function headlineRange(
@@ -158,76 +149,45 @@ function headlineRange(
   caret: number,
   headings: readonly SectionHeading[],
 ): SourceRange | undefined {
-  if (headings.length === 0) {
-    return undefined;
-  }
-
   const pos = Math.min(Math.max(caret, 0), source.length);
   let current: SectionHeading | undefined;
   for (const heading of headings) {
     if (heading.from <= pos) {
       current = heading;
+    } else if (!current) {
+      return undefined;
+    } else if (heading.level <= current.level) {
+      return { from: current.from, to: heading.from };
     }
   }
-  if (!current) {
-    return undefined;
-  }
-
-  let sectionEnd = source.length;
-  for (const heading of headings) {
-    if (heading.from > current.from && heading.level <= current.level) {
-      sectionEnd = heading.from;
-      break;
-    }
-  }
-  return { from: current.from, to: sectionEnd };
-}
-
-/**
- * Parses `source` and returns its headings. Editors pass their cached
- * parse instead; this serves one-off callers such as the textarea.
- */
-export function headingsOf(
-  source: string,
-  language: HeadlineLanguage = "markdown",
-): SectionHeading[] {
-  const blocks =
-    language === "typst" ? parseTypst(source) : parseMarkdown(source);
-  return sectionHeadings(blocks);
+  return current && { from: current.from, to: source.length };
 }
 
 /**
  * Picks the headings out of parsed markdown or Typst blocks.
  */
-export function sectionHeadings(
-  blocks: ReadonlyArray<{ kind: string; from: number; level?: number }>,
-): SectionHeading[] {
+export function sectionHeadings(blocks: readonly (Block | TypstBlock)[]): SectionHeading[] {
   const headings: SectionHeading[] = [];
   for (const block of blocks) {
-    if (block.kind === "heading" && block.level !== undefined) {
+    if (block.kind === "heading") {
       headings.push({ level: block.level, from: block.from });
     }
   }
   return headings;
 }
 
-/**
- * Returns the index of the blank-line paragraph that contains the caret.
- */
-export function activeParagraphIndex(source: string, caret: number): number {
-  return indexAtCaret(paragraphRanges(source), caret);
-}
-
 function rangeAtCaret(ranges: SourceRange[], caret: number): SourceRange {
   return ranges[indexAtCaret(ranges, caret)];
 }
 
-function indexAtCaret(ranges: SourceRange[], caret: number): number {
-  const pos = Math.min(Math.max(caret, 0), ranges[ranges.length - 1].to);
-  for (let index = 0; index < ranges.length; index += 1) {
-    if (pos < ranges[index].to) {
-      return index;
-    }
+/** First range ending after the caret. EOF belongs to the final range. */
+export function indexAtCaret(ranges: readonly SourceRange[], caret: number): number {
+  let first = 0;
+  let last = ranges.length - 1;
+  while (first < last) {
+    const mid = Math.floor((first + last) / 2);
+    if (ranges[mid].to <= caret) first = mid + 1;
+    else last = mid;
   }
-  return ranges.length - 1;
+  return first;
 }

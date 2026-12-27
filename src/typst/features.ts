@@ -1,41 +1,4 @@
-export type TypstFeature =
-  | "heading"
-  | "strong"
-  | "em"
-  | "inlineCode"
-  | "math"
-  | "link"
-  | "label"
-  | "ref"
-  | "list"
-  | "codeblock"
-  | "hash"
-  | "comment"
-  | "linebreak"
-  | "smartquote"
-  | "symbols";
-
-export type TypstFeatures = Record<TypstFeature, boolean>;
-
-export const TYPST_FEATURES: readonly TypstFeature[] = [
-  "heading",
-  "strong",
-  "em",
-  "inlineCode",
-  "math",
-  "link",
-  "label",
-  "ref",
-  "list",
-  "codeblock",
-  "hash",
-  "comment",
-  "linebreak",
-  "smartquote",
-  "symbols",
-];
-
-export const DEFAULT_TYPST_FEATURES: TypstFeatures = {
+export const DEFAULT_TYPST_FEATURES = {
   heading: true,
   strong: true,
   em: true,
@@ -53,13 +16,5 @@ export const DEFAULT_TYPST_FEATURES: TypstFeatures = {
   symbols: true,
 };
 
-/**
- * Returns a copy of `features` with one flag set.
- */
-export function withTypstFeature(
-  features: TypstFeatures,
-  id: TypstFeature,
-  enabled: boolean,
-): TypstFeatures {
-  return { ...features, [id]: enabled };
-}
+export type TypstFeatures = typeof DEFAULT_TYPST_FEATURES;
+export type TypstFeature = keyof TypstFeatures;

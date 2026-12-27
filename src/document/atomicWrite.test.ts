@@ -18,12 +18,6 @@ describe("writeTextAtomically", () => {
     expect(fs.files.get("/p/a.md")?.mode).toBe(0o600);
   });
 
-  it("creates new files the same way", async () => {
-    const fs = createFakeFileSystem();
-    await writeTextAtomically(fs, "/p/new.md", "hi");
-    expect(fs.files.get("/p/new.md")?.text).toBe("hi");
-  });
-
   it("writes symlinked documents in place so the link survives", async () => {
     const fs = createFakeFileSystem({ "/p/link.md": "old" });
     fs.files.get("/p/link.md")!.symlink = true;

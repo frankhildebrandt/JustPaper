@@ -241,6 +241,7 @@ export function createFakeContent(): FakeContent {
     getCaretOffset: () => caret,
     setCaretOffset: (offset) => {
       caret = offset;
+      for (const listener of caretListeners) listener();
     },
     revealCaret: () => undefined,
     focus: () => undefined,
@@ -254,6 +255,7 @@ export function createFakeContent(): FakeContent {
     },
     type: (next) => {
       text = next;
+      for (const listener of caretListeners) listener();
       for (const listener of changeListeners) {
         listener();
       }

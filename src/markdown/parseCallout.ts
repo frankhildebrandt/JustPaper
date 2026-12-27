@@ -1,5 +1,4 @@
-export type CalloutHead = {
-  rawType: string;
+type CalloutHead = {
   type: string;
   title: string | undefined;
   /** End offset of `[!type]` / `[!type]+` within the line content. */
@@ -44,7 +43,7 @@ const CANONICAL = new Set([
 /**
  * Maps a callout type or alias to its canonical style key.
  */
-export function resolveCalloutType(raw: string): string {
+function resolveCalloutType(raw: string): string {
   const lower = raw.toLowerCase();
   const mapped = ALIASES[lower] ?? lower;
   return CANONICAL.has(mapped) ? mapped : "note";
@@ -63,7 +62,6 @@ export function parseCalloutHead(content: string): CalloutHead | undefined {
   const foldMark = match[2];
   const title = match[3]?.length ? match[3] : undefined;
   return {
-    rawType,
     type: resolveCalloutType(rawType),
     title,
     markerTo: 2 + rawType.length + 1 + (foldMark ? 1 : 0),

@@ -1,24 +1,17 @@
 import type { EditorState } from "@codemirror/state";
 import { sectionHeadings } from "../highlightRange";
-import {
-  typstDecorationSpecs,
-  typstHeadingPrefixRanges,
-} from "../typst/decorationSpecs";
+import { typstDecorationSpecs } from "../typst/decorationSpecs";
+import { headingPrefixRanges } from "./blockDecorations";
 import type { Block as TypstBlock } from "../typst/parse";
-import { typstLinkAt } from "../typst/parse";
-import { addHeadingMark, removeHeadingMark } from "../typst/headingEdit";
-import { typstIncludeAt } from "../typst/includes";
+import { linkAt } from "./linkAt";
+import { addHeadingMark, removeHeadingMark } from "./headingEdit";
 import type { DecorationKind } from "./decorationSpecs";
 import {
   assetBaseField,
   showMarksField,
   typstFeaturesField,
 } from "./editorFields";
-import type {
-  LanguageBackend,
-  LinkTarget,
-  SyntaxPass,
-} from "./languageBackend";
+import type { LanguageBackend, SyntaxPass } from "./languageBackend";
 import { docSource, typstBlocks } from "./parsedDoc";
 import { atomicRangesOf, type RevealTrace } from "./syntaxReveal";
 
@@ -52,7 +45,7 @@ function decorate(
     projectRoot: state.field(assetBaseField).projectRoot ?? undefined,
     trace,
   });
-  const fixed = typstHeadingPrefixRanges(blocks);
+  const fixed = headingPrefixRanges(blocks);
   return { specs, atomic: atomicRangesOf(specs, ATOMIC_KINDS, fixed) };
 }
 
@@ -70,18 +63,7 @@ export const typstBackend: LanguageBackend = {
     },
   ],
 
-  linkAt(state, offset): LinkTarget | undefined {
-    const features = state.field(typstFeaturesField);
-    const source = docSource(state.doc);
-    const link = features.link
-      ? typstLinkAt(source, offset, features)
-      : undefined;
-    if (link) {
-      return { kind: "external", href: link.href };
-    }
-    const include = features.hash ? typstIncludeAt(source, offset) : undefined;
-    return include && { kind: "include", path: include.path };
-  },
+  linkAt: (state, offset) => linkAt(blocksOf(state), offset),
 
   headings: (state) => sectionHeadings(blocksOf(state)),
 
@@ -93,14 +75,14 @@ export const typstBackend: LanguageBackend = {
     if (!state.field(typstFeaturesField).heading) {
       return undefined;
     }
-    return addHeadingMark(docSource(state.doc), pos);
+    return addHeadingMark(docSource(state.doc), blocksOf(state), pos, "=");
   },
 
   removeHeading(state, pos) {
     if (!state.field(typstFeaturesField).heading) {
       return undefined;
     }
-    return removeHeadingMark(docSource(state.doc), pos);
+    return removeHeadingMark(blocksOf(state), pos, "=");
   },
 
   toggleTodo: () => undefined,

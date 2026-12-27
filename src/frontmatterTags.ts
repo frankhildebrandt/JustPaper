@@ -1,7 +1,6 @@
 import { toLf } from "./lineEndings";
-import { parseFrontmatter } from "./markdown/parseFrontmatter";
+import { frontmatterBody } from "./markdown/parseFrontmatter";
 
-const FENCE = "---";
 const TAG_KEY = /^(tags|tag):\s*(.*)$/;
 const LIST_ITEM = /^\s*-\s+(.*)$/;
 
@@ -10,21 +9,9 @@ const LIST_ITEM = /^\s*-\s+(.*)$/;
  * offset 0. CRLF and CR line endings are treated like LF.
  */
 export function extractFrontmatterTags(raw: string): string[] {
-  const source = toLf(raw);
-  const range = parseFrontmatter(source, 0);
-  if (range === undefined) {
-    return [];
-  }
-  const afterOpen = FENCE.length;
-  const bodyStart =
-    afterOpen < source.length && source[afterOpen] === "\n"
-      ? afterOpen + 1
-      : afterOpen;
-  const closeAt = source.indexOf(`\n${FENCE}`, bodyStart - 1);
-  if (closeAt === -1) {
-    return [];
-  }
-  return unique(collectTags(source.slice(bodyStart, closeAt)));
+  if (!raw.startsWith("---")) return [];
+  const body = frontmatterBody(toLf(raw));
+  return body === undefined ? [] : [...new Set(collectTags(body))];
 }
 
 function collectTags(body: string): string[] {
@@ -58,7 +45,7 @@ function collectTags(body: string): string[] {
         index += 1;
         continue;
       }
-      if ((line.match(/^\s*/)?.[0].length ?? 0) === 0) {
+      if (!/^\s/.test(line)) {
         break;
       }
       const item = LIST_ITEM.exec(line);
@@ -146,17 +133,4 @@ function normalizeTag(raw: string): string | undefined {
   }
   value = value.trim();
   return value.length === 0 ? undefined : value;
-}
-
-function unique(tags: readonly string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const tag of tags) {
-    if (seen.has(tag)) {
-      continue;
-    }
-    seen.add(tag);
-    out.push(tag);
-  }
-  return out;
 }

@@ -1,4 +1,4 @@
-export type NativeCaretPos = {
+type NativeCaretPos = {
   node: Node;
   offset: number;
 };

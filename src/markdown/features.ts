@@ -1,37 +1,4 @@
-export type MarkdownFeature =
-  | "heading"
-  | "strong"
-  | "em"
-  | "inlineCode"
-  | "wiki"
-  | "table"
-  | "blockquote"
-  | "codeblock"
-  | "image"
-  | "externalImage"
-  | "externalLink"
-  | "frontmatter"
-  | "todo";
-
-export type MarkdownFeatures = Record<MarkdownFeature, boolean>;
-
-export const MARKDOWN_FEATURES: readonly MarkdownFeature[] = [
-  "heading",
-  "strong",
-  "em",
-  "inlineCode",
-  "wiki",
-  "table",
-  "blockquote",
-  "codeblock",
-  "image",
-  "externalImage",
-  "externalLink",
-  "frontmatter",
-  "todo",
-];
-
-export const DEFAULT_MARKDOWN_FEATURES: MarkdownFeatures = {
+export const DEFAULT_MARKDOWN_FEATURES = {
   heading: true,
   strong: true,
   em: true,
@@ -47,13 +14,5 @@ export const DEFAULT_MARKDOWN_FEATURES: MarkdownFeatures = {
   todo: true,
 };
 
-/**
- * Returns a copy of `features` with one flag set.
- */
-export function withMarkdownFeature(
-  features: MarkdownFeatures,
-  id: MarkdownFeature,
-  enabled: boolean,
-): MarkdownFeatures {
-  return { ...features, [id]: enabled };
-}
+export type MarkdownFeatures = typeof DEFAULT_MARKDOWN_FEATURES;
+export type MarkdownFeature = keyof MarkdownFeatures;

@@ -44,11 +44,13 @@ Download the NSIS installer (`*-setup.exe`) from [Releases](https://github.com/f
 
 ### From source
 
-Need [Node.js](https://nodejs.org/), [Rust](https://rustup.rs/), and on Linux the WebKitGTK 4.1 development packages.
+Use [Node.js](https://nodejs.org/) 26 LTS, stable [Rust](https://rustup.rs/), and on Linux the WebKitGTK 4.1 development packages.
 
 ```bash
-npm install
+npm ci
 npm test
+npm run build
+cargo test --locked --manifest-path src-tauri/Cargo.toml
 npm run tauri dev      # development
 npm run tauri build    # platform bundle
 ```

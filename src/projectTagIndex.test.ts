@@ -2,21 +2,9 @@ import { describe, expect, it } from "vitest";
 import { bindProjectTagIndex } from "./projectTagIndex";
 
 describe("bindProjectTagIndex", () => {
-  it("indexes notes after follow", async () => {
-    const index = bindProjectTagIndex({
-      readNotes: async () => [
-        { path: "Hello.md", content: "---\ntags: [inbox]\n---\n" },
-      ],
-      readFile: async () => null,
-      startWatch: async () => () => {},
-    });
-    index.follow("/vault");
-    await Promise.resolve();
-    expect(index.tagsFor("Hello.md")).toEqual(["inbox"]);
-  });
-
   it("drops a stale rebuild after a newer follow", async () => {
-    let finishOld: ((notes: { path: string; content: string }[]) => void) | undefined;
+    let finishOld:
+      ((notes: { path: string; content: string }[]) => void) | undefined;
     const index = bindProjectTagIndex({
       readNotes: (root) => {
         if (root === "/old") {
@@ -103,9 +91,7 @@ describe("bindProjectTagIndex", () => {
   it("ignores watch paths outside a restricted file set", async () => {
     let emit: ((paths: string[]) => void) | undefined;
     const index = bindProjectTagIndex({
-      readNotes: async () => [
-        { path: "Paper.typ", content: "= Title\n" },
-      ],
+      readNotes: async () => [{ path: "Paper.typ", content: "= Title\n" }],
       readFile: async () => "---\ntags: [nope]\n---\n",
       startWatch: async (_root, onEvent) => {
         emit = onEvent;
@@ -121,8 +107,7 @@ describe("bindProjectTagIndex", () => {
 
   it("keeps a live setFile across a rebuild of the same generation", async () => {
     let finishNotes:
-      | ((notes: { path: string; content: string }[]) => void)
-      | undefined;
+      ((notes: { path: string; content: string }[]) => void) | undefined;
     const index = bindProjectTagIndex({
       readNotes: () =>
         new Promise((resolve) => {

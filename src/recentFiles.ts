@@ -1,14 +1,12 @@
 import { baseName } from "./projectPath";
-export const RECENT_FILES_LIMIT = 9;
+
+const RECENT_FILES_LIMIT = 9;
 
 /**
  * Prepends `path` as the most recently used file, capped at nine entries.
  */
 export function rememberRecent(paths: string[], path: string): string[] {
-  return [path, ...paths.filter((entry) => entry !== path)].slice(
-    0,
-    RECENT_FILES_LIMIT,
-  );
+  return [path, ...forgetRecent(paths, path)].slice(0, RECENT_FILES_LIMIT);
 }
 
 /**
@@ -30,32 +28,23 @@ export function parseRecentFiles(raw: string | null): string[] {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    return parsed
-      .filter((entry) => typeof entry === "string")
-      .slice(0, RECENT_FILES_LIMIT);
+    return parsed.filter((entry) => typeof entry === "string").slice(0, RECENT_FILES_LIMIT);
   } catch {
     return [];
   }
 }
 
 /**
- * Persists a recent-files list as a JSON string.
- */
-export function serializeRecentFiles(paths: string[]): string {
-  return JSON.stringify(paths);
-}
-
-/**
  * Returns menu labels for recent paths. Shared file names include the parent folder.
  */
 export function recentFileLabels(paths: string[]): string[] {
-  const names = paths.map((path) => baseName(path));
+  const names = paths.map(baseName);
   const counts = new Map<string, number>();
   for (const name of names) {
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return paths.map((path, index) => {
-    const name = names[index] ?? path;
+    const name = names[index];
     if ((counts.get(name) ?? 0) < 2) {
       return name;
     }

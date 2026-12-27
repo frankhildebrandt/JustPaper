@@ -2,7 +2,7 @@ export const STARTUP_DELAY_MS = 5_000;
 export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export const TICK_MS = 15 * 60 * 1000;
 
-export type UpdateSchedule = {
+type UpdateSchedule = {
   setEnabled: (enabled: boolean) => void;
 };
 

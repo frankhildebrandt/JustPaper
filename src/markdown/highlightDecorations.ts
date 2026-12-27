@@ -2,7 +2,12 @@ import { StateField, type EditorState } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import { dimRanges } from "../highlightRange";
 import { backendFor } from "./backendFor";
-import { highlightModeField, setHighlightModeEffect } from "./editorFields";
+import {
+  featuresField,
+  highlightModeField,
+  languageField,
+  typstFeaturesField,
+} from "./editorFields";
 import { docSource } from "./parsedDoc";
 
 const dimMark = Decoration.mark({ class: "highlight-dim" });
@@ -12,26 +17,36 @@ const dimMark = Decoration.mark({ class: "highlight-dim" });
  * Headline mode reads headings from the cached parse.
  */
 export const highlightDecorations = StateField.define<DecorationSet>({
-  create: (state) => dimDecorations(state),
+  create: dimDecorations,
   update(current, transaction) {
+    const { state, startState } = transaction;
+    const mode = state.field(highlightModeField);
+    if (mode === "none") return Decoration.none;
     if (
       transaction.docChanged ||
       transaction.selection ||
-      transaction.effects.some((effect) => effect.is(setHighlightModeEffect))
+      mode !== startState.field(highlightModeField) ||
+      (mode === "headline" &&
+        (state.field(languageField) !== startState.field(languageField) ||
+          state.field(featuresField) !== startState.field(featuresField) ||
+          state.field(typstFeaturesField) !==
+            startState.field(typstFeaturesField)))
     ) {
-      return dimDecorations(transaction.state);
+      return dimDecorations(state);
     }
-    return current.map(transaction.changes);
+    return current;
   },
   provide: (field) => EditorView.decorations.from(field),
 });
 
 /** Dim marks for everything outside the focus range at the caret. */
 function dimDecorations(state: EditorState): DecorationSet {
+  const mode = state.field(highlightModeField);
+  if (mode === "none") return Decoration.none;
   const ranges = dimRanges(
     docSource(state.doc),
     state.selection.main.head,
-    state.field(highlightModeField),
+    mode,
     () => backendFor(state).headings(state),
   );
   return Decoration.set(

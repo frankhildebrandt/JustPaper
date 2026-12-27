@@ -1,4 +1,4 @@
-export type HighlightKind =
+type HighlightKind =
   | "keyword"
   | "ident"
   | "string"

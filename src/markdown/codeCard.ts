@@ -1,11 +1,11 @@
 import { highlightGo, type HighlightSpan } from "./highlightGo";
 
-export type CodeLine = {
+type CodeLine = {
   number: number;
   spans: HighlightSpan[];
 };
 
-export type CodeCard = {
+type CodeCard = {
   language: string;
   lines: CodeLine[];
 };

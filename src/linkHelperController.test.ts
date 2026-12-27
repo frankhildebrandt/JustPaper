@@ -1,77 +1,98 @@
-import { describe, expect, it } from "vitest";
-import type { LinkHelperBinding, LinkHelperItem } from "./linkHelper";
-import { bindLinkHelperController, type LinkHelperEditor } from "./linkHelperController";
+// @vitest-environment happy-dom
+import { expect, it, vi } from "vitest";
+import { bindLinkHelper } from "./linkHelper";
+import { bindLinkHelperController } from "./linkHelperController";
+import { mountEditor } from "./markdown/editor.testkit";
 
-type FakeView = LinkHelperBinding & { shown: string[][]; pick: (item: LinkHelperItem) => void };
-
-function setup(text: string, files = ["Alpha.md", "Beta.md"]) {
-  let doc = text;
-  let caret = text.length;
-  const editor: LinkHelperEditor = {
-    getParserMode: () => "markdownEdit",
-    isSelectionEmpty: () => true,
-    getDocument: () => doc,
-    getCaretOffset: () => caret,
-    replaceRange: (from, to, insert) => {
-      doc = doc.slice(0, from) + insert + doc.slice(to);
-      caret = from + insert.length;
-    },
-  };
-  let open = false;
-  let current: LinkHelperItem[] = [];
-  let view!: FakeView;
+function setup(listFiles: () => Promise<string[]>) {
+  const { editor } = mountEditor();
+  const root = document.createElement("div");
+  const results = document.createElement("ul");
+  root.append(results);
+  editor.setDocument("See [[");
   const controller = bindLinkHelperController({
     editor,
     hasProject: () => true,
-    listFiles: async () => files,
+    listFiles,
     anchor: () => ({ left: 0, top: 0 }),
-    createView: (onPick) => {
-      view = {
-        shown: [],
-        pick: onPick,
-        show: ({ items }) => {
-          open = true;
-          current = items;
-          view.shown.push(items.map((item) => item.id));
-        },
-        hide: () => {
-          open = false;
-        },
-        setActive: (index) => index,
-        isOpen: () => open,
-        activeItem: () => current[0],
-      };
-      return view;
-    },
+    createView: (pick) => bindLinkHelper(root, results, pick),
   });
-  return { controller, view: () => view, doc: () => doc };
+  const sync = (doc = editor.getDocument()) => {
+    editor.setDocument(doc);
+    editor.setCaretOffset(doc.length);
+    controller.sync();
+  };
+  const items = () =>
+    Array.from(results.querySelectorAll(".link-helper-item-name"), (el) => el.textContent);
+  return { ...controller, sync, items, editor, results };
 }
 
-const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-describe("bindLinkHelperController", () => {
-  it("shows fuzzy matches for an open wiki link and inserts the pick", async () => {
-    const h = setup("See [[al");
-    h.controller.sync();
-    await flush();
-    expect(h.view().shown.at(-1)).toEqual(["Alpha.md"]);
-    expect(h.controller.handleKey("Enter")).toBe(true);
-    expect(h.doc()).toBe("See [[Alpha]]");
-  });
+it("coalesces requests while typing and inserts only the latest match with its project path", async () => {
+  const list = vi.fn(async () => ["Alpha.md", "notes/Beta.typ"]);
+  const helper = setup(list);
+  helper.sync();
+  helper.sync("See [[bet");
+  await flush();
+  expect(list).toHaveBeenCalledOnce();
+  expect(helper.items()).toEqual(["Beta.typ"]);
+  expect(helper.results.querySelector(".link-helper-item-path")?.textContent).toBe("notes");
+  expect(helper.handleKey("Enter")).toBe(true);
+  expect(helper.editor.getDocument()).toBe("See [[notes/Beta]]");
+});
 
-  it("stays dismissed after Escape until the caret leaves that link", async () => {
-    const h = setup("See [[al");
-    h.controller.sync();
-    await flush();
-    expect(h.controller.handleKey("Escape")).toBe(true);
-    h.controller.sync();
-    await flush();
-    expect(h.view().isOpen()).toBe(false);
+it("ignores an old project response even when it arrives after the new project was cached", async () => {
+  let finish!: (paths: string[]) => void;
+  const old = new Promise<string[]>((resolve) => {
+    finish = resolve;
   });
+  const list = vi
+    .fn<() => Promise<string[]>>()
+    .mockReturnValueOnce(old)
+    .mockResolvedValue(["New.md"]);
+  const helper = setup(list);
+  helper.sync();
+  helper.forgetFiles();
+  helper.sync();
+  await flush();
+  finish(["Old.md"]);
+  await flush();
+  helper.sync("See [[e");
+  await flush();
+  expect(helper.items()).toEqual(["New.md"]);
+  expect(list).toHaveBeenCalledTimes(2);
+});
 
-  it("ignores keys while closed", () => {
-    const h = setup("plain text");
-    h.controller.sync();
-    expect(h.controller.handleKey("Enter")).toBe(false);
-  });
+it("retries after a read error and keeps Escape effective across pending refreshes", async () => {
+  const list = vi
+    .fn<() => Promise<string[]>>()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(["A.md"]);
+  const helper = setup(list);
+  helper.sync();
+  await flush();
+  expect(helper.items()).toEqual([]);
+  helper.sync();
+  await flush();
+  expect(helper.items()).toEqual(["A.md"]);
+  helper.sync();
+  expect(helper.handleKey("Escape")).toBe(true);
+  helper.sync("See [[A");
+  await flush();
+  expect(helper.items()).toEqual([]);
+  helper.sync("See ");
+  helper.sync("See [[A");
+  await flush();
+  expect(helper.items()).toEqual(["A.md"]);
+});
+
+it("cannot insert a stale suggestion after switching to plain text before the next frame", async () => {
+  const helper = setup(async () => ["A.md"]);
+  helper.sync();
+  await flush();
+  helper.editor.setParserMode("plain");
+  helper.results.firstElementChild!.dispatchEvent(new MouseEvent("mousedown"));
+  expect(helper.editor.getDocument()).toBe("See [[");
+  expect(helper.items()).toEqual([]);
 });

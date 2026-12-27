@@ -1,6 +1,5 @@
-import { displayOffsetFromPoint, sourcePosFromCellClick } from "./cellClick";
-import type { MarkdownFeatures } from "./features";
-import { glyphRanges } from "./glyphRanges";
+import { nativeCaretFromPoint } from "./caretPoint";
+import { displayOffsetToSource, renderedCells } from "./cellClick";
 
 export type GlyphBox = {
   left: number;
@@ -10,7 +9,7 @@ export type GlyphBox = {
   index: number;
 };
 
-export type CaretBox = {
+type CaretBox = {
   left: number;
   top: number;
   bottom: number;
@@ -95,10 +94,7 @@ function glyphsNearestRow(
 /**
  * Screen Y to probe for the next/previous visual text row (soft wrap).
  */
-export function visualLineProbeY(
-  caret: CaretBox,
-  direction: 1 | -1,
-): number {
+export function visualLineProbeY(caret: CaretBox, direction: 1 | -1): number {
   const height = Math.max(1, caret.bottom - caret.top);
   return direction === 1
     ? caret.bottom + height * 0.5
@@ -216,7 +212,7 @@ export function codeLineColumnToSource(
   return offset + Math.max(0, Math.min(column, line.length));
 }
 
-export type ClientRect = {
+type ClientRect = {
   left: number;
   top: number;
   right: number;
@@ -236,9 +232,10 @@ export function enterClientPoint(
   const pad = 4;
   const minX = widget.left + 2;
   const maxX = Math.max(minX, widget.right - 2);
-  const x = caret && Number.isFinite(caret.left)
-    ? Math.min(Math.max(caret.left, minX), maxX)
-    : minX;
+  const x =
+    caret && Number.isFinite(caret.left)
+      ? Math.min(Math.max(caret.left, minX), maxX)
+      : minX;
   if (axis === "across") {
     return {
       x: direction === 1 ? widget.left + pad : widget.right - pad,
@@ -266,23 +263,26 @@ type GlyphPosition = { node: Text; offset: number; end: number };
  * Uses getClientRects() so soft-wrapped characters keep their visual-row box
  * (WebKit's getBoundingClientRect often returns the union of every wrap).
  */
-export function collectGlyphBoxes(root: Node): {
+function collectGlyphBoxes(root: Node): {
   glyphs: GlyphBox[];
   positions: GlyphPosition[];
 } {
   const glyphs: GlyphBox[] = [];
   const positions: GlyphPosition[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
   let node = walker.nextNode();
   while (node) {
     if (!(node instanceof Text)) {
       node = walker.nextNode();
       continue;
     }
-    for (const glyph of glyphRanges(node.textContent ?? "")) {
-      const range = document.createRange();
-      range.setStart(node, glyph.from);
-      range.setEnd(node, glyph.to);
+    let end = 0;
+    for (const char of node.data) {
+      const offset = end;
+      end += char.length;
+      range.setStart(node, offset);
+      range.setEnd(node, end);
       const rect = primaryClientRect(range);
       if (!rect) {
         continue;
@@ -293,7 +293,7 @@ export function collectGlyphBoxes(root: Node): {
         bottom: rect.bottom,
         index: positions.length,
       });
-      positions.push({ node, offset: glyph.from, end: glyph.to });
+      positions.push({ node, offset, end });
     }
     node = walker.nextNode();
   }
@@ -304,7 +304,7 @@ export function collectGlyphBoxes(root: Node): {
  * Visible box for a single-character range. Prefers getClientRects so soft wraps
  * do not collapse onto the first visual row.
  */
-export function primaryClientRect(range: Range): {
+function primaryClientRect(range: Range): {
   left: number;
   top: number;
   bottom: number;
@@ -349,10 +349,24 @@ export function domPosFromGlyphPoint(
   return { node: hit.node, offset: hit.offset };
 }
 
+/** Row-aware UTF-16 column within a formatted code line or table cell. */
+function displayOffsetFromPoint(
+  root: HTMLElement,
+  x: number,
+  y: number,
+): number {
+  const pos = domPosFromGlyphPoint(root, x, y) ?? nativeCaretFromPoint(x, y);
+  if (!pos || !root.contains(pos.node)) return 0;
+  const before = document.createRange();
+  before.selectNodeContents(root);
+  before.setEnd(pos.node, pos.offset);
+  return before.toString().length;
+}
+
 /**
  * Resolves which code-card line was hit and the column within `.md-code-src`.
  */
-export function codeLineHitFromPoint(
+function codeLineHitFromPoint(
   wrap: HTMLElement,
   clientX: number,
   clientY: number,
@@ -401,38 +415,27 @@ export function sourcePosFromCodeClick(
   return codeLineColumnToSource(bodyFrom, body, hit.lineIndex, hit.column);
 }
 
-/**
- * Source offset for a point inside a graphic table widget whose cells
- * carry offsets relative to the widget start `base`.
- * `features` must be the ones the table cells were rendered with.
- */
+/** Both pointer clicks and arrow movement use the rendered cell's source map. */
 export function sourcePosFromTablePoint(
-  viewDocSlice: (from: number, to: number) => string,
   base: number,
   wrap: HTMLElement,
   clientX: number,
   clientY: number,
-  features: MarkdownFeatures,
 ): number | undefined {
-  const hit =
-    (
-      document.elementFromPoint(clientX, clientY) as HTMLElement | null
-    )?.closest?.("th, td") ?? nearestTableCell(wrap, clientX, clientY);
-  if (!(hit instanceof HTMLElement) || !wrap.contains(hit)) {
-    return undefined;
-  }
-  if (hit.dataset.pos === undefined) {
-    return undefined;
-  }
-  const from = base + Number(hit.dataset.pos);
-  const to = hit.dataset.to !== undefined ? base + Number(hit.dataset.to) : from;
-  return sourcePosFromCellClick(
-    viewDocSlice(from, to),
-    from,
-    hit,
-    clientX,
-    clientY,
-    features,
+  const hit = document.elementFromPoint(clientX, clientY)?.closest("th, td");
+  const element =
+    hit instanceof HTMLElement && wrap.contains(hit)
+      ? hit
+      : nearestTableCell(wrap, clientX, clientY);
+  if (!element) return undefined;
+  const cell = renderedCells.get(element);
+  if (!cell) return undefined;
+  return (
+    base +
+    displayOffsetToSource(
+      cell,
+      displayOffsetFromPoint(element, clientX, clientY),
+    )
   );
 }
 

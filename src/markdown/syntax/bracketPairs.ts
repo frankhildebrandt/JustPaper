@@ -1,3 +1,5 @@
+import { scanInlineCode } from "../parseFence";
+
 /**
  * Pairs every `[` with its balancing `]` (offsets into `text`). Backslash
  * escapes and code spans are skipped because they bind tighter than link
@@ -14,7 +16,7 @@ export function bracketPairs(text: string): Map<number, number> {
       continue;
     }
     if (char === "`") {
-      pos = afterBacktickRun(text, pos);
+      pos = scanInlineCode(text, pos, text.length).to;
       continue;
     }
     if (char === "[") {
@@ -25,35 +27,4 @@ export function bracketPairs(text: string): Map<number, number> {
     pos += 1;
   }
   return pairs;
-}
-
-/**
- * Skips a code span starting at `from`, or only its opening run when the
- * run is never closed by one of the same length.
- */
-function afterBacktickRun(text: string, from: number): number {
-  const runTo = runEnd(text, from);
-  const size = runTo - from;
-  let pos = runTo;
-  while (pos < text.length) {
-    const next = text.indexOf("`", pos);
-    if (next === -1) {
-      break;
-    }
-    const closeTo = runEnd(text, next);
-    if (closeTo - next === size) {
-      return closeTo;
-    }
-    pos = closeTo;
-  }
-  return runTo;
-}
-
-/** End of the backtick run starting at `from`. */
-function runEnd(text: string, from: number): number {
-  let pos = from;
-  while (text[pos] === "`") {
-    pos += 1;
-  }
-  return pos;
 }

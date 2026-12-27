@@ -1,36 +1,8 @@
-import { joinRoot } from "../projectPath";
-
-/**
- * Normalizes a slash-separated project-relative path, or returns undefined
- * when it is empty or leaves the project root via "..".
- */
-export function normalizeProjectPath(path: string): string | undefined {
-  const parts: string[] = [];
-  for (const part of path.split("/")) {
-    if (part === "" || part === ".") {
-      continue;
-    }
-    if (part === "..") {
-      if (parts.length === 0) {
-        return undefined;
-      }
-      parts.pop();
-      continue;
-    }
-    parts.push(part);
-  }
-  if (parts.length === 0) {
-    return undefined;
-  }
-  return parts.join("/");
-}
-
-/**
- * Returns whether a Typst path argument starts at the project root ("/…").
- */
-export function isProjectRootPath(path: string): boolean {
-  return path.replace(/\\/g, "/").startsWith("/");
-}
+import {
+  joinRoot,
+  normalizeFsPath,
+  normalizeProjectRelative,
+} from "../projectPath";
 
 /**
  * Returns the image href to display for a Typst `#image` path. A leading "/"
@@ -41,10 +13,11 @@ export function typstImageHref(
   src: string,
   projectRoot: string | undefined,
 ): string | undefined {
-  if (projectRoot === undefined || !isProjectRootPath(src)) {
+  const path = normalizeFsPath(src);
+  if (projectRoot === undefined || !path.startsWith("/")) {
     return src;
   }
-  const relative = normalizeProjectPath(src.replace(/\\/g, "/"));
+  const relative = normalizeProjectRelative(path.replace(/^\/+/, ""));
   if (relative === undefined) {
     return undefined;
   }

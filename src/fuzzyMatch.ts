@@ -1,30 +1,34 @@
 import { baseName } from "./projectPath";
+
 const WORD_SEPARATOR = /[\s\-_./\\]/;
 
-export type NoteTags = {
+type NoteTags = {
   path: string;
   tags?: readonly string[];
 };
 
-export type NoteMatch = {
+type NoteMatch = {
   path: string;
   matchedTags: string[];
 };
+
+type RankedPath = { path: string; score: number };
+
+function byRank(a: RankedPath, b: RankedPath): number {
+  return a.score === b.score ? a.path.localeCompare(b.path) : a.score - b.score;
+}
 
 /**
  * Filters and ranks project-relative paths by a fuzzy query. Every
  * whitespace-separated token must match as a subsequence; basename,
  * basename-prefix and word-start hits rank first.
  */
-export function fuzzyMatch(
-  files: readonly string[],
-  query: string,
-): string[] {
+export function fuzzyMatch(files: readonly string[], query: string): string[] {
   const tokens = queryTokens(query);
   if (tokens.length === 0) {
     return [...files];
   }
-  const scored: { path: string; score: number }[] = [];
+  const scored: RankedPath[] = [];
   for (const path of files) {
     const score = matchScore(path, tokens);
     if (score === undefined) {
@@ -32,65 +36,29 @@ export function fuzzyMatch(
     }
     scored.push({ path, score });
   }
-  return scored
-    .sort((a, b) => a.score - b.score || a.path.localeCompare(b.path))
-    .map((entry) => entry.path);
-}
-
-/**
- * Returns tags whose names contain the query as a subsequence.
- */
-export function matchingTags(
-  tags: readonly string[],
-  query: string,
-): string[] {
-  if (query.length === 0) {
-    return [];
-  }
-  const needle = tagNeedle(query);
-  if (needle.length === 0) {
-    return [];
-  }
-  return tags.filter((tag) => isSubsequence(tag.toLowerCase(), needle));
+  return scored.sort(byRank).map((entry) => entry.path);
 }
 
 /**
  * Filters notes by path or tag, attaching only the tags that matched the query.
  * Paths are ranked like `fuzzyMatch`.
  */
-export function fuzzyMatchNotes(
-  files: readonly NoteTags[],
-  query: string,
-): NoteMatch[] {
+export function fuzzyMatchNotes(files: readonly NoteTags[], query: string): NoteMatch[] {
   const tokens = queryTokens(query);
   if (tokens.length === 0) {
     return files.map((file) => ({ path: file.path, matchedTags: [] }));
   }
-  const pathHits: { path: string; matchedTags: string[]; score: number }[] =
-    [];
-  const tagHits: NoteMatch[] = [];
-  for (const file of files) {
-    const matchedTags = matchingTags(file.tags ?? [], query);
-    const score = matchScore(file.path, tokens);
-    if (score !== undefined) {
-      pathHits.push({ path: file.path, matchedTags, score });
-      continue;
-    }
-    if (matchedTags.length > 0) {
-      tagHits.push({ path: file.path, matchedTags });
-    }
+  const tagQuery = query.toLowerCase().replace(/^#/, "");
+  const hits: (RankedPath & NoteMatch)[] = [];
+  for (const { path, tags } of files) {
+    const matchedTags =
+      tags && tagQuery ? tags.filter((tag) => isSubsequence(tag.toLowerCase(), tagQuery)) : [];
+    const score = matchScore(path, tokens);
+    if (score === undefined && matchedTags.length === 0) continue;
+    // A tag-only hit comes after every path hit.
+    hits.push({ path, matchedTags, score: score ?? Infinity });
   }
-  pathHits.sort((a, b) => a.score - b.score || a.path.localeCompare(b.path));
-  tagHits.sort((a, b) => a.path.localeCompare(b.path));
-  return [
-    ...pathHits.map(({ path, matchedTags }) => ({ path, matchedTags })),
-    ...tagHits,
-  ];
-}
-
-function tagNeedle(query: string): string {
-  const needle = query.toLowerCase();
-  return needle.startsWith("#") ? needle.slice(1) : needle;
+  return hits.sort(byRank).map(({ path, matchedTags }) => ({ path, matchedTags }));
 }
 
 /**
@@ -121,25 +89,15 @@ function queryTokens(query: string): string[] {
  */
 function matchScore(path: string, tokens: readonly string[]): number | undefined {
   const haystack = path.toLowerCase();
+  if (!tokens.every((token) => isSubsequence(haystack, token))) return undefined;
+  const base = baseName(haystack);
   let score = path.length / 1000;
   for (const token of tokens) {
-    const tokenScore = tokenMatchScore(haystack, token);
-    if (tokenScore === undefined) {
-      return undefined;
-    }
-    score += tokenScore;
+    const basenamePenalty = isSubsequence(base, token) ? 0 : 2;
+    const consecutive = haystack.includes(token) ? 0 : 1;
+    score += basenamePenalty + consecutive + wordStartPenalty(haystack, base, token);
   }
   return score;
-}
-
-function tokenMatchScore(haystack: string, token: string): number | undefined {
-  if (!isSubsequence(haystack, token)) {
-    return undefined;
-  }
-  const base = baseName(haystack);
-  const basenamePenalty = isSubsequence(base, token) ? 0 : 2;
-  const consecutive = haystack.includes(token) ? 0 : 1;
-  return basenamePenalty + consecutive + wordStartPenalty(haystack, base, token);
 }
 
 /**
@@ -174,4 +132,3 @@ function isSubsequence(haystack: string, needle: string): boolean {
   }
   return true;
 }
-

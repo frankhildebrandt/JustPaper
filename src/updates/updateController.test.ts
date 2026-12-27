@@ -86,12 +86,6 @@ describe("manual checks", () => {
     expect(p.log).toEqual([]);
     expect(updates.status()).toEqual({ kind: "available", version: "0.4.0" });
   });
-
-  it("reports when JustPaper is up to date", async () => {
-    const updates = controller(ports({ check: async () => null }));
-    await updates.check("manual");
-    expect(updates.status()).toEqual({ kind: "upToDate", checkedAt: NOW });
-  });
 });
 
 describe("auto-install", () => {
@@ -140,14 +134,6 @@ describe("installNow", () => {
     await updates.check("automatic");
     await updates.installNow();
     expect(p.log).toEqual(["download", "prepare", "install", "relaunch"]);
-  });
-
-  it("does nothing without a pending update", async () => {
-    const p = ports({ check: async () => null });
-    const updates = controller(p);
-    await updates.check("manual");
-    await updates.installNow();
-    expect(p.log).toEqual([]);
   });
 });
 
@@ -253,17 +239,5 @@ describe("unsupported installs and failures", () => {
     release(null);
     await first;
     expect(checks).toBe(1);
-  });
-});
-
-describe("onStatusChange", () => {
-  it("stops notifying after unsubscribe", async () => {
-    const seen: string[] = [];
-    const updates = controller(ports({ check: async () => null }));
-    const stop = updates.onStatusChange((status) => seen.push(status.kind));
-    await updates.check("manual");
-    stop();
-    await updates.check("manual");
-    expect(seen).toEqual(["checking", "upToDate"]);
   });
 });

@@ -1,10 +1,4 @@
 import { bindDebounce } from "../debounce";
-import {
-  caretFor,
-  pruneCarets,
-  rememberCaret,
-  renameCaret,
-} from "../storedSession";
 import type { EditorBuffer } from "./editorBuffer";
 import { saveStoredSession } from "./persistence";
 import type { KeyValueStore } from "./ports";
@@ -13,13 +7,9 @@ import type { SessionStore } from "./sessionStore";
 const CARET_PERSIST_DELAY_MS = 400;
 
 export type CaretMemory = {
-  capture: () => void;
   offsetFor: (path: string) => number;
-  rename: (from: string, to: string) => void;
+  onCaretMoved: () => void;
   persist: () => void;
-  schedulePersist: () => void;
-  flush: () => Promise<void>;
-  cancel: () => void;
 };
 
 type CaretMemoryDeps = {
@@ -29,45 +19,46 @@ type CaretMemoryDeps = {
   initial: Record<string, number>;
 };
 
-/**
- * Remembers the caret per file and persists it with the project snapshot.
- */
-export function bindCaretMemory(deps: CaretMemoryDeps): CaretMemory {
-  const { store, storage, buffer } = deps;
-  let carets = deps.initial;
+/** Track movements immediately so a fast file switch cannot lose the previous caret. */
+export function bindCaretMemory({
+  store,
+  storage,
+  buffer,
+  initial,
+}: CaretMemoryDeps): CaretMemory {
+  const carets = new Map(Object.entries(initial));
 
-  const capture = (): void => {
-    const path = store.get().path;
-    if (buffer.isApplying() || path === null) {
-      return;
+  function capture(): boolean {
+    const { path } = store.get();
+    if (path === null || buffer.isApplying()) return false;
+    carets.set(path, buffer.content.getCaretOffset());
+    return true;
+  }
+
+  function save(): void {
+    const { path, recents, projectRoot, typstMain } = store.get();
+    for (const file of carets.keys()) {
+      if (file !== path && !recents.includes(file)) carets.delete(file);
     }
-    carets = rememberCaret(carets, path, buffer.content.getCaretOffset());
-  };
-
-  const persist = (): void => {
-    capture();
-    const session = store.get();
-    const keep = session.path === null ? session.recents : [...session.recents, session.path];
-    carets = pruneCarets(carets, keep);
     saveStoredSession(storage, {
-      root: session.projectRoot,
-      lastFile: session.path,
-      carets,
-      typstMain: session.typstMain,
+      root: projectRoot,
+      lastFile: path,
+      carets: Object.fromEntries(carets),
+      typstMain,
     });
-  };
+  }
 
-  const debounced = bindDebounce(persist, CARET_PERSIST_DELAY_MS);
-
+  const debounced = bindDebounce(save, CARET_PERSIST_DELAY_MS);
   return {
-    capture,
-    offsetFor: (path) => caretFor(carets, path),
-    rename: (from, to) => {
-      carets = renameCaret(carets, from, to);
+    offsetFor: (path) => carets.get(path) ?? 0,
+    onCaretMoved() {
+      if (capture()) debounced.schedule();
     },
-    persist,
-    schedulePersist: debounced.schedule,
-    flush: debounced.flush,
-    cancel: debounced.cancel,
+    persist() {
+      // On a rename the current caret now belongs to the new path.
+      debounced.cancel();
+      capture();
+      save();
+    },
   };
 }

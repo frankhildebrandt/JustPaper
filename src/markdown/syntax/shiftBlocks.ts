@@ -8,20 +8,13 @@ const NOT_AN_OFFSET = "level";
  * AST contract that all numbers are offsets except a heading's `level`.
  */
 export function shiftBlocks(blocks: readonly Block[], delta: number): Block[] {
-  if (delta === 0) {
-    return [...blocks];
-  }
   return blocks.map((block) => shifted(block, delta) as Block);
 }
 
 /** Deep copy of `value` with offsets moved by `delta`. */
 function shifted(value: unknown, delta: number): unknown {
   if (Array.isArray(value)) {
-    const copy = new Array<unknown>(value.length);
-    for (let index = 0; index < value.length; index += 1) {
-      copy[index] = shifted(value[index], delta);
-    }
-    return copy;
+    return value.map((entry) => shifted(entry, delta));
   }
   if (value === null || typeof value !== "object") {
     return value;

@@ -2,7 +2,7 @@ import type { Element, InlineContext, MarkdownConfig } from "@lezer/markdown";
 import { bracketPairs } from "./bracketPairs";
 import { parseLinkTail, parseSpacedImageTail, type LinkTail } from "./linkTail";
 
-export type InlineLinkKinds = { links: boolean; images: boolean };
+type InlineLinkKinds = { links: boolean; images: boolean };
 
 const OPEN_BRACKET = 91;
 const BANG = 33;

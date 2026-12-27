@@ -1,6 +1,6 @@
 import type { DocumentSession } from "../documentSession";
 
-export type SessionListener = (
+type SessionListener = (
   previous: DocumentSession,
   current: DocumentSession,
 ) => void;

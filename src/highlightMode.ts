@@ -1,43 +1,7 @@
+import { isModifierKey } from "./editorEvents";
 import { focusRange } from "./highlightRange";
 
 export type HighlightMode = "none" | "paragraph" | "sentence" | "headline";
-
-export const DEFAULT_HIGHLIGHT_MODE: HighlightMode = "none";
-
-const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta"]);
-
-export type HighlightGesture =
-  | { type: "wheel" }
-  | { type: "keydown"; key: string }
-  | { type: "click" };
-
-/**
- * Returns whether highlight painting should stay off after a user gesture.
- * Wheel suspends; a click or non-modifier key resumes.
- */
-export function highlightSuspendedAfterGesture(
-  suspended: boolean,
-  gesture: HighlightGesture,
-): boolean {
-  switch (gesture.type) {
-    case "wheel":
-      return true;
-    case "click":
-      return false;
-    case "keydown":
-      return MODIFIER_KEYS.has(gesture.key) ? suspended : false;
-  }
-}
-
-/**
- * Returns the mode to paint: `"none"` while temporarily suspended.
- */
-export function highlightPaintMode(
-  mode: HighlightMode,
-  suspended: boolean,
-): HighlightMode {
-  return suspended && mode !== "none" ? "none" : mode;
-}
 
 export type HighlightModeBinding = {
   getHighlightMode: () => HighlightMode;
@@ -45,7 +9,7 @@ export type HighlightModeBinding = {
   disconnect: () => void;
 };
 
-export type HighlightSurface = {
+type HighlightSurface = {
   applyHighlightMode: (mode: HighlightMode) => void;
   onCaretOrDoc: (listener: () => void) => () => void;
   onWheel: (listener: () => void) => () => void;
@@ -58,81 +22,42 @@ export type HighlightSurface = {
 export function bindHighlightMode(
   textarea: HTMLTextAreaElement,
   overlay: HTMLElement,
-  surface?: HighlightSurface,
+  surface: HighlightSurface,
 ): HighlightModeBinding {
-  let mode: HighlightMode = DEFAULT_HIGHLIGHT_MODE;
+  let mode: HighlightMode = "none";
   let suspended = false;
 
-  const painted = (): HighlightMode => highlightPaintMode(mode, suspended);
-
   const paint = (): void => {
-    paintHighlightOverlay(textarea, overlay, painted());
+    if (overlay.hidden && (textarea.hidden || suspended || mode === "none")) return;
+    paintHighlightOverlay(textarea, overlay, suspended ? "none" : mode);
   };
 
-  const applyPainted = (): void => {
-    surface?.applyHighlightMode(painted());
+  const apply = (): void => {
+    surface.applyHighlightMode(suspended ? "none" : mode);
     paint();
   };
-
-  const applyGesture = (gesture: HighlightGesture): void => {
-    if (mode === "none") {
-      return;
-    }
-    const next = highlightSuspendedAfterGesture(suspended, gesture);
-    if (next === suspended) {
-      if (gesture.type !== "wheel") {
-        paint();
-      }
-      return;
-    }
-    suspended = next;
-    applyPainted();
+  const suspend = (): void => {
+    if (mode === "none" || suspended) return;
+    suspended = true;
+    apply();
   };
-
-  const setHighlightMode = (next: HighlightMode): void => {
-    mode = next;
+  const resume = (): void => {
+    if (!suspended) return;
     suspended = false;
-    applyPainted();
+    apply();
   };
-
-  const onHighlightEvent = (event: Event): void => {
-    const next = (event as CustomEvent<unknown>).detail;
-    if (isHighlightMode(next)) {
-      setHighlightMode(next);
-    }
-  };
-
-  const onCaretMoved = (): void => {
-    if (document.activeElement !== textarea && mode === "none") {
-      return;
-    }
-    paint();
-  };
-
-  const onWheel = (): void => {
-    applyGesture({ type: "wheel" });
-  };
-
   const onKeyDown = (event: KeyboardEvent): void => {
-    applyGesture({ type: "keydown", key: event.key });
+    if (!isModifierKey(event.key)) resume();
+  };
+  const syncScroll = (): void => {
+    if (!overlay.hidden) overlay.scrollTop = textarea.scrollTop;
   };
 
-  const onClick = (): void => {
-    applyGesture({ type: "click" });
-    onCaretMoved();
-  };
-
-  textarea.addEventListener("input", paint);
-  textarea.addEventListener("click", onClick);
-  textarea.addEventListener("keyup", onCaretMoved);
-  textarea.addEventListener("scroll", paint);
-  document.addEventListener("selectionchange", onCaretMoved);
+  textarea.addEventListener("scroll", syncScroll);
   document.addEventListener("keydown", onKeyDown, true);
-  document.addEventListener("click", onClick, true);
-  overlay.addEventListener("justpaper-highlight-mode", onHighlightEvent);
-  const stopDoc = surface?.onCaretOrDoc(paint);
-  const stopWheel = surface?.onWheel(onWheel);
-  textarea.addEventListener("wheel", onWheel, { passive: true, capture: true });
+  document.addEventListener("click", resume, true);
+  const stopDoc = surface.onCaretOrDoc(paint);
+  const stopWheel = surface.onWheel(suspend);
   const observer = new ResizeObserver(paint);
   observer.observe(textarea);
   const hiddenObserver = new MutationObserver(paint);
@@ -141,32 +66,21 @@ export function bindHighlightMode(
 
   return {
     getHighlightMode: () => mode,
-    setHighlightMode,
-    disconnect: (): void => {
+    setHighlightMode(next) {
+      mode = next;
+      suspended = false;
+      apply();
+    },
+    disconnect() {
       observer.disconnect();
       hiddenObserver.disconnect();
-      textarea.removeEventListener("input", paint);
-      textarea.removeEventListener("click", onClick);
-      textarea.removeEventListener("keyup", onCaretMoved);
-      textarea.removeEventListener("scroll", paint);
-      textarea.removeEventListener("wheel", onWheel, true);
-      document.removeEventListener("selectionchange", onCaretMoved);
+      textarea.removeEventListener("scroll", syncScroll);
       document.removeEventListener("keydown", onKeyDown, true);
-      document.removeEventListener("click", onClick, true);
-      overlay.removeEventListener("justpaper-highlight-mode", onHighlightEvent);
-      stopDoc?.();
-      stopWheel?.();
+      document.removeEventListener("click", resume, true);
+      stopDoc();
+      stopWheel();
     },
   };
-}
-
-function isHighlightMode(value: unknown): value is HighlightMode {
-  return (
-    value === "none" ||
-    value === "paragraph" ||
-    value === "sentence" ||
-    value === "headline"
-  );
 }
 
 /**
@@ -217,10 +131,7 @@ function textSpan(className: string, text: string): HTMLSpanElement {
 /**
  * Copies wrap-critical metrics so overlay glyphs sit under the textarea.
  */
-function syncOverlayMetrics(
-  overlay: HTMLElement,
-  textarea: HTMLTextAreaElement,
-): void {
+function syncOverlayMetrics(overlay: HTMLElement, textarea: HTMLTextAreaElement): void {
   const style = getComputedStyle(textarea);
   overlay.style.font = style.font;
   overlay.style.lineHeight = style.lineHeight;

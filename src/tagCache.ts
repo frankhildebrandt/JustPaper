@@ -5,7 +5,7 @@ export type TagNote = {
   content: string;
 };
 
-export type TagCache = {
+type TagCache = {
   tagsFor: (path: string) => string[];
   setFile: (path: string, content: string | null) => void;
   beginRebuild: () => number;

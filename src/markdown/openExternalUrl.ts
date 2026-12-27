@@ -1,3 +1,4 @@
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { isTauriRuntime } from "../runtime";
 
 /**
@@ -8,7 +9,6 @@ export async function openExternalUrl(href: string): Promise<void> {
     return;
   }
   if (isTauriRuntime()) {
-    const { openUrl } = await import("@tauri-apps/plugin-opener");
     await openUrl(href);
     return;
   }

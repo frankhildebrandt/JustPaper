@@ -3,7 +3,7 @@ import type { UpdateController } from "../updates/updateController";
 import { describeUpdateStatus, isBusy, type UpdateStatus } from "../updates/updateStatus";
 import type { ActionField, SettingsSection } from "./fields";
 
-export type UpdatesSectionDeps = {
+type UpdatesSectionDeps = {
   settings: Pick<SettingsBinding, "get" | "setAutoCheckUpdates" | "setAutoInstallUpdates">;
   updates: Pick<UpdateController, "status" | "check" | "installNow">;
   version: string;

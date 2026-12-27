@@ -1,27 +1,23 @@
 import { fuzzyMatch } from "./fuzzyMatch";
-import type { LinkHelperAnchor, LinkHelperBinding, LinkHelperItem } from "./linkHelper";
-import { completedWikiLink, openWikiQuery, wikiInsertTarget } from "./openWikiQuery";
-import type { ParserMode } from "./parserMode";
+import type { LinkHelperAnchor, LinkHelperBinding } from "./linkHelper";
+import { openWikiQuery, type OpenWikiQuery } from "./openWikiQuery";
+import { noteStem } from "./wikiLink";
+import type { ParserModeBinding } from "./parserMode";
 
 const LINK_HELPER_LIMIT = 10;
 
-export type LinkHelperEditor = {
-  getParserMode: () => ParserMode;
-  isSelectionEmpty: () => boolean;
-  getDocument: () => string;
-  getCaretOffset: () => number;
-  replaceRange: (from: number, to: number, text: string) => void;
-};
-
-export type LinkHelperControllerDeps = {
-  editor: LinkHelperEditor;
+type LinkHelperControllerDeps = {
+  editor: Pick<
+    ParserModeBinding,
+    "getParserMode" | "isSelectionEmpty" | "getDocument" | "getCaretOffset" | "replaceRange"
+  >;
   hasProject: () => boolean;
   listFiles: () => Promise<string[]>;
   anchor: () => LinkHelperAnchor;
-  createView: (onPick: (item: LinkHelperItem) => void) => LinkHelperBinding;
+  createView: (onPick: (path: string) => void) => LinkHelperBinding;
 };
 
-export type LinkHelperController = {
+type LinkHelperController = {
   sync: () => void;
   handleKey: (key: string) => boolean;
   forgetFiles: () => void;
@@ -35,73 +31,71 @@ export type LinkHelperController = {
  */
 export function bindLinkHelperController(deps: LinkHelperControllerDeps): LinkHelperController {
   const { editor } = deps;
-  let files: string[] | null = null;
-  let from: number | undefined;
-  let query: string | undefined;
-  let active = 0;
-  let request = 0;
+  let files: Promise<string[]> | undefined;
+  let current: OpenWikiQuery | undefined;
   let dismissedFrom: number | undefined;
 
   const close = (): void => {
     view.hide();
-    from = undefined;
+    current = undefined;
     dismissedFrom = undefined;
   };
 
-  const pick = (item: LinkHelperItem): void => {
-    if (from === undefined) {
-      return;
-    }
-    const start = from;
+  const queryAtCaret = (): OpenWikiQuery | undefined => {
+    if (
+      editor.getParserMode() !== "markdownEdit" ||
+      !deps.hasProject() ||
+      !editor.isSelectionEmpty()
+    )
+      return undefined;
+    return openWikiQuery(editor.getDocument(), editor.getCaretOffset());
+  };
+
+  const matchesCurrent = (open: OpenWikiQuery): boolean =>
+    current?.from === open.from && current.query === open.query;
+
+  const pick = (path: string): boolean => {
+    // A click can arrive between an edit or mode switch and the next frame.
+    const open = queryAtCaret();
+    const valid = open && matchesCurrent(open);
     close();
-    editor.replaceRange(start, editor.getCaretOffset(), completedWikiLink(wikiInsertTarget(item.id)));
+    if (!valid) return false;
+    editor.replaceRange(open.from, editor.getCaretOffset(), `[[${noteStem(path)}]]`);
+    return true;
   };
 
   const view = deps.createView(pick);
 
-  const loadFiles = async (): Promise<string[]> => {
-    if (files === null) {
-      files = await deps.listFiles().catch(() => []);
-    }
-    return files;
-  };
-
-  const show = (openFrom: number, openQuery: string): void => {
-    const my = ++request;
-    void loadFiles().then((available) => {
-      if (my !== request || from !== openFrom) {
-        return;
-      }
-      const paths = fuzzyMatch(available, openQuery).slice(0, LINK_HELPER_LIMIT);
-      view.show({
-        items: paths.map((path) => ({ id: path, title: path })),
-        active,
-        anchor: deps.anchor(),
-      });
+  // Cache the in-flight request too. A late failure from a previous project
+  // must not evict the current project's file list.
+  const loadFiles = (): Promise<string[]> => {
+    if (files) return files;
+    const pending = deps.listFiles().catch(() => {
+      if (files === pending) files = undefined;
+      return [];
     });
+    files = pending;
+    return pending;
   };
 
   const sync = (): void => {
-    if (editor.getParserMode() !== "markdownEdit" || !deps.hasProject() || !editor.isSelectionEmpty()) {
-      close();
-      return;
-    }
-    const open = openWikiQuery(editor.getDocument(), editor.getCaretOffset());
+    const open = queryAtCaret();
     if (!open) {
       close();
       return;
     }
-    if (dismissedFrom === open.from) {
-      view.hide();
-      from = open.from;
+    if (dismissedFrom === open.from) return;
+    dismissedFrom = undefined;
+    if (matchesCurrent(open) && view.isOpen()) {
+      view.position(deps.anchor());
       return;
     }
-    if (from !== open.from || query !== open.query) {
-      active = 0;
-    }
-    from = open.from;
-    query = open.query;
-    show(open.from, open.query);
+    view.hide();
+    current = open;
+    void loadFiles().then((available) => {
+      if (current !== open) return;
+      view.show(fuzzyMatch(available, open.query).slice(0, LINK_HELPER_LIMIT), deps.anchor());
+    });
   };
 
   const handleKey = (key: string): boolean => {
@@ -110,21 +104,17 @@ export function bindLinkHelperController(deps: LinkHelperControllerDeps): LinkHe
     }
     switch (key) {
       case "Escape":
-        dismissedFrom = from;
+        dismissedFrom = current?.from;
+        current = undefined;
         view.hide();
         return true;
       case "ArrowDown":
-        active = view.setActive(active + 1);
-        return true;
       case "ArrowUp":
-        active = view.setActive(active - 1);
+        view.moveActive(key === "ArrowDown" ? 1 : -1);
         return true;
       case "Enter": {
         const item = view.activeItem();
-        if (item) {
-          pick(item);
-        }
-        return item !== undefined;
+        return item !== undefined && pick(item);
       }
       default:
         return false;
@@ -135,7 +125,8 @@ export function bindLinkHelperController(deps: LinkHelperControllerDeps): LinkHe
     sync,
     handleKey,
     forgetFiles: () => {
-      files = null;
+      files = undefined;
+      close();
     },
   };
 }

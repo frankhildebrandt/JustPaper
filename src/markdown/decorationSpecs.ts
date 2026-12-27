@@ -1,37 +1,32 @@
-import { graphicRevealRanges } from "./graphicNav";
-import { tableWidgetRange } from "./graphicTable";
-import type { Block, HeadingLevel, InlineSpan } from "./parse";
-import type { CellNode } from "./tableCells";
-import { richTableGrid, cellNodesFromSpans } from "./tableCells";
-import { cellContentRanges } from "./parseTable";
-import { caretReveals, caretWithin, type RevealTrace } from "./syntaxReveal";
+import { codeBlockSpecs, headingSpecs } from "./blockDecorations";
+import { graphicRevealEnd, widgetEnd } from "./graphicNav";
+import type { Block, HeadingLevel, InlineSpan, MarkRange } from "./parse";
+import { caretReveals, type CaretRevealOptions } from "./syntaxReveal";
+import {
+  cellNodesFromSpans,
+  tableRows,
+  type CellNode,
+  type TableCell,
+} from "./tableCells";
 
-export type DecorationKind =
+type StyleKind =
   | `line-h${HeadingLevel}`
   | "atx"
-  | "hide"
   | "mark"
+  | "hide"
   | "strong"
   | "em"
   | "code"
   | "wiki"
-  | "frontmatter"
-  | "blockquote"
-  | "fence"
-  | "codeblock"
-  | "line-blockquote"
-  | "table-pipe"
-  | "table-header"
   | "link"
   | "image"
-  | "image-widget"
+  | "frontmatter"
+  | "fence"
+  | "codeblock"
+  | "table-pipe"
+  | "table-header"
   | "line-todo"
-  | "todo-widget"
   | "todo-done"
-  | "table-widget"
-  | "code-widget"
-  | "quote-widget"
-  | "hr-widget"
   | "callout-title"
   | "math"
   | "comment"
@@ -39,39 +34,39 @@ export type DecorationKind =
   | "label"
   | "ref"
   | "line-list"
-  | "linebreak-widget"
-  | "glyph-widget";
+  | "linebreak-widget";
 
-export type DecorationSpec = {
-  kind: DecorationKind;
-  from: number;
-  to: number;
-  href?: string;
-  alt?: string;
-  checked?: boolean;
-  header?: CellNode[][];
-  rows?: CellNode[][][];
-  cellPositions?: Array<Array<{ from: number; to: number }>>;
-  language?: string;
-  body?: string;
-  bodyFrom?: number;
-  lines?: string[];
-  bodyNodes?: CellNode[][];
-  calloutType?: string;
-  calloutTitle?: string;
-  /** Position of a quote/callout line within its block (for continuous drawer CSS). */
-  quotePart?: "only" | "first" | "mid" | "last";
-  opensSource?: boolean;
-  glyph?: string;
-};
+type QuotePart = "only" | "first" | "mid" | "last";
 
-export type DecorationOptions = {
-  showMarks: boolean;
-  graphic?: boolean;
-  source?: string;
-  caret?: number;
-  /** Collects the caret questions asked, to tell when a rebuild is needed. */
-  trace?: RevealTrace;
+export type QuoteContent =
+  | { lines: string[] }
+  | { calloutType: string; title: string; body: CellNode[][] };
+
+/** Each kind carries exactly the data its renderer needs. */
+export type DecorationSpec = MarkRange &
+  (
+    | { kind: StyleKind }
+    | { kind: "line-blockquote"; quotePart: QuotePart; calloutType?: string }
+    | { kind: "image-widget"; href: string; alt: string }
+    | { kind: "todo-widget"; checked: boolean }
+    | { kind: "table-widget"; rows: TableCell[][]; opensSource: boolean }
+    | {
+        kind: "code-widget";
+        language: string;
+        body: string;
+        bodyFrom: number;
+        opensSource: boolean;
+      }
+    | { kind: "hr-widget"; opensSource: boolean }
+    | { kind: "glyph-widget"; glyph: string }
+    | { kind: "quote-widget"; content: QuoteContent }
+  );
+
+export type DecorationKind = DecorationSpec["kind"];
+
+type DecorationOptions = CaretRevealOptions & {
+  graphic: boolean;
+  source: string;
 };
 
 /**
@@ -83,95 +78,76 @@ export function decorationSpecs(
   blocks: Block[],
   options: DecorationOptions,
 ): DecorationSpec[] {
+  const { source, graphic, showMarks } = options;
   const specs: DecorationSpec[] = [];
   for (const block of blocks) {
     if (block.kind === "frontmatter") {
       specs.push({
-        kind: marksShown(options, block.from, block.to) ? "frontmatter" : "hide",
+        kind: marksShown(options, block.from, block.to)
+          ? "frontmatter"
+          : "hide",
         from: block.from,
         to: block.to,
       });
       continue;
     }
     if (block.kind === "hr") {
-      if (
-        !marksShown(options, block.from, block.to) &&
-        options.source !== undefined
-      ) {
+      if (marksShown(options, block.from, block.to)) {
+        specs.push({ kind: "mark", from: block.from, to: block.to });
+      } else {
         specs.push({
           kind: "hr-widget",
           from: block.from,
-          to: widgetTo(options.source, block.to),
-          ...(options.showMarks ? { opensSource: true } : {}),
-        });
-      } else {
-        specs.push({
-          kind: marksShown(options, block.from, block.to) ? "mark" : "hide",
-          from: block.from,
-          to: block.to,
+          to: widgetEnd(source, block),
+          opensSource: showMarks,
         });
       }
       continue;
     }
     if (block.kind === "codeblock") {
       if (graphicBlock(options, block)) {
-        const source = options.source;
-        const bodyTo = block.close?.from ?? block.to;
         specs.push({
           kind: "code-widget",
           from: block.from,
-          to: widgetTo(source, block.to),
+          to: widgetEnd(source, block),
           language: block.language,
-          body: source.slice(block.open.to, bodyTo),
+          body: source.slice(block.open.to, block.close?.from ?? block.to),
           bodyFrom: block.open.to,
-          ...(options.showMarks ? { opensSource: true } : {}),
+          opensSource: showMarks,
         });
-        continue;
-      }
-      const markKind = marksShown(options, block.from, block.to)
-        ? "fence"
-        : "hide";
-      specs.push({
-        kind: markKind,
-        from: block.open.from,
-        to: block.open.to,
-      });
-      const bodyFrom = block.open.to;
-      const bodyTo = block.close?.from ?? block.to;
-      if (bodyTo > bodyFrom) {
-        specs.push({ kind: "codeblock", from: bodyFrom, to: bodyTo });
-      }
-      if (block.close) {
-        specs.push({
-          kind: markKind,
-          from: block.close.from,
-          to: block.close.to,
-        });
+      } else {
+        specs.push(...codeBlockSpecs(block, true));
       }
       continue;
     }
     if (block.kind === "blockquote") {
-      if (graphicSource(options)) {
-        const source = options.source;
+      if (graphic && !showMarks) {
         const callout = block.callout;
-        const bodyLines = callout ? block.lines.slice(1) : block.lines;
         specs.push({
           kind: "quote-widget",
           from: block.from,
-          to: widgetTo(source, block.to),
-          lines: bodyLines.map((line) => source.slice(line.mark.to, line.to)),
-          ...(callout
+          to: widgetEnd(source, block),
+          content: callout
             ? {
                 calloutType: callout.type,
-                calloutTitle: callout.title ?? calloutTitle(callout.type),
-                bodyNodes: bodyLines.map((line) =>
-                  cellNodesFromSpans(source, line.children),
-                ),
+                title: callout.title ?? calloutTitle(callout.type),
+                body: block.lines
+                  .slice(1)
+                  .map((line) =>
+                    cellNodesFromSpans(source, line.children, block.from),
+                  ),
               }
-            : {}),
+            : {
+                lines: block.lines.map((line) =>
+                  source.slice(line.mark.to, line.to),
+                ),
+              },
         });
         continue;
       }
+      const markKind = marksShown(options, block.from, block.to)
+        ? "mark"
+        : "hide";
       for (let index = 0; index < block.lines.length; index += 1) {
         const line = block.lines[index];
         specs.push({
@@ -182,7 +158,7 @@ export function decorationSpecs(
           ...(block.callout ? { calloutType: block.callout.type } : {}),
         });
         specs.push({
-          kind: marksShown(options, block.from, block.to) ? "mark" : "hide",
+          kind: markKind,
           from: line.mark.from,
           to: line.mark.to,
         });
@@ -192,7 +168,7 @@ export function decorationSpecs(
       }
       if (block.callout) {
         specs.push({
-          kind: marksShown(options, block.from, block.to) ? "mark" : "hide",
+          kind: markKind,
           from: block.callout.marker.from,
           to: block.callout.marker.to,
         });
@@ -208,49 +184,26 @@ export function decorationSpecs(
     }
     if (block.kind === "table") {
       if (graphicBlock(options, block)) {
-        const source = options.source;
-        const grid = richTableGrid(source, block);
-        const range = tableWidgetRange(source, block);
         specs.push({
           kind: "table-widget",
-          from: range.from,
-          to: range.to,
-          header: grid.header,
-          rows: grid.rows,
-          cellPositions: tableCellPositions(source, block),
-          ...(options.showMarks ? { opensSource: true } : {}),
+          from: block.from,
+          to: widgetEnd(source, block),
+          rows: tableRows(source, block),
+          opensSource: showMarks,
         });
         continue;
       }
-      const hideTo = marksShown(options, block.from, block.to)
-        ? undefined
-        : (block.rows[0]?.from ?? block.delimiter.to);
       for (const pipe of block.pipes) {
-        if (
-          hideTo !== undefined &&
-          pipe.from >= block.delimiter.from &&
-          pipe.from < hideTo
-        ) {
-          continue;
-        }
-        specs.push({ kind: "table-pipe", from: pipe.from, to: pipe.to });
+        specs.push({ kind: "table-pipe", ...pipe });
       }
       for (const cell of block.headerCells) {
-        if (cell.to > cell.from) {
-          specs.push({
-            kind: "table-header",
-            from: cell.from,
-            to: cell.to,
-          });
-        }
+        if (cell.to > cell.from) specs.push({ kind: "table-header", ...cell });
       }
-      specs.push(...tableCellInlineSpecs(block, options));
-      if (hideTo !== undefined && hideTo > block.delimiter.from) {
-        specs.push({
-          kind: "hide",
-          from: block.delimiter.from,
-          to: hideTo,
-        });
+      for (const row of block.cells) {
+        for (const cell of row) {
+          for (const span of cell.children)
+            specs.push(...inlineSpecs(span, options));
+        }
       }
       continue;
     }
@@ -284,24 +237,9 @@ export function decorationSpecs(
       continue;
     }
     if (block.kind === "heading") {
-      specs.push({
-        kind: `line-h${block.level}`,
-        from: block.from,
-        to: block.to,
-      });
-      if (marksShown(options, block.from, block.to)) {
-        specs.push({
-          kind: "atx",
-          from: block.atxFrom,
-          to: block.atxTo + 1,
-        });
-      } else {
-        specs.push({
-          kind: "hide",
-          from: block.atxFrom,
-          to: block.atxTo + 1,
-        });
-      }
+      specs.push(
+        ...headingSpecs(block, marksShown(options, block.from, block.to)),
+      );
     }
     for (const child of block.children) {
       specs.push(...inlineSpecs(child, options));
@@ -311,26 +249,9 @@ export function decorationSpecs(
 }
 
 /**
- * Returns hash-plus-space ranges so the caret skips the hidden ATX gap.
- */
-export function headingPrefixRanges(
-  blocks: Block[],
-): { from: number; to: number }[] {
-  const ranges: { from: number; to: number }[] = [];
-  for (const block of blocks) {
-    if (block.kind === "heading") {
-      ranges.push({ from: block.atxFrom, to: block.atxTo + 1 });
-    }
-  }
-  return ranges;
-}
-
-/**
  * Returns task-box ranges so the caret skips the checkbox widget.
  */
-export function todoBoxRanges(
-  blocks: Block[],
-): { from: number; to: number }[] {
+export function todoBoxRanges(blocks: Block[]): { from: number; to: number }[] {
   const ranges: { from: number; to: number }[] = [];
   for (const block of blocks) {
     if (block.kind === "todo") {
@@ -340,44 +261,11 @@ export function todoBoxRanges(
   return ranges;
 }
 
-function graphicSource(
-  options: DecorationOptions,
-): options is DecorationOptions & { source: string } {
+function graphicBlock(options: DecorationOptions, block: MarkRange): boolean {
   return (
-    options.graphic === true &&
-    !options.showMarks &&
-    options.source !== undefined
+    options.graphic &&
+    !caretReveals(options, block.from, graphicRevealEnd(options.source, block))
   );
-}
-
-function graphicBlock(
-  options: DecorationOptions,
-  block: { from: number; to: number },
-): options is DecorationOptions & { source: string } {
-  if (options.graphic !== true || options.source === undefined) {
-    return false;
-  }
-  return !(options.showMarks && caretOpensBlock(options, options.source, block));
-}
-
-/**
- * Whether the caret sits where an edited graphic block shows its source.
- */
-function caretOpensBlock(
-  options: DecorationOptions,
-  source: string,
-  block: { from: number; to: number },
-): boolean {
-  return graphicRevealRanges(source, block).some((range) =>
-    caretWithin(options, range.from, range.to),
-  );
-}
-
-function widgetTo(source: string, to: number): number {
-  if (to > 0 && source[to - 1] === "\n") {
-    return to;
-  }
-  return source[to] === "\n" ? to + 1 : to;
 }
 
 /**
@@ -389,44 +277,17 @@ function marksShown(
   from: number,
   to: number,
 ): boolean {
-  return options.graphic !== true || caretReveals(options, from, to);
-}
-
-/**
- * Emits inline decorations for markdown inside table cells (source mode).
- */
-function tableCellInlineSpecs(
-  block: Extract<Block, { kind: "table" }>,
-  options: DecorationOptions,
-): DecorationSpec[] {
-  return block.cells.flat(2).flatMap((span) => inlineSpecs(span, options));
-}
-
-/**
- * Absolute ranges of trimmed cell contents (header first, then body).
- */
-function tableCellPositions(
-  source: string,
-  block: Extract<Block, { kind: "table" }>,
-): Array<Array<{ from: number; to: number }>> {
-  return [block.header, ...block.rows].map((row) =>
-    cellContentRanges(source, row),
-  );
+  return !options.graphic || caretReveals(options, from, to);
 }
 
 function calloutTitle(type: string): string {
-  return type.length === 0
-    ? "Note"
-    : type[0].toUpperCase() + type.slice(1);
+  return type[0].toUpperCase() + type.slice(1);
 }
 
 /**
  * Which edge of a multi-line quote/callout this line sits on.
  */
-function quotePartAt(
-  index: number,
-  lineCount: number,
-): "only" | "first" | "mid" | "last" {
+function quotePartAt(index: number, lineCount: number): QuotePart {
   if (lineCount <= 1) {
     return "only";
   }

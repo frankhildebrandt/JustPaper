@@ -50,13 +50,6 @@ export function matchesAccelerator(
   }
 
   const expected = key.toUpperCase();
-  if (
-    expected.startsWith("F") &&
-    expected.length > 1 &&
-    !Number.isNaN(Number(expected.slice(1)))
-  ) {
-    return event.key.toUpperCase() === expected;
-  }
   if (event.key.toUpperCase() === expected) {
     return true;
   }

@@ -1,246 +1,136 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MARKDOWN_FEATURES } from "./markdown/features";
-import { DEFAULT_TYPST_FEATURES } from "./typst/features";
-import {
-  DEFAULT_SETTINGS,
-  SETTINGS_STORAGE_KEY,
-  accentHex,
-  applyTheme,
-  bindSettings,
-  fontSizeScale,
-  parseSettings,
-  serializeSettings,
-} from "./settings";
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from "vitest";
+import { bindSettings } from "./settings";
+import type { SettingsSection } from "./settingsPage/fields";
+import { renderSettings } from "./settingsPage/renderSettings";
+import { markdownSection } from "./settingsPage/sections";
+import { updatesSection } from "./settingsPage/updatesSection";
+import type { UpdateStatus } from "./updates/updateStatus";
 
-describe("parseSettings", () => {
-  it("returns defaults when nothing was stored", () => {
-    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
-  });
+const effects = {
+  fontSize: () => {},
+  viewMode: () => {},
+  parserMode: () => {},
+  highlightMode: () => {},
+  markdownFeatures: () => {},
+  markdownGraphic: () => {},
+  typstFeatures: () => {},
+};
 
-  it("reads a stored settings object", () => {
-    expect(
-      parseSettings(
-        JSON.stringify({
-          fontSize: "s",
-          highlightColor: "orange",
-          appearance: "dark",
-          viewMode: "normal",
-          parserMode: "markdownEdit",
-          highlightMode: "sentence",
-        }),
-      ),
-    ).toEqual({
-      fontSize: "s",
-      highlightColor: "orange",
-      appearance: "dark",
-      viewMode: "normal",
-      parserMode: "markdownEdit",
-      highlightMode: "sentence",
-      markdownFeatures: DEFAULT_MARKDOWN_FEATURES,
-      markdownGraphic: false,
-      typstFeatures: DEFAULT_TYPST_FEATURES,
-      autoCheckUpdates: true,
-      autoInstallUpdates: false,
+function page() {
+  const root = document.createElement("div");
+  document.body.append(root);
+  const settings = bindSettings(root, effects);
+  const check = vi.fn(async () => {});
+  const installNow = vi.fn(async () => {});
+  function render(section: SettingsSection) {
+    renderSettings(root, [section], {
+      activeId: section.id,
+      navigate: () => {},
+      close: () => {},
     });
-  });
-
-  it("reads the stored update preferences", () => {
-    const parsed = parseSettings(
-      JSON.stringify({ autoCheckUpdates: false, autoInstallUpdates: true }),
-    );
-    expect(parsed.autoCheckUpdates).toBe(false);
-    expect(parsed.autoInstallUpdates).toBe(true);
-  });
-
-  it("reads a typst parser mode", () => {
-    expect(
-      parseSettings(JSON.stringify({ parserMode: "typstView" })).parserMode,
-    ).toBe("typstView");
-  });
-
-  it("reads the stored graphic markdown rendering flag", () => {
-    expect(
-      parseSettings(JSON.stringify({ markdownGraphic: true })).markdownGraphic,
-    ).toBe(true);
-  });
-
-  it("reads stored typst feature flags and fills missing keys", () => {
-    expect(
-      parseSettings(
-        JSON.stringify({
-          typstFeatures: { math: false, unknown: true },
-        }),
-      ).typstFeatures,
-    ).toEqual({
-      ...DEFAULT_TYPST_FEATURES,
-      math: false,
-    });
-  });
-
-  it("reads stored markdown feature flags and fills missing keys", () => {
-    expect(
-      parseSettings(
-        JSON.stringify({
-          markdownFeatures: { table: false, unknown: true },
-        }),
-      ).markdownFeatures,
-    ).toEqual({
-      ...DEFAULT_MARKDOWN_FEATURES,
-      table: false,
-    });
-  });
-
-  it("fills defaults for missing or unknown fields", () => {
-    expect(parseSettings("{}")).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings("not-json")).toEqual(DEFAULT_SETTINGS);
-    expect(
-      parseSettings(
-        JSON.stringify({
-          fontSize: "tiny",
-          highlightColor: "yellow",
-          appearance: "system",
-          viewMode: "zen",
-        }),
-      ),
-    ).toEqual(DEFAULT_SETTINGS);
-  });
-});
-
-describe("serializeSettings", () => {
-  it("round-trips through parseSettings", () => {
-    const settings = {
-      fontSize: "xl" as const,
-      highlightColor: "pink" as const,
-      appearance: "dark" as const,
-      viewMode: "normal" as const,
-      parserMode: "markdownView" as const,
-      highlightMode: "headline" as const,
-      markdownFeatures: {
-        ...DEFAULT_MARKDOWN_FEATURES,
-        image: false,
-      },
-      markdownGraphic: true,
-      typstFeatures: {
-        ...DEFAULT_TYPST_FEATURES,
-        hash: false,
-      },
-      autoCheckUpdates: false,
-      autoInstallUpdates: true,
-    };
-    expect(parseSettings(serializeSettings(settings))).toEqual(settings);
-  });
-});
-
-describe("fontSizeScale", () => {
-  it("keeps L as the current auto-fit size", () => {
-    expect(fontSizeScale("l")).toBe(1);
-  });
-
-  it("scales XS, S, M, and XL relative to L", () => {
-    expect(fontSizeScale("xs")).toBe(0.45);
-    expect(fontSizeScale("s")).toBe(0.58);
-    expect(fontSizeScale("m")).toBe(0.73);
-    expect(fontSizeScale("xl")).toBe(1.37);
-  });
-});
-
-describe("accentHex", () => {
-  it("uses the current filename blue in light mode", () => {
-    expect(accentHex("blue", "light")).toBe("#1e3a8a");
-  });
-
-  it("uses chalk pastels in dark mode", () => {
-    expect(accentHex("blue", "dark")).toBe("#8eb6d4");
-    expect(accentHex("orange", "light")).toBe("#c2410c");
-    expect(accentHex("orange", "dark")).toBe("#e09a5a");
-  });
-});
-
-describe("applyTheme", () => {
-  it("sets data-theme and data-accent on the root", () => {
-    const attrs: Record<string, string> = {};
-    const root = {
-      setAttribute: (name: string, value: string) => {
-        attrs[name] = value;
-      },
-    };
-
-    applyTheme(root, {
-      ...DEFAULT_SETTINGS,
-      appearance: "dark",
-      highlightColor: "green",
-    });
-
-    expect(attrs["data-theme"]).toBe("dark");
-    expect(attrs["data-accent"]).toBe("green");
-  });
-});
-
-
-describe("bindSettings", () => {
-  const noopApply = {
-    fontSize: () => undefined,
-    viewMode: () => undefined,
-    parserMode: () => undefined,
-    highlightMode: () => undefined,
-    markdownFeatures: () => undefined,
-    markdownGraphic: () => undefined,
-    typstFeatures: () => undefined,
-  };
-  const root = { setAttribute: () => undefined };
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  function stubStorage(): Map<string, string> {
-    const data = new Map<string, string>();
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => data.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        data.set(key, value);
-      },
-    });
-    return data;
   }
+  function updates(status: UpdateStatus) {
+    render(
+      updatesSection({
+        settings,
+        version: "1.0",
+        updates: { status: () => status, check, installNow },
+      }),
+    );
+    return root.querySelector<HTMLButtonElement>(
+      '[data-focus="update-action"]',
+    )!;
+  }
+  function toggle(id: string) {
+    return root.querySelector<HTMLInputElement>(`input[data-focus="${id}"]`)!;
+  }
+  return { settings, render, updates, toggle, check, installNow };
+}
 
-  it("persists update preferences", () => {
-    const data = stubStorage();
-    const settings = bindSettings(root, noopApply);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  document.body.replaceChildren();
+});
 
-    settings.setAutoCheckUpdates(false);
-    settings.setAutoInstallUpdates(true);
-
-    const stored = parseSettings(data.get(SETTINGS_STORAGE_KEY) ?? null);
-    expect(stored.autoCheckUpdates).toBe(false);
-    expect(stored.autoInstallUpdates).toBe(true);
+it("keeps valid preferences from earlier versions and rejects malformed flags", () => {
+  localStorage.setItem(
+    "justpaper.settings",
+    JSON.stringify({
+      parserMode: "typstView",
+      fontSize: "huge",
+      autoInstallUpdates: "false",
+      markdownFeatures: { externalImage: "yes", table: false, removed: true },
+      typstFeatures: { math: false },
+    }),
+  );
+  const saved = bindSettings(document.body, effects).get();
+  expect(saved).toMatchObject({
+    parserMode: "typstView",
+    fontSize: "l",
+    autoInstallUpdates: false,
+    markdownFeatures: { externalImage: false, table: false, heading: true },
+    typstFeatures: { math: false, heading: true },
   });
+  expect(saved.markdownFeatures).not.toHaveProperty("removed");
+});
 
-  it("notifies change listeners after every commit until they unsubscribe", () => {
-    stubStorage();
-    const settings = bindSettings(root, noopApply);
-    const seen: string[] = [];
-    const stop = settings.onChange((next) => seen.push(next.fontSize));
+it("recovers from corrupt storage and restores changes made in the settings UI", () => {
+  localStorage.setItem("justpaper.settings", "{");
+  const { settings, render, toggle, updates } = page();
+  render(markdownSection(settings));
+  toggle("markdown-table").click();
+  updates({ kind: "idle" });
+  toggle("auto-check").click();
+  toggle("auto-install").click();
+  settings.setAppearance("dark");
 
-    settings.setFontSize("s");
-    stop();
-    settings.setFontSize("xl");
-
-    expect(seen).toEqual(["s"]);
+  const markdownFeatures = vi.fn();
+  const restored = bindSettings(document.body, {
+    ...effects,
+    markdownFeatures,
   });
-
-  it("notifies listeners only after the change was applied", () => {
-    stubStorage();
-    const log: string[] = [];
-    const settings = bindSettings(root, {
-      ...noopApply,
-      viewMode: (mode) => log.push(`apply ${mode}`),
-    });
-    log.length = 0;
-    settings.onChange((next) => log.push(`notify ${next.viewMode}`));
-
-    settings.setViewMode("normal");
-
-    expect(log).toEqual(["apply normal", "notify normal"]);
+  expect(document.body.dataset.theme).toBe("dark");
+  expect(markdownFeatures).toHaveBeenCalledWith(
+    expect.objectContaining({ table: false, wiki: true }),
+  );
+  expect(restored.get()).toMatchObject({
+    autoCheckUpdates: false,
+    autoInstallUpdates: true,
   });
+});
+
+it("runs the right update action and prevents duplicate installs or changes on managed systems", () => {
+  const { updates, toggle, check, installNow } = page();
+  updates({ kind: "idle" }).click();
+  expect(check).toHaveBeenCalledWith("manual");
+  updates({ kind: "checking" }).click();
+  expect(check).toHaveBeenCalledOnce();
+  updates({ kind: "available", version: "2.0" }).click();
+  updates({ kind: "downloading", version: "2.0", progress: 0.3 }).click();
+  expect(installNow).toHaveBeenCalledOnce();
+  updates({ kind: "ready", version: "2.0" }).click();
+  expect(installNow).toHaveBeenCalledTimes(2);
+  expect(updates({ kind: "unsupported" }).disabled).toBe(true);
+  expect(toggle("auto-check").disabled).toBe(true);
+  expect(toggle("auto-install").disabled).toBe(true);
+});
+
+it("applies changes before notifying listeners even when storage is unavailable", () => {
+  const unavailable = () => {
+    throw new Error("storage unavailable");
+  };
+  vi.stubGlobal("localStorage", { getItem: unavailable, setItem: unavailable });
+  const log: string[] = [];
+  const settings = bindSettings(document.body, {
+    ...effects,
+    viewMode: (mode) => log.push(`apply ${mode}`),
+  });
+  log.length = 0;
+  const stop = settings.onChange((next) => log.push(`notify ${next.viewMode}`));
+  settings.setViewMode("normal");
+  stop();
+  settings.setViewMode("typewriter");
+  expect(log).toEqual(["apply normal", "notify normal", "apply typewriter"]);
 });

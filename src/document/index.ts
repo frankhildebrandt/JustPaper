@@ -22,8 +22,7 @@ import { bindTagIndexSync } from "./tagIndexSync";
 import type { DocumentBinding, DocumentContent } from "./types";
 import { createWriteQueue } from "./writeQueue";
 
-export { MAX_DOCUMENT_BYTES } from "./errors";
-export type { DocumentBinding, DocumentContent, ProjectNote, SearchHit } from "./types";
+export type { DocumentBinding, SearchHit } from "./types";
 
 type StoredSnapshot = ReturnType<typeof loadStoredSession>;
 
@@ -103,12 +102,12 @@ export function bindDocument(
     saving,
     fileOps,
   });
-  const rename = bindRenaming({ store, fs, dialogs, saving, carets, history });
+  const rename = bindRenaming({ store, fs, dialogs, saving, history });
 
   const stopStore = store.subscribe((previous, current) => {
-    saveRecents(storage, current.recents);
     carets.persist();
     if (!sameRecents(previous, current)) {
+      saveRecents(storage, current.recents);
       recentsListeners.forEach((listener) => listener());
     }
     if (sameLocation(previous, current)) {
@@ -133,13 +132,7 @@ export function bindDocument(
       saving.autosave.schedule();
     }
   });
-  const stopCaret = content.onCaretOrDoc(() => {
-    if (buffer.isApplying()) {
-      return;
-    }
-    carets.capture();
-    carets.schedulePersist();
-  });
+  const stopCaret = content.onCaretOrDoc(carets.onCaretMoved);
 
   const prepareToQuit = createQuitPreparation(carets, saving);
   const quitTasks = new Set<QuitTask>();
@@ -181,8 +174,6 @@ export function bindDocument(
     onRecentsChange: (listener) => addListener(recentsListeners, listener),
     onSessionChange: (listener) => addListener(sessionListeners, listener),
     disconnect: (): void => {
-      carets.capture();
-      carets.cancel();
       carets.persist();
       saving.autosave.cancel();
       diskSync.disconnect();

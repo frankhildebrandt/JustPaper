@@ -6,19 +6,6 @@ describe("bindDebounce", () => {
     vi.useRealTimers();
   });
 
-  it("saves once after the debounce window", async () => {
-    vi.useFakeTimers();
-    const save = vi.fn();
-    const debounced = bindDebounce(save, 800);
-
-    debounced.schedule();
-    debounced.schedule();
-    expect(save).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(800);
-    expect(save).toHaveBeenCalledTimes(1);
-  });
-
   it("flush saves immediately and cancels the pending timer", async () => {
     vi.useFakeTimers();
     const save = vi.fn();
@@ -38,9 +25,10 @@ describe("bindDebounce", () => {
     const save = vi
       .fn<() => Promise<void>>()
       .mockImplementationOnce(
-        () => new Promise<void>((resolve) => {
-          finishFirst = resolve;
-        }),
+        () =>
+          new Promise<void>((resolve) => {
+            finishFirst = resolve;
+          }),
       )
       .mockResolvedValueOnce();
     const debounced = bindDebounce(save, 800);

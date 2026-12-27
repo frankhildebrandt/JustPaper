@@ -16,7 +16,6 @@ import {
   type PassRanges,
   type RegionDecorations,
 } from "./regionDecorations";
-import { allowCaretReveal } from "./revealTiming";
 import { specToRanges } from "./specDecorations";
 
 const atomicMark = Decoration.mark({});
@@ -76,11 +75,8 @@ function followsCaret(transaction: Transaction): boolean {
   const gestureEnded = transaction.effects.some(
     (effect) => effect.is(setPointerSelecting) && effect.value === false,
   );
-  const revealAllowed = allowCaretReveal(
-    state.field(showMarksField),
-    state.field(pointerSelectingField),
-  );
-  return gestureEnded || (transaction.selection !== undefined && revealAllowed);
+  return state.field(showMarksField) && !state.field(pointerSelectingField) &&
+    (gestureEnded || transaction.selection !== undefined);
 }
 
 /**

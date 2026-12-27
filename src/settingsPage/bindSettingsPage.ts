@@ -1,7 +1,7 @@
 import type { SettingsSection } from "./fields";
 import { renderSettings } from "./renderSettings";
 
-export type SettingsPageOptions = {
+type SettingsPageOptions = {
   sections: () => SettingsSection[];
   /** Made inert while the page is open, so focus and clicks stay on the page. */
   background: readonly HTMLElement[];

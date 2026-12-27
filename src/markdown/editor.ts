@@ -1,14 +1,10 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { Compartment, EditorState } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
-import { offsetAtLine } from "../caret";
 import type { HighlightMode } from "../highlightMode";
 import { revealCaretLine, type TypewriterTarget } from "../typewriter";
 import type { TypstFeatures } from "../typst/features";
-import {
-  loadDocument,
-  replaceDocumentWithFreshHistory,
-} from "./documentLoad";
+import { loadDocument } from "./documentLoad";
 import {
   assetBaseField,
   featuresField,
@@ -33,30 +29,23 @@ import { goalColumnField } from "./goalColumn";
 import { graphicNavKeymap } from "./graphicArrowNav";
 import { applyHeadingCssVars } from "./headingStyle";
 import { highlightDecorations } from "./highlightDecorations";
-import {
-  linkFollowClick,
-  linkFollowKey,
-  type LinkFollowHandlers,
-} from "./linkFollow";
+import { linkFollowClick, linkFollowKey, type LinkFollowHandlers } from "./linkFollow";
 import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
 import { syntaxDecorations } from "./syntaxDecorations";
 import { headingKeymap, toggleTodoKey } from "./syntaxKeymap";
 
-export type { PaperLanguage } from "./editorFields";
-export type PaperSurface = "edit" | "view";
+type PaperSurface = "edit" | "view";
 
-export type MarkdownSurface = PaperSurface;
-
-export type CaretScreenBox = {
+type CaretScreenBox = {
   left: number;
   bottom: number;
 };
 
-export type MarkdownEditor = {
+type MarkdownEditor = {
   getDocument: () => string;
-  setDocument: (text: string, caretLine?: number, resetUndo?: boolean) => void;
+  setDocument: (text: string, caret?: number, resetUndo?: boolean) => void;
   getCaretOffset: () => number;
   setCaretOffset: (offset: number) => void;
   isSelectionEmpty: () => boolean;
@@ -64,8 +53,7 @@ export type MarkdownEditor = {
   replaceRange: (from: number, to: number, text: string) => void;
   offsetAtClientPoint: (clientX: number, clientY: number) => number | undefined;
   revealCaret: () => void;
-  setSurface: (surface: PaperSurface) => void;
-  setLanguage: (language: PaperLanguage) => void;
+  setSurface: (language: PaperLanguage, surface: PaperSurface) => void;
   setHighlightMode: (mode: HighlightMode) => void;
   setFeatures: (features: MarkdownFeatures) => void;
   setTypstFeatures: (features: TypstFeatures) => void;
@@ -177,21 +165,8 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
 
   return {
     getDocument: () => docSource(view.state.doc),
-    setDocument: (
-      text: string,
-      caretLine?: number,
-      resetUndo = false,
-    ): void => {
-      const caret =
-        caretLine === undefined
-          ? undefined
-          : offsetAtLine(text, caretLine);
-      if (resetUndo) {
-        replaceDocumentWithFreshHistory(view, undoHistory, text, caret);
-        return;
-      }
-      loadDocument(view, text, caret);
-    },
+    setDocument: (text, caret, resetUndo) =>
+      loadDocument(view, text, caret, resetUndo ? undoHistory : undefined),
     getCaretOffset: () => view.state.selection.main.head,
     setCaretOffset: (offset: number): void => {
       const caret = Math.min(Math.max(offset, 0), view.state.doc.length);
@@ -200,9 +175,7 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
     isSelectionEmpty: (): boolean => view.state.selection.main.empty,
     caretScreenBox: (): CaretScreenBox | null => {
       const caret = view.state.selection.main.head;
-      const box =
-        view.coordsAtPos(caret) ??
-        view.coordsAtPos(Math.max(0, caret - 1));
+      const box = view.coordsAtPos(caret) ?? view.coordsAtPos(Math.max(0, caret - 1));
       if (!box) {
         return null;
       }
@@ -210,10 +183,7 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
     },
     replaceRange: (from: number, to: number, text: string): void => {
       const insertFrom = Math.max(0, Math.min(from, view.state.doc.length));
-      const insertTo = Math.max(
-        insertFrom,
-        Math.min(to, view.state.doc.length),
-      );
+      const insertTo = Math.max(insertFrom, Math.min(to, view.state.doc.length));
       view.dispatch({
         changes: { from: insertFrom, to: insertTo, insert: text },
         selection: { anchor: insertFrom + text.length },
@@ -225,17 +195,15 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
     revealCaret: (): void => {
       revealCaretLine(view.scrollDOM, measureMarkdownCaretTopPx(view));
     },
-    setSurface: (surface: PaperSurface): void => {
+    setSurface: (language, surface): void => {
       const showMarks = surface === "edit";
       view.dispatch({
         effects: [
           editable.reconfigure(surfaceEditability(showMarks)),
+          setLanguageEffect.of(language),
           setShowMarks.of(showMarks),
         ],
       });
-    },
-    setLanguage: (language: PaperLanguage): void => {
-      view.dispatch({ effects: setLanguageEffect.of(language) });
     },
     setHighlightMode: (mode: HighlightMode): void => {
       view.dispatch({ effects: setHighlightModeEffect.of(mode) });
@@ -273,11 +241,7 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
       view.focus();
     },
     destroy: () => {
-      view.contentDOM.removeEventListener(
-        "keydown",
-        onLinkHelperKeyDown,
-        true,
-      );
+      view.contentDOM.removeEventListener("keydown", onLinkHelperKeyDown, true);
       selectionLock.destroy();
       caretListeners.clear();
       changeListeners.clear();
@@ -291,10 +255,7 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
  * (keymaps, widget clicks) mutate the document there.
  */
 function surfaceEditability(editable: boolean) {
-  return [
-    EditorView.editable.of(editable),
-    EditorState.readOnly.of(!editable),
-  ];
+  return [EditorView.editable.of(editable), EditorState.readOnly.of(!editable)];
 }
 
 /**

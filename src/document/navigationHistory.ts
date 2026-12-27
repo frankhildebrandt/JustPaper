@@ -6,7 +6,7 @@ import {
   renameInHistory,
 } from "../fileHistory";
 
-export type HopDirection = "back" | "forward";
+type HopDirection = "back" | "forward";
 
 export type NavigationHistory = {
   remember: (from: string | null, to: string | null) => void;
