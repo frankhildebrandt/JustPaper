@@ -127,9 +127,6 @@ const HEADING = /^(={1,6}) /;
 const LIST_MARK = /^[ \t]*[-+/] /;
 const STATEMENT_KEYWORDS = new Set(["let", "set", "show", "import", "include"]);
 
-const CONTROL_KEYWORDS = new Set(["if", "for", "while"]);
-const ELSE = /\s*else(?![\w-])/y;
-
 const MARKUP_ESCAPE = /[\\\[\]{}()*_`$#<>@\/"'~\-.=+?]/;
 
 /**
@@ -283,7 +280,6 @@ function matchInline(
     matchRaw(source, from) ??
     matchMath(source, from) ??
     matchHash(source, from) ??
-    matchElse(source, from) ??
     matchLinebreak(source, from) ??
     (source[from] === "h" ? matchLink(source, from, limit) : undefined) ??
     matchLabel(source, from) ??
@@ -446,10 +442,6 @@ function matchHash(
   if (STATEMENT_KEYWORDS.has(ident.name)) {
     return hashStatement(source, from, cursor);
   }
-  const controlTo = CONTROL_KEYWORDS.has(ident.name) ? controlEnd(source, cursor) : undefined;
-  if (controlTo !== undefined) {
-    return codeOnlyHash(source, from, controlTo);
-  }
   let paren: { from: number; to: number } | undefined;
   if (source[cursor] === "(") {
     const open = cursor;
@@ -486,73 +478,16 @@ function hashWithOpener(
   if (opener === "[") {
     return hashWithContent(source, from, openerAt);
   }
-  return codeOnlyHash(source, from, consumeCodeBalanced(source, openerAt) ?? source.length);
-}
-
-/** A hash expression without content of its own. */
-function codeOnlyHash(source: string, from: number, to: number): HashSpan {
+  const end = consumeCodeBalanced(source, openerAt) ?? source.length;
   return finishHash(source, {
     kind: "hash",
     from,
-    to,
-    code: { from, to },
+    to: end,
+    code: { from, to: end },
     contentOpen: undefined,
     contentClose: undefined,
     children: [],
   });
-}
-
-/** The `else` behind the `[content]` of an `#if`, up to its own body. */
-function matchElse(source: string, from: number): HashSpan | undefined {
-  if (!source.startsWith("else", from) || !followsContent(source, from)) {
-    return undefined;
-  }
-  const keywordTo = elseEnd(source, from);
-  const to = keywordTo === undefined ? undefined : controlEnd(source, keywordTo);
-  return to === undefined ? undefined : codeOnlyHash(source, from, to);
-}
-
-/** Whether only blanks stand between `from` and a closing `]`. */
-function followsContent(source: string, from: number): boolean {
-  let cursor = from - 1;
-  while (/\s/.test(source[cursor] ?? "")) {
-    cursor -= 1;
-  }
-  return source[cursor] === "]";
-}
-
-/** Returns the end of the `else` that follows `from`, if one does. */
-function elseEnd(source: string, from: number): number | undefined {
-  ELSE.lastIndex = from;
-  return ELSE.test(source) ? ELSE.lastIndex : undefined;
-}
-
-/**
- * Returns where the code of an `#if`, `#for`, or `#while` ends whose keyword
- * ends at `from`: behind a `{code}` body and its `else`, or before a
- * `[content]` body, which is markup again. Undefined without a body.
- */
-function controlEnd(source: string, from: number): number | undefined {
-  let cursor = from;
-  while (cursor < source.length && source[cursor] !== "\n") {
-    if (source[cursor] === "[") {
-      return cursor;
-    }
-    if (source[cursor] === "{") {
-      const bodyTo = consumeCodeBalanced(source, cursor) ?? source.length;
-      const elseTo = elseEnd(source, bodyTo);
-      return (elseTo === undefined ? undefined : controlEnd(source, elseTo)) ?? bodyTo;
-    }
-    const skipped = skipCodeAtom(source, cursor);
-    if (skipped > cursor) {
-      cursor = skipped;
-    } else if (source[cursor] === "(") {
-      cursor = consumeCodeBalanced(source, cursor) ?? source.length;
-    } else {
-      cursor += 1;
-    }
-  }
-  return undefined;
 }
 
 function hashWithContent(
@@ -1067,10 +1002,6 @@ function hashEnd(source: string, from: number): number | undefined {
   }
   if (STATEMENT_KEYWORDS.has(ident.name)) {
     return statementEnd(source, cursor);
-  }
-  const controlTo = CONTROL_KEYWORDS.has(ident.name) ? controlEnd(source, cursor) : undefined;
-  if (controlTo !== undefined) {
-    return controlTo;
   }
   if (source[cursor] === "(") {
     cursor = consumeCodeBalanced(source, cursor) ?? source.length;

@@ -1,5 +1,4 @@
 import type { Text } from "@codemirror/state";
-import type { SyntaxNodeRef } from "@lezer/common";
 import { touches, type SourceRange } from "../highlightRange";
 import { markdownBlocksAt, markdownParse } from "./parsedDoc";
 
@@ -50,7 +49,7 @@ export function markdownMarkup(doc: Text, range: SourceRange): SourceRange[] {
 }
 
 /** The hidden `target|` of an aliased wiki link, or all of a plain one. */
-function wikiTarget(doc: Text, { from, to }: SyntaxNodeRef): SourceRange {
+export function wikiTarget(doc: Text, { from, to }: SourceRange): SourceRange {
   const pipe = doc.sliceString(from, to).indexOf("|");
   return { from, to: pipe === -1 ? to : from + pipe };
 }

@@ -80,14 +80,17 @@ it("ignores and learns words only when asked to", async () => {
 type Mounted = ReturnType<typeof mountSpelling>;
 
 const changes: [string, (mounted: Mounted) => void][] = [
-  ["another document opens", ({ editor }) => editor.setDocument("Ganz andere Worte", 1, true)],
+  [
+    "a document with the same first line opens",
+    ({ editor }) => editor.setDocument("Fexxler hier\nNeu", 1, true),
+  ],
   ["the paragraph changes", ({ view }) => view.dispatch({ changes: { from: 0, insert: "Und " } })],
   ["reading begins", ({ editor }) => editor.setReading(true)],
   ["the check is switched off", ({ editor }) => editor.setSpelling(false)],
 ];
 
 it.each(changes)("shows no menu when %s while the system still guesses", async (_, change) => {
-  const mounted = mountSpelling("Fexxler hier");
+  const mounted = mountSpelling("Fexxler hier\nAlt");
   const guesses = lateAnswer<string[]>();
   mounted.port.guesses.mockReturnValueOnce(guesses.promise);
   await settle();
@@ -101,7 +104,7 @@ it.each(changes)("shows no menu when %s while the system still guesses", async (
 });
 
 it.each(changes)("lets an open menu do nothing after %s", async (_, change) => {
-  const mounted = mountSpelling("Fexxler hier");
+  const mounted = mountSpelling("Fexxler hier\nAlt");
   const { choose, editor, port, view, marked } = mounted;
   await settle();
   pressAltEnter(view);

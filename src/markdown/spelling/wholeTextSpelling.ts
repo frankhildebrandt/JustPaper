@@ -1,9 +1,9 @@
 import { Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap, ViewPlugin } from "@codemirror/view";
 import type { MenuPoint } from "../../menu/popUpMenu";
-import type { SpellingPort } from "../../spelling/spellingPort";
+import type { SpellingIssue, SpellingPort } from "../../spelling/spellingPort";
 import { correctionEntries } from "./correctionMenu";
-import { SpellingMarks, type MarkedIssue } from "./spellingMarks";
+import { SpellingMarks } from "./spellingMarks";
 
 /**
  * Checks the whole visible text with the system's checker and offers its
@@ -21,20 +21,21 @@ export function wholeTextSpelling(port: SpellingPort): Extension {
   const openMenu = async (
     view: EditorView,
     plugin: SpellingMarks,
-    issue: MarkedIssue,
+    issue: SpellingIssue,
     at: MenuPoint,
   ): Promise<void> => {
+    const { doc } = view.state;
     const entries = await correctionEntries(view, plugin, port, issue);
-    if (plugin.isCurrent(issue.line)) {
+    if (plugin.isCurrent(doc)) {
       await port.showMenu(entries, at);
     }
   };
 
   const openMenuAtCaret = async (view: EditorView, plugin: SpellingMarks): Promise<void> => {
-    const { head } = view.state.selection.main;
-    const line = view.state.doc.lineAt(head);
+    const { doc, selection } = view.state;
+    const { head } = selection.main;
     await plugin.finishWord();
-    const issue = plugin.isCurrent(line) ? plugin.issueAt(head) : undefined;
+    const issue = plugin.isCurrent(doc) ? plugin.issueAt(head) : undefined;
     const box = issue && view.coordsAtPos(issue.from);
     if (box) {
       await openMenu(view, plugin, issue, { x: box.left, y: box.bottom });

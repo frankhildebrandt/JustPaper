@@ -1,4 +1,4 @@
-import type { EditorState, Line, Range } from "@codemirror/state";
+import type { EditorState, Range, Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, type EditorView, type ViewUpdate } from "@codemirror/view";
 import type { SourceRange } from "../../highlightRange";
 import { IssueCache } from "../../spelling/issueCache";
@@ -9,9 +9,6 @@ import { proseLines } from "../proseLines";
 const TYPING_PAUSE_MS = 400;
 
 const WORD_CHAR = /[\p{L}\p{N}]/u;
-
-/** An issue at its place in the document, with the paragraph it was found in. */
-export type MarkedIssue = SpellingIssue & { line: Line };
 
 /** What a mark remembers: the issue, and the text it depends on. */
 type MarkSpec = { issue: SpellingIssue; basis: string };
@@ -57,29 +54,25 @@ export class SpellingMarks {
     clearTimeout(this.timer);
   }
 
-  /** The smallest marked passage around `pos`. */
-  issueAt(pos: number): MarkedIssue | undefined {
-    let found: MarkedIssue | undefined;
+  /** The smallest marked issue around `pos`, at its place in the document. */
+  issueAt(pos: number): SpellingIssue | undefined {
+    let found: SpellingIssue | undefined;
     this.decorations.between(pos, pos, (from, to, { spec }) => {
       if (!found || to - from < found.to - found.from) {
-        found = { ...(spec as MarkSpec).issue, from, to, line: this.view.state.doc.lineAt(from) };
+        found = { ...(spec as MarkSpec).issue, from, to };
       }
     });
     return found;
   }
 
   /**
-   * Whether these marks are still in use and `line` still stands where it
-   * was, unchanged and open to edits. Everything that was started for a
-   * paragraph and ends later asks this first.
+   * Whether these marks are still in use and `doc` is still the text, open to
+   * edits. Everything that was started for a text and ends later asks this
+   * first; any edit in between, wherever it was, makes it void.
    */
-  isCurrent(line: Line): boolean {
-    const { doc, readOnly } = this.view.state;
-    if (this.destroyed || readOnly || line.from > doc.length) {
-      return false;
-    }
-    const now = doc.lineAt(line.from);
-    return now.from === line.from && now.text === line.text;
+  isCurrent(doc: Text): boolean {
+    const { state } = this.view;
+    return !this.destroyed && !state.readOnly && state.doc === doc;
   }
 
   /** Marks the word at the caret too, as if the writer had moved on. */

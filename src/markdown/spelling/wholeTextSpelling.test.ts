@@ -63,11 +63,11 @@ it.each([
     "rede.typ",
     "#set text(font: \"axxa\")\n= Titexxl\n`bxxb` $cxxc$ @dxxd <exxe> https://fxxf.de // gxxg\n" +
       "#text(fill: hxxh)[Texxt *fexxtt*] danaxxch\n```\nixxi\n```\n" +
-      "#if jxxj { kxxk } else { lxxl }\n#for mxxm in nxxn [Schleixxfe]\n" +
-      "#if oxxo [Jaxx] else if pxxp [Dochxx] else [Neinxx]\n",
-    ["Titexxl", "Texxt", "fexxtt", "danaxxch", "Schleixxfe", "Jaxx", "Dochxx", "Neinxx"],
+      "#if jxxj { kxxk } else { lxxl }\n#for mxxm in nxxn [oxxo]\nZeixxle\n" +
+      "#if(true)[pxxp] else [qxxq]\n#show rxxr: it => [sxxs]\n#text(red)[Wexxrt #if(true)[txxt] uxxu]\n",
+    ["Titexxl", "Texxt", "fexxtt", "danaxxch", "Zeixxle", "Wexxrt"],
   ],
-  ["liste.txt", "`axxa`", ["axxa"]],
+  ["liste.txt", "`axxa` [[bxxb|Alixxas]] [[cxxc]]", ["axxa", "Alixxas"]],
   ["main.lua", "-- axxa", []],
 ])("marks only the prose of %s", async (path, document, expected) => {
   const { marked, editor } = mountSpelling(document, path);

@@ -74,7 +74,7 @@ export const typstBackend: LanguageBackend = {
 
   nonProse: (state, range) => blocksAt(state, range).filter((block) => block.kind === "codeblock"),
 
-  inlineMarkup: (state, range) => typstMarkup(blocksAt(state, range)),
+  inlineMarkup: (state, range) => typstMarkup(state.doc, blocksAt(state, range)),
 
   graphicBlocks: () => [],
 

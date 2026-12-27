@@ -42,9 +42,10 @@ export function markdownBlocks(doc: Text): Block[] {
 }
 
 /**
- * Returns the blocks of the top-level nodes around `range`. The others stay
- * untouched, so the cost does not grow with the document. A block may reach
- * one character beyond its node, the line break.
+ * Returns the blocks of the top-level nodes around `range`. The search passes
+ * over all nodes but builds no blocks for the others, which is what would cost
+ * time in a long document. A block may reach one character beyond its node,
+ * the line break.
  */
 export function markdownBlocksAt(doc: Text, range: SourceRange): Block[] {
   return markdownParse(doc)
