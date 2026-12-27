@@ -1,6 +1,8 @@
 import type { EditorState } from "@codemirror/state";
-import { wikiLinkAt } from "../wikiLink";
+import { touches } from "../highlightRange";
+import { wikiLinkAt, wikiLinksIn } from "../wikiLink";
 import type { LanguageBackend, LinkTarget } from "./languageBackend";
+import { wikiTarget } from "./markdownMarkup";
 import { docSource } from "./parsedDoc";
 
 const WEB_LINK = /https?:\/\/[^\s"'`<>)\]]+/g;
@@ -28,6 +30,10 @@ export const plainBackend: LanguageBackend = {
   },
   headings: () => [],
   nonProse: () => [],
+  inlineMarkup: ({ doc }, range) =>
+    wikiLinksIn(docSource(doc))
+      .filter((link) => touches(link, range))
+      .map((link) => wikiTarget(doc, link)),
   graphicBlocks: () => [],
   headingKey: "",
   addHeading: () => undefined,
