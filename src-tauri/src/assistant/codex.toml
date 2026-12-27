@@ -1,8 +1,10 @@
-# JustPaper writes this file anew for every request.
-# The assistant only gets text to read and, for a fact check, the web search.
+# JustPaper writes this file anew when it is outdated.
+# The assistant only gets text to read. codex-web.toml adds the web search.
 approval_policy = "never"
 sandbox_mode = "read-only"
 cli_auth_credentials_store = "auto"
+model_reasoning_effort = "low"
+web_search = "disabled"
 
 [features]
 apps = false

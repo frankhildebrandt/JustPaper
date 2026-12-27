@@ -1,0 +1,3 @@
+# JustPaper lays this over codex.toml to check facts and find sources.
+model_reasoning_effort = "medium"
+web_search = "live"

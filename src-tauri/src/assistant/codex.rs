@@ -1,5 +1,5 @@
 use std::{
-    env, fs,
+    env, fs, io,
     path::{Path, PathBuf},
     process::Stdio,
 };
@@ -12,7 +12,10 @@ use tokio::{
 
 use super::{answer::Answer, failure::Failure};
 
+/// Settings go into files because older versions of Codex lack the matching flags.
 const CONFIG: &str = include_str!("codex.toml");
+const WEB_CONFIG: &str = include_str!("codex-web.toml");
+const WEB_PROFILE: &str = "web";
 
 /// Apps started from the Finder do not see the search path of the terminal.
 const PROGRAM_FOLDERS: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
@@ -75,7 +78,8 @@ impl Codex {
             Access::Api => "api",
         });
         fs::create_dir_all(home.join("work"))?;
-        fs::write(home.join("config.toml"), CONFIG)?;
+        keep_file(&home.join("config.toml"), CONFIG)?;
+        keep_file(&home.join(format!("{WEB_PROFILE}.config.toml")), WEB_CONFIG)?;
         Ok(Self {
             program,
             search_path,
@@ -116,16 +120,13 @@ impl Codex {
         fs::write(&schema, request.schema.to_string())?;
         let mut command = self.command(&["exec", "--json", "--ephemeral", "--ignore-rules"])?;
         command
-            .args(["--skip-git-repo-check", "--no-subagents"])
-            .args(if request.web {
-                ["--web-search", "live", "--effort", "medium"]
-            } else {
-                ["--web-search", "disabled", "--effort", "low"]
-            })
-            .arg("--output-schema")
+            .args(["--skip-git-repo-check", "--output-schema"])
             .arg(&schema)
-            .arg("-")
             .stderr(Stdio::null());
+        if request.web {
+            command.args(["--profile", WEB_PROFILE]);
+        }
+        command.arg("-");
         let mut child = command.spawn()?;
         if let Some(mut input) = child.stdin.take() {
             input.write_all(request.prompt.as_bytes()).await?;
@@ -176,6 +177,14 @@ impl Codex {
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// Leaves a file that is up to date alone, as another window may be reading it.
+fn keep_file(path: &Path, content: &str) -> io::Result<()> {
+    if fs::read_to_string(path).is_ok_and(|current| current == content) {
+        return Ok(());
+    }
+    fs::write(path, content)
+}
+
 fn search_path(user: &Path) -> Vec<PathBuf> {
     let inherited = env::var_os("PATH").unwrap_or_default();
     env::split_paths(&inherited)
@@ -214,11 +223,11 @@ mod tests {
         (folder, codex)
     }
 
-    fn ask(codex: &Codex) -> Result<Answer, Failure> {
+    fn ask(codex: &Codex, web: bool) -> Result<Answer, Failure> {
         let request = Request {
             prompt: "Prüfe das".into(),
             schema: serde_json::json!({}),
-            web: true,
+            web,
         };
         tauri::async_runtime::block_on(codex.ask(&request, "main"))
     }
@@ -229,11 +238,25 @@ mod tests {
             r#"printf '{"type":"item.completed","item":{"type":"agent_message","text":"%s|%s"}}' "$(cat)" "$CODEX_HOME""#,
         );
         let home = folder.path().join("codex/api");
-        let answer = ask(&codex).unwrap();
+        let answer = ask(&codex, false).unwrap();
         assert_eq!(answer.text, format!("Prüfe das|{}", home.display()));
         assert_eq!(
             fs::read_to_string(home.join("config.toml")).unwrap(),
             CONFIG
+        );
+    }
+
+    #[test]
+    fn searches_the_web_only_when_asked_to() {
+        let (folder, codex) = codex_running(
+            r#"case "$*" in *"--profile web"*) web=yes;; *) web=no;; esac
+            printf '{"type":"item.completed","item":{"type":"agent_message","text":"%s"}}' "$web""#,
+        );
+        assert_eq!(ask(&codex, true).unwrap().text, "yes");
+        assert_eq!(ask(&codex, false).unwrap().text, "no");
+        assert_eq!(
+            fs::read_to_string(folder.path().join("codex/api/web.config.toml")).unwrap(),
+            WEB_CONFIG
         );
     }
 
@@ -243,7 +266,7 @@ mod tests {
             r#"echo '{"type":"item.started","item":{"type":"command_execution"}}'; sleep 30"#,
         );
         let start = std::time::Instant::now();
-        assert!(matches!(ask(&codex), Err(Failure::Other(_))));
+        assert!(matches!(ask(&codex, false), Err(Failure::Other(_))));
         assert!(start.elapsed().as_secs() < 10);
     }
 }
