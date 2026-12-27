@@ -1,4 +1,5 @@
 mod access;
+mod assistant;
 mod cli;
 #[cfg(unix)]
 mod control;
@@ -44,8 +45,17 @@ fn run_app(targets: Vec<Target>) {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(navigation::guard())
         .manage(windows::Windows::default())
+        .manage(assistant::Requests::default())
         .invoke_handler(tauri::generate_handler![
             access::grant_document_access,
+            assistant::assistant_ask,
+            assistant::assistant_cancel,
+            assistant::assistant_account,
+            assistant::assistant_sign_in,
+            assistant::assistant_sign_out,
+            assistant::style::read_style,
+            assistant::style::write_style,
+            assistant::style::open_style,
             project::list_project_files,
             project::list_project_assets,
             project::search_project,

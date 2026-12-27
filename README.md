@@ -1,6 +1,6 @@
 # JustPaper
 
-A text editor on a sheet of paper, made for writing speeches, lyrics, and books by hand. It also opens Typst, configuration, and source files. No cloud and no file tree.
+A text editor on a sheet of paper, made for writing speeches, lyrics, and books by hand. It also opens Typst, configuration, and source files. No file tree, and your texts stay on your computer unless you ask the optional AI.
 
 Open a single file, or a folder as a project. The text keeps its size and a readable width in every window, from a quarter tile to full screen. Autosave keeps the current file on disk.
 
@@ -11,6 +11,7 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 | **⌘F** | **Ctrl+F** | find and replace |
 | **⌘K** | **Ctrl+K** | jump to a chapter; shows the words of each |
 | **⇧⌘T** | **Ctrl+Shift+T** | typewriter: the line you write stays in the middle |
+| **⇧⌘E** / **⇧⌘B** | **Ctrl+Shift+E** / **Ctrl+Shift+B** | improve a passage / check its facts with the AI |
 | **⇧⌘N** | **Ctrl+Shift+N** | new window |
 | **⇧⌘R** / **⇧⌘M** | **Ctrl+Shift+R** / **Ctrl+Shift+M** | reading mode / raw source |
 
@@ -21,6 +22,18 @@ The **Schreiben** menu keeps only the current line, sentence, paragraph, or chap
 - syllables per line, for lyrics and verse
 
 The status line counts words and estimates the speaking time, for the selection as well.
+
+## An editor at your side
+
+The **Lektorat** menu asks an AI about the selected passage, or the paragraph at the caret. It suggests and explains; the text changes only when you pick something.
+
+- **Improve a passage:** up to three versions in your own voice, for speeches, lyrics, and prose.
+- **Check facts, find sources:** a web search on demand. JustPaper drops every source that the search did not really return, and calls a claim unclear if none is left. Pick a source to add it as a footnote.
+- **Learn your style:** from a text you choose and from the suggestions you take or reject. What it learns is a Markdown file, *Mein Stil*, which you can read, change, and empty.
+
+It is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`). JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps. The passage and your style profile go to OpenAI, for learning the whole text.
+
+## Files
 
 Markdown and Typst are styled while you write, and `[[wikilinks]]` are followed with **⌘↩**. Source files get line numbers and highlighting.
 

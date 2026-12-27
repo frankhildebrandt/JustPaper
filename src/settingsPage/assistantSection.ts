@@ -1,0 +1,105 @@
+import type { AssistantAccount } from "../assistant/account";
+import type { SettingsBinding } from "../settings";
+import { ASSISTANT_CHOICES } from "../settingsChoices";
+import { choiceField, type SettingsField, type SettingsSection } from "./fields";
+
+export const ASSISTANT_SECTION = "assistant";
+
+type AssistantSectionDeps = {
+  settings: Pick<SettingsBinding, "get" | "update">;
+  account: AssistantAccount;
+  openStyle: () => void;
+};
+
+/**
+ * Describes the AI section: who pays for the answers, the sign-in for it, and
+ * the style profile that the assistant learns.
+ */
+export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
+  const { settings, account } = deps;
+  const { assistant } = settings.get();
+  const problem = account.problem();
+  return {
+    id: ASSISTANT_SECTION,
+    title: "KI",
+    groups: [
+      {
+        fields: [
+          choiceField("assistant", "Zugang", ASSISTANT_CHOICES, assistant, (next) => settings.update({ assistant: next })),
+          ...(assistant === "off" ? [] : accountFields(assistant === "api", account)),
+          ...(problem === undefined ? [] : [{ kind: "info", id: "assistant-problem", label: "Das hat nicht geklappt", hint: problem } as const]),
+          {
+            kind: "info",
+            id: "assistant-privacy",
+            label: "Was gesendet wird",
+            hint: "Nur wenn du es auslöst: die markierte Stelle oder der aktuelle Absatz, beim Lernen der ganze Text. Dazu dein Stilprofil. Empfänger ist OpenAI.",
+          },
+        ],
+      },
+      {
+        title: "Dein Stil",
+        fields: [
+          {
+            kind: "action",
+            id: "assistant-style",
+            label: "Stilprofil",
+            hint: "Was die KI über dein Schreiben gelernt hat. Du kannst alles ändern oder löschen.",
+            buttonText: "Öffnen",
+            run: deps.openStyle,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/** Returns the row that gets the user from the current state to a signed-in one. */
+function accountFields(withKey: boolean, account: AssistantAccount): SettingsField[] {
+  const base = { kind: "action", id: "assistant-account" } as const;
+  switch (account.status()) {
+    case "unknown":
+      return [{ ...base, label: "Codex", buttonText: "Prüfen", run: () => void account.refresh() }];
+    case "missing":
+      return [
+        {
+          ...base,
+          label: "Codex fehlt noch",
+          hint: "Im Terminal: brew install codex",
+          buttonText: "Erneut prüfen",
+          run: () => void account.refresh(),
+        },
+      ];
+    case "signingIn":
+      return [{ ...base, label: "Anmeldung läuft …", buttonText: "Abbrechen", run: account.cancelSignIn }];
+    case "signedIn":
+      return [
+        {
+          ...base,
+          label: withKey ? "API-Schlüssel hinterlegt" : "Mit ChatGPT angemeldet",
+          buttonText: withKey ? "Entfernen" : "Abmelden",
+          run: () => void account.signOut(),
+        },
+      ];
+    case "signedOut":
+      return withKey
+        ? [
+            {
+              kind: "secret",
+              id: "assistant-key",
+              label: "API-Schlüssel",
+              hint: "Codex bewahrt ihn auf, wenn möglich im Schlüsselbund. OpenAI rechnet jede Anfrage ab.",
+              buttonText: "Speichern",
+              submit: (key) => void account.signIn(key),
+            },
+          ]
+        : [
+            {
+              ...base,
+              label: "Noch nicht angemeldet",
+              hint: "Die Anfragen zählen zu deinem ChatGPT-Abo.",
+              buttonText: "Im Browser anmelden",
+              run: () => void account.signIn(),
+            },
+          ];
+  }
+}

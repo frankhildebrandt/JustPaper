@@ -11,6 +11,7 @@ import "./search.css";
 import "./startHint.css";
 import "./statusBar.css";
 import "./settingsPage.css";
+import "./assistant.css";
 import { startApp } from "./app";
 import { createAppWindows } from "./windows/appWindows";
 

@@ -313,6 +313,24 @@
   opacity: 0.45;
 }
 
+.settings-secret-entry {
+  display: flex;
+  flex: 0 1 260px;
+  gap: 8px;
+}
+
+.settings-secret {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
 /* Narrow windows: the sidebar becomes a tab strip. */
 
 @media (max-width: 560px) {

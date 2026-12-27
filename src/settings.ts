@@ -1,7 +1,9 @@
+import type { Access } from "./assistant/assistantPort";
 import type { HighlightMode } from "./highlightMode";
 import type { Choice } from "./menu/spec";
 import {
   APPEARANCE_CHOICES,
+  ASSISTANT_CHOICES,
   COLOR_CHOICES,
   FONT_CHOICES,
   HIGHLIGHT_CHOICES,
@@ -12,6 +14,7 @@ import type { ViewMode } from "./viewMode";
 export type FontSize = "xs" | "s" | "m" | "l" | "xl";
 export type HighlightColor = "blue" | "orange" | "red" | "pink" | "green";
 export type Appearance = "system" | "light" | "dark";
+export type AssistantMode = "off" | Access;
 
 export type AppSettings = {
   fontSize: FontSize;
@@ -32,6 +35,8 @@ export type AppSettings = {
   longSentences: boolean;
   /** Syllable count beside every line, for lyrics and verse. */
   syllables: boolean;
+  /** Whether and through which account the AI may be asked. */
+  assistant: AssistantMode;
   autoCheckUpdates: boolean;
   autoInstallUpdates: boolean;
 };
@@ -52,6 +57,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   repeatedWords: false,
   longSentences: false,
   syllables: false,
+  assistant: "off",
   autoCheckUpdates: true,
   autoInstallUpdates: false,
 };
@@ -94,6 +100,7 @@ function loadSettings(): AppSettings {
     repeatedWords: storedBoolean(saved.repeatedWords, defaults.repeatedWords),
     longSentences: storedBoolean(saved.longSentences, defaults.longSentences),
     syllables: storedBoolean(saved.syllables, defaults.syllables),
+    assistant: storedChoice(saved.assistant, ASSISTANT_CHOICES, defaults.assistant),
     autoCheckUpdates: storedBoolean(saved.autoCheckUpdates, defaults.autoCheckUpdates),
     autoInstallUpdates: storedBoolean(saved.autoInstallUpdates, defaults.autoInstallUpdates),
   };

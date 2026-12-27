@@ -1,0 +1,70 @@
+import type { AssistantAnswer } from "./assistantPort";
+
+export type Suggestion = { text: string; reason: string };
+
+export type Suggestions = { note: string; suggestions: Suggestion[] };
+
+export type Source = { title: string; url: string; quote: string };
+
+export type Verdict = "supported" | "contradicted" | "unclear";
+
+export type Claim = {
+  claim: string;
+  verdict: Verdict;
+  explanation: string;
+  sources: Source[];
+};
+
+export type Lesson = { profile: string; summary: string };
+
+/** Reads the suggestions and drops empty ones and mere repetitions of `passage`. */
+export function readSuggestions(answer: AssistantAnswer, passage: string): Suggestions {
+  const { note, suggestions } = JSON.parse(answer.text) as Suggestions;
+  return {
+    note,
+    suggestions: suggestions
+      .map(({ text, reason }) => ({ text: text.trim(), reason }))
+      .filter(({ text }) => text !== "" && text !== passage),
+  };
+}
+
+/**
+ * Reads the checked claims. Only sources that the search really returned
+ * survive, and a verdict without such a source becomes "unclear".
+ */
+export function readClaims(answer: AssistantAnswer): Claim[] {
+  const found = new Set(answer.found.map(pageAddress));
+  const { claims } = JSON.parse(answer.text) as { claims: Claim[] };
+  return claims.map((claim) => {
+    const sources = claim.sources.filter(({ url }) => isWebAddress(url) && found.has(pageAddress(url)));
+    return sources.length > 0
+      ? { ...claim, sources }
+      : { ...claim, sources, verdict: "unclear", explanation: "Dazu fand die Suche keine nachprüfbare Quelle." };
+  });
+}
+
+export function readLesson(answer: AssistantAnswer): Lesson {
+  const lesson = JSON.parse(answer.text) as Lesson;
+  if (lesson.profile.trim() === "") {
+    throw new Error("Das neue Stilprofil war leer. Dein bisheriges bleibt unverändert.");
+  }
+  return lesson;
+}
+
+function isWebAddress(url: string): boolean {
+  return /^https?:\/\//.test(url) && URL.canParse(url);
+}
+
+/** The page without its fragment, tracking parameters, and trailing slash. */
+function pageAddress(url: string): string {
+  if (!URL.canParse(url)) {
+    return url;
+  }
+  const { host, pathname, searchParams } = new URL(url);
+  for (const name of [...searchParams.keys()]) {
+    if (/^(?:utm_|trk$|ref$)/.test(name)) {
+      searchParams.delete(name);
+    }
+  }
+  return `${host}${pathname.replace(/\/$/, "")}?${searchParams}`;
+}

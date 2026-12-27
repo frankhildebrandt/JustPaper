@@ -9,7 +9,8 @@ type SettingsPageOptions = {
 };
 
 export type SettingsPage = {
-  open: () => void;
+  /** Opens the page, at the section with `sectionId` if one is given. */
+  open: (sectionId?: string) => void;
   close: () => void;
   refresh: () => void;
 };
@@ -59,8 +60,12 @@ export function bindSettingsPage(root: HTMLElement, options: SettingsPageOptions
   }
 
   return {
-    open: () => {
+    open: (sectionId) => {
+      if (sectionId !== undefined) {
+        activeId = sectionId;
+      }
       if (isOpen) {
+        render();
         return;
       }
       isOpen = true;

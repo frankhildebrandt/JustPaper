@@ -1,5 +1,5 @@
 import { button, el } from "../dom";
-import type { ActionField, ChoiceField, InfoField, SettingsField, ToggleField } from "./fields";
+import type { ActionField, ChoiceField, InfoField, SecretField, SettingsField, ToggleField } from "./fields";
 
 /**
  * Renders one settings row for `field`.
@@ -14,6 +14,8 @@ export function renderField(field: SettingsField): HTMLElement {
       return renderInfo(field);
     case "action":
       return renderAction(field);
+    case "secret":
+      return renderSecret(field);
   }
 }
 
@@ -80,8 +82,8 @@ function renderToggle(field: ToggleField): HTMLElement {
 
 function renderInfo(field: InfoField): HTMLElement {
   return el("div", { className: "settings-row" }, [
-    labelBlock(field.label),
-    el("span", { className: "settings-value", text: field.text }),
+    labelBlock(field.label, field.hint),
+    ...(field.text === undefined ? [] : [el("span", { className: "settings-value", text: field.text })]),
   ]);
 }
 
@@ -89,7 +91,32 @@ function renderAction(field: ActionField): HTMLElement {
   const action = button(field.id, { className: "settings-button", text: field.buttonText }, field.run);
   action.disabled = field.disabled === true;
   return el("div", { className: "settings-row", attrs: { "aria-live": "polite" } }, [
-    labelBlock(field.label),
+    labelBlock(field.label, field.hint),
     action,
   ]);
+}
+
+/**
+ * Renders a password input that submits on Enter or with its button.
+ */
+function renderSecret(field: SecretField): HTMLElement {
+  const input = el("input", {
+    className: "settings-secret",
+    attrs: { type: "password", autocomplete: "off", "aria-label": field.label, "data-focus": field.id },
+  });
+  const form = el("form", { className: "settings-row" }, [
+    labelBlock(field.label, field.hint),
+    el("span", { className: "settings-secret-entry" }, [
+      input,
+      el("button", { className: "settings-button", text: field.buttonText, attrs: { type: "submit" } }),
+    ]),
+  ]);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const value = input.value.trim();
+    if (value !== "") {
+      field.submit(value);
+    }
+  });
+  return form;
 }
