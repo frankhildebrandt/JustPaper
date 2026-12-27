@@ -25,6 +25,7 @@ function mount(caret: number) {
     },
   );
   let moved!: () => void;
+  let measured!: () => void;
   const disconnect = bindTypewriterScroll({
     scrollElement,
     contentElement,
@@ -32,6 +33,10 @@ function mount(caret: number) {
     measureCaretTopPx: () => caret,
     onCaretMoved: (listener) => {
       moved = listener;
+      return () => {};
+    },
+    onMeasured: (listener) => {
+      measured = listener;
       return () => {};
     },
   });
@@ -48,6 +53,11 @@ function mount(caret: number) {
     wrap: (to: number) => {
       caret = to;
       resized();
+    },
+    /** Finds the caret line elsewhere than guessed before its part was drawn. */
+    measure: (at: number) => {
+      caret = at;
+      measured();
     },
     disconnect,
   };
@@ -77,6 +87,19 @@ it("keeps the caret line in the middle while the text wraps anew, whatever scrol
   fire(new Event("scroll"));
   wrap(190);
   expect(scrollElement.scrollTop).toBe(100);
+  disconnect();
+});
+
+it("goes after the caret line once real heights replace the guessed ones", () => {
+  const { scrollElement, fire, wrap, measure, disconnect } = mount(170);
+  wrap(900);
+  measure(1200);
+  expect(scrollElement.scrollTop).toBe(1110);
+  measure(1000);
+  expect(scrollElement.scrollTop).toBe(910);
+  fire(new WheelEvent("wheel"));
+  measure(1200);
+  expect(scrollElement.scrollTop).toBe(910);
   disconnect();
 });
 

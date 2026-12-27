@@ -148,6 +148,7 @@ export function bindPaperEditor(
   const spellcheck = new Compartment();
   const ownSpelling = spellingPort ? wholeTextSpelling(spellingPort) : [];
   const caretListeners = new Set<() => void>();
+  const measureListeners = new Set<() => void>();
   const editListeners = new Set<(changes: ChangeDesc) => void>();
   const changeListeners = new Set<() => void>();
   const surfaceListeners = new Set<() => void>();
@@ -212,6 +213,9 @@ export function bindPaperEditor(
           }
           if (update.docChanged || update.selectionSet) {
             notify(caretListeners);
+          }
+          if (update.heightChanged || update.viewportChanged) {
+            notify(measureListeners);
           }
         }),
       ],
@@ -386,6 +390,7 @@ export function bindPaperEditor(
       isFocused: () => view.hasFocus,
       measureCaretTopPx: () => measureEditorCaretTopPx(view),
       onCaretMoved: onCaretOrDoc,
+      onMeasured: (listener) => subscribe(measureListeners, listener),
     },
     onChange: (listener) => subscribe(changeListeners, listener),
     onCaretOrDoc,
@@ -401,6 +406,7 @@ export function bindPaperEditor(
       view.contentDOM.removeEventListener("keydown", onLinkHelperKeyDown, true);
       selectionLock.destroy();
       caretListeners.clear();
+      measureListeners.clear();
       editListeners.clear();
       changeListeners.clear();
       surfaceListeners.clear();
