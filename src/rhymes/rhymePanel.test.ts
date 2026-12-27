@@ -23,7 +23,7 @@ function mountRhymes(text: string, caret = text.length) {
   root.hidden = true;
   document.body.append(root);
   const settings = { ...DEFAULT_SETTINGS };
-  const { open } = bindRhymes(editor, createWordPanel(bindTextPanel(root, () => {}), "Reime"), { get: () => settings });
+  const { open } = bindRhymes(editor, createWordPanel(bindTextPanel(root, () => {}), "Reime"), { get: () => settings }, findRhymes);
   const input = () => root.querySelector("input")!;
   const texts = (selector: string) => [...root.querySelectorAll(selector)].map((node) => node.textContent);
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));

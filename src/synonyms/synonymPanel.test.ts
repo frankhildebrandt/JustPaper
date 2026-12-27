@@ -26,7 +26,7 @@ async function mountSynonyms(text: string, caret = text.length, prepare: (editor
   root.hidden = true;
   document.body.append(root);
   const settings = { ...DEFAULT_SETTINGS };
-  const help = bindSynonyms(editor, createWordPanel(bindTextPanel(root, () => {}), "Synonyme"), { get: () => settings });
+  const help = bindSynonyms(editor, createWordPanel(bindTextPanel(root, () => {}), "Synonyme"), { get: () => settings }, findSynonyms);
   help.open();
   await settle();
   const input = root.querySelector("input")!;

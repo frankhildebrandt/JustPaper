@@ -46,6 +46,7 @@ import {
   isWindowsChrome,
 } from "./windowChrome";
 import type { AppWindows, Opening } from "./windows/appWindows";
+import { createSearches } from "./wordHelp/searches";
 import { createWordPanel } from "./wordPanel";
 import { DAILY_WORDS_KEY } from "./writing/dailyWords";
 
@@ -145,8 +146,9 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   const textPanelRoot = requiredElement("text-panel");
   const textPanel = bindTextPanel(textPanelRoot, () => resumeWriting(editor));
   keepCaretAbove(textPanelRoot, editor, host);
-  const rhymes = bindRhymes(editor, createWordPanel(textPanel, "Reime"), settings);
-  const synonyms = bindSynonyms(editor, createWordPanel(textPanel, "Synonyme"), settings);
+  const searches = createSearches();
+  const rhymes = bindRhymes(editor, createWordPanel(textPanel, "Reime"), settings, searches.rhymes);
+  const synonyms = bindSynonyms(editor, createWordPanel(textPanel, "Synonyme"), settings, searches.synonyms);
   const assistant = createAssistant({
     editor,
     panel: bindAssistantPanel(textPanel),

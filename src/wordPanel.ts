@@ -28,6 +28,11 @@ export type WordPanel = {
 
 const EFFECT_ID = "word-panel-effect";
 
+/** Only a wait that the writer notices is worth a word. */
+const LOADING_NOTE_DELAY_MS = 200;
+const LOADING_NOTE = "Wörterbuch wird geladen …";
+const FAILED: WordResults = { groups: [], note: "Das Wörterbuch konnte nicht geladen werden." };
+
 /**
  * Lists words for a word below the text, in groups. The word can be changed, or
  * replaced by one of the others on offer. Enter in the field picks the first
@@ -50,6 +55,7 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
     session = options;
     let found: readonly WordGroup[] = [];
     let pending = Promise.resolve();
+    let loadingNote: ReturnType<typeof setTimeout> | undefined;
 
     const pick = (word: string): void => {
       options.onPick(word);
@@ -61,13 +67,27 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
     });
     const others = options.queries.length < 2 ? [] : options.queries.map((query) => queryButton(query, () => look(query)));
 
+    /** Empties the list, and says so once the results are long in coming. */
+    const showLoading = (): void => {
+      if (loadingNote !== undefined) {
+        return;
+      }
+      results.replaceChildren();
+      loadingNote = setTimeout(() => {
+        if (session === options) {
+          results.replaceChildren(noteOf(LOADING_NOTE));
+        }
+      }, LOADING_NOTE_DELAY_MS);
+    };
     const refresh = async (): Promise<void> => {
       const query = input.value;
       found = [];
-      results.replaceChildren();
+      showLoading();
       others.forEach((other) => other.setAttribute("aria-pressed", String(other.textContent === query)));
-      const { groups, note } = await options.load(query);
+      const { groups, note } = await options.load(query).catch(() => FAILED);
       if (session === options && input.value === query) {
+        clearTimeout(loadingNote);
+        loadingNote = undefined;
         found = groups;
         results.replaceChildren(...(note === "" ? [] : [noteOf(note)]), ...groups.map((group) => groupOf(group, pick)));
       }

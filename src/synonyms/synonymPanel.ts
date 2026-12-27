@@ -5,16 +5,21 @@ import type { WordGroup, WordPanel, WordResults } from "../wordPanel";
 import { wordsOf } from "../writing/words";
 import { foldWord, type Entry } from "./meanings";
 import { sentenceCase } from "./sentenceCase";
-import { findSynonyms } from "./thesaurus";
+import type { findSynonyms } from "./thesaurus";
 
 /** Offers synonyms for the word at the caret or the selected ones, by meaning. */
-export function bindSynonyms(editor: WordEditor, panel: WordPanel, settings: Pick<SettingsBinding, "get">): WordHelp {
+export function bindSynonyms(
+  editor: WordEditor,
+  panel: WordPanel,
+  settings: Pick<SettingsBinding, "get">,
+  find: typeof findSynonyms,
+): WordHelp {
   return bindWordHelp(editor, panel, settings, {
     title: "Synonyme für",
     target: targetIn,
     load: async (query, language, withCrude) => {
       const phrase = wordsOf(query.normalize()).map(({ text }) => text).join(" ");
-      return phrase === "" ? { groups: [], note: "" } : resultsOf(phrase, await findSynonyms(phrase, language, withCrude));
+      return phrase === "" ? { groups: [], note: "" } : resultsOf(phrase, await find(phrase, language, withCrude));
     },
     fit: (word, editor, place) => sentenceCase(word, editor.getDocument(), editor.getProse(), place),
   });
