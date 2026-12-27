@@ -2,6 +2,7 @@ import { isModifierKey } from "./editorEvents";
 
 export type TypewriterTarget = {
   scrollElement: HTMLElement;
+  contentElement: HTMLElement;
   isFocused: () => boolean;
   measureCaretTopPx: () => number;
   onCaretMoved: (handler: () => void) => () => void;
@@ -25,27 +26,21 @@ export function revealCaretLine(
 
 /**
  * Keeps the caret line centered until the user scrolls or clicks, then waits
- * for keyboard input before following again.
+ * for keyboard input before following again. Only the wheel and the pointer
+ * tell of that, as a scroll event also comes when the text wraps anew.
  */
 export function bindTypewriterScroll(target: TypewriterTarget): () => void {
   let follow = true;
-  let ignoreScroll = false;
   const { scrollElement } = target;
 
   const centerCaretLine = (): void => {
-    if (follow && revealCaretLine(scrollElement, target.measureCaretTopPx())) {
-      ignoreScroll = true;
+    if (follow) {
+      revealCaretLine(scrollElement, target.measureCaretTopPx());
     }
   };
 
   const release = (): void => {
     follow = false;
-    ignoreScroll = false;
-  };
-
-  const onScroll = (): void => {
-    if (!ignoreScroll) follow = false;
-    ignoreScroll = false;
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -54,7 +49,6 @@ export function bindTypewriterScroll(target: TypewriterTarget): () => void {
       follow = true;
       centerCaretLine();
     }
-    ignoreScroll = true;
   };
 
   const onCaretMoved = (): void => {
@@ -70,9 +64,9 @@ export function bindTypewriterScroll(target: TypewriterTarget): () => void {
   scrollElement.addEventListener("pointerdown", release, capturing);
   scrollElement.addEventListener("click", release, capturing);
   scrollElement.addEventListener("keydown", onKeyDown, capturing);
-  scrollElement.addEventListener("scroll", onScroll);
   const observer = new ResizeObserver(centerCaretLine);
   observer.observe(scrollElement);
+  observer.observe(target.contentElement);
   centerCaretLine();
 
   return () => {
@@ -82,6 +76,5 @@ export function bindTypewriterScroll(target: TypewriterTarget): () => void {
     scrollElement.removeEventListener("pointerdown", release, capturing);
     scrollElement.removeEventListener("click", release, capturing);
     scrollElement.removeEventListener("keydown", onKeyDown, capturing);
-    scrollElement.removeEventListener("scroll", onScroll);
   };
 }

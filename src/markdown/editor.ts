@@ -382,6 +382,7 @@ export function bindPaperEditor(
     contentElement: view.contentDOM,
     typewriterTarget: {
       scrollElement: view.scrollDOM,
+      contentElement: view.contentDOM,
       isFocused: () => view.hasFocus,
       measureCaretTopPx: () => measureEditorCaretTopPx(view),
       onCaretMoved: onCaretOrDoc,
@@ -454,13 +455,11 @@ function webSpellcheck(enabled: boolean) {
 }
 
 /**
- * Measures the caret line's Y offset inside the CodeMirror scroller.
+ * Measures the caret line's Y offset inside the CodeMirror scroller. Far out of
+ * sight nothing is drawn, so there the start of its paragraph has to do.
  */
 function measureEditorCaretTopPx(view: EditorView): number {
-  const coords = view.coordsAtPos(view.state.selection.main.head);
-  if (!coords) {
-    return parseFloat(getComputedStyle(view.contentDOM).paddingTop) || 0;
-  }
-  const scroller = view.scrollDOM.getBoundingClientRect();
-  return coords.top - scroller.top + view.scrollDOM.scrollTop;
+  const { head } = view.state.selection.main;
+  const top = view.coordsAtPos(head)?.top ?? view.documentTop + view.lineBlockAt(head).top;
+  return top - view.scrollDOM.getBoundingClientRect().top + view.scrollDOM.scrollTop;
 }
