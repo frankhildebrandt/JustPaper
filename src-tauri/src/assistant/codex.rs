@@ -7,7 +7,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    process::Command,
+    process::{Child, Command},
 };
 
 use super::{answer::Answer, failure::Failure};
@@ -128,9 +128,7 @@ impl Codex {
         }
         command.arg("-");
         let mut child = command.spawn()?;
-        if let Some(mut input) = child.stdin.take() {
-            input.write_all(request.prompt.as_bytes()).await?;
-        }
+        feed(&mut child, &request.prompt).await?;
         let mut answer = Answer::default();
         if let Some(output) = child.stdout.take() {
             let mut lines = BufReader::new(output).lines();
@@ -143,9 +141,7 @@ impl Codex {
 
     async fn run(&self, arguments: &[&str], input: &str) -> Result<(), Failure> {
         let mut child = self.command(arguments)?.spawn()?;
-        if let Some(mut stdin) = child.stdin.take() {
-            stdin.write_all(input.as_bytes()).await?;
-        }
+        feed(&mut child, input).await?;
         let output = child.wait_with_output().await?;
         if output.status.success() {
             return Ok(());
@@ -176,6 +172,20 @@ impl Codex {
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/**
+ * Passes `input` to Codex and closes the pipe. Codex may quit before it has read
+ * everything. That is no failure here, as its output or exit status tells why.
+ */
+async fn feed(codex: &mut Child, input: &str) -> io::Result<()> {
+    let Some(mut pipe) = codex.stdin.take() else {
+        return Ok(());
+    };
+    match pipe.write_all(input.as_bytes()).await {
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        result => result,
+    }
+}
 
 /// Leaves a file that is up to date alone, as another window may be reading it.
 fn keep_file(path: &Path, content: &str) -> io::Result<()> {
@@ -223,9 +233,16 @@ mod tests {
         (folder, codex)
     }
 
+    /// More than any pipe holds, so writing it notices when Codex quits.
+    const LONG_INPUT_BYTES: usize = 1024 * 1024;
+
     fn ask(codex: &Codex, web: bool) -> Result<Answer, Failure> {
+        ask_about(codex, "Prüfe das", web)
+    }
+
+    fn ask_about(codex: &Codex, prompt: &str, web: bool) -> Result<Answer, Failure> {
         let request = Request {
-            prompt: "Prüfe das".into(),
+            prompt: prompt.into(),
             schema: serde_json::json!({}),
             web,
         };
@@ -257,6 +274,24 @@ mod tests {
         assert_eq!(
             fs::read_to_string(folder.path().join("codex/api/web.config.toml")).unwrap(),
             WEB_CONFIG
+        );
+    }
+
+    #[test]
+    fn tells_why_codex_quit_before_reading_its_input() {
+        let (_folder, codex) = codex_running(
+            r#"echo '{"type":"turn.failed","error":{"message":"usage limit"}}'
+            echo 'broken settings' >&2
+            exit 1"#,
+        );
+        let input = "a".repeat(LONG_INPUT_BYTES);
+        assert_eq!(
+            ask_about(&codex, &input, false),
+            Err(Failure::Other("usage limit".into()))
+        );
+        assert_eq!(
+            tauri::async_runtime::block_on(codex.run(&["exec"], &input)),
+            Err(Failure::Other("broken settings".into()))
         );
     }
 
