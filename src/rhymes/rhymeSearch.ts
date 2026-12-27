@@ -42,7 +42,7 @@ export function createRhymeSearch(lexicon: Lexicon): RhymeSearch {
       Math.min(Math.abs(syllables - phraseLength), Math.abs(syllables - lexicon.syllables(word)));
     const matches = placesOf(words, lexicon).flatMap((place) =>
       (entries.get(roughVowels(place.sound, lexicon)) ?? [])
-        .filter((entry) => (withCrude || !entry.isCrude) && !isSameWord({ word, sound: place.sound }, entry))
+        .filter((entry) => (withCrude || !entry.isCrude) && !isSameWord(word, entry.word))
         .flatMap((entry) => match(entry, place, syllableGap(entry))),
     );
     return bestOfEachKind(withoutRepeats(spreadOut(matches))).map((found) => ({

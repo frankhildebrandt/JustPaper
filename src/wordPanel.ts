@@ -23,6 +23,8 @@ export type WordPanel = {
   close: () => void;
 };
 
+const EFFECT_ID = "word-panel-effect";
+
 /**
  * Lists words for a word below the text, in groups. The word can be changed, or
  * replaced by one of the others on offer. Enter in the field picks the first
@@ -30,7 +32,7 @@ export type WordPanel = {
  */
 export function createWordPanel(panel: TextPanel, label: string): WordPanel {
   let session: WordPanelOptions | undefined;
-  const effect = el("p", { className: "word-panel-effect" });
+  const effect = el("p", { className: "word-panel-effect", attrs: { id: EFFECT_ID } });
   const results = el("div", { className: "word-panel-results" });
 
   const leave = (): void => {
@@ -52,12 +54,14 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
     };
     const input = el("input", {
       className: "word-panel-query",
-      attrs: { "aria-label": options.title, spellcheck: "false", autocomplete: "off" },
+      attrs: { "aria-label": options.title, "aria-describedby": EFFECT_ID, spellcheck: "false", autocomplete: "off" },
     });
     const others = options.queries.length < 2 ? [] : options.queries.map((query) => queryButton(query, () => look(query)));
 
     const refresh = async (): Promise<void> => {
       const query = input.value;
+      found = [];
+      results.replaceChildren();
       others.forEach((other) => other.setAttribute("aria-pressed", String(other.textContent === query)));
       const groups = await options.load(query);
       if (session === options && input.value === query) {
@@ -72,9 +76,10 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
       pending = refresh();
     };
     const pickFirst = async (): Promise<void> => {
-      await pending;
+      const asked = pending;
+      await asked;
       const first = found[0]?.words[0];
-      if (session === options && first) {
+      if (session === options && asked === pending && first) {
         pick(first.text);
       }
     };
@@ -88,8 +93,8 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
         void pickFirst();
       }
     });
-    results.replaceChildren();
-    area.show([panelTitle(options.title), el("div", { className: "word-panel-queries" }, [input, ...others])], [effect, results]);
+    const queries = el("div", { className: "word-panel-queries" }, [input, el("div", { className: "word-panel-others" }, others)]);
+    area.show([panelTitle(options.title), queries], [effect, results]);
     look(options.queries[0] ?? "");
   };
 

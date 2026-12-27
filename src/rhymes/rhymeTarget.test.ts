@@ -11,13 +11,13 @@ function read(marked: string) {
 
 function target(marked: string) {
   const { text, selection, headings } = read(marked);
-  const { queries, from, to } = rhymeTarget(text, selection, headings);
+  const { queries, from, to } = rhymeTarget(text, text, selection, headings);
   return { queries, range: text.slice(from, to), from };
 }
 
 function after(marked: string, rhyme: string): string {
   const { text, selection, headings } = read(marked);
-  const { change, caret } = rhymeChange(text, rhymeTarget(text, selection, headings), rhyme);
+  const { change, caret } = rhymeChange(text, rhymeTarget(text, text, selection, headings), rhyme);
   const changed = text.slice(0, change.from) + change.insert + text.slice(change.to);
   return `${changed.slice(0, caret)}|${changed.slice(caret)}`;
 }

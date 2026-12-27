@@ -93,6 +93,17 @@ it.each([
   expect(editor.getDocument()).toBe("In tiefer Nacht");
 });
 
+it.each([
+  ["song.md", "tiefe `x=42` Nacht", "tiefe `x=42` Schlacht"],
+  ["song.typ", "tiefe #strong[Nacht]", "tiefe #strong[Nacht] Schlacht"],
+])("leaves the markup between selected words alone in %s", async (path, text, expected) => {
+  const { editor, pick } = mountRhymes(text);
+  editor.setPath(path);
+  editor.select(0, text.length);
+  await pick("Schlacht", "Nacht");
+  expect(editor.getDocument()).toBe(expected);
+});
+
 it("groups the rhymes, with those over several syllables first for long words", async () => {
   const { start, texts, look, root } = mountRhymes("auf der Straße\n");
   await start();
@@ -105,6 +116,8 @@ it("groups the rhymes, with those over several syllables first for long words", 
   await look("kalte Nacht");
   expect(texts("h3")).toEqual(["Mehrsilbig", "Rein", "Unrein", "Vokalreime"]);
   expect(texts(".word-panel-word")[0]).toBe("nachgedacht");
+  await look("sunshine");
+  expect(texts("h3")[0]).toBe("Rein");
 });
 
 it("offers crude words only with the setting, from the next opening on", async () => {
@@ -145,6 +158,8 @@ it("follows the word while the writer goes on, even past the same word", async (
 
 it.each([
   ["longer", { from: 5, insert: "s" }, "Nachts Schlacht"],
+  ["part of a compound", { from: 5, insert: "-Zug" }, "Nacht-Zug Schlacht"],
+  ["short for more", { from: 5, insert: "’s" }, "Nacht’s Schlacht"],
   ["another one", { from: 0, to: 5, insert: "Tag" }, "Tag Schlacht"],
 ])("goes to the caret once the word became %s", async (_what, changes, expected) => {
   const { editor, view, start, pick, effect } = mountRhymes("Nacht", 2);

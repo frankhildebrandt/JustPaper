@@ -86,6 +86,31 @@ it("waits for the result of the last word before Enter picks", async () => {
   expect(words()).not.toContain("a1");
 });
 
+it("offers no words of the last search while the next one runs, and forgets Enter when the word changes", async () => {
+  const waiting = new Map<string, () => void>();
+  const { type, press, words, onPick, input } = mount((query) =>
+    query === "a" ? Promise.resolve(groups(query)) : new Promise((resolve) => waiting.set(query, () => resolve(groups(query)))),
+  );
+  await settle();
+  expect(words()).toContain("a1");
+  type("alt");
+  expect(words()).toEqual([]);
+  press("ArrowDown");
+  expect(document.activeElement).toBe(input);
+  press("Enter");
+  type("neu");
+  waiting.get("neu")!();
+  waiting.get("alt")!();
+  await settle();
+  expect(onPick).not.toHaveBeenCalled();
+  expect(words()).toContain("neu1");
+});
+
+it("ties what picking does to the field", () => {
+  const { root, input } = mount();
+  expect(root.querySelector(`#${input.getAttribute("aria-describedby")}`)!.className).toBe("word-panel-effect");
+});
+
 it("says so when nothing is found, and Enter then does nothing", async () => {
   const { root, press, onPick } = mount(async () => []);
   await settle();

@@ -5,7 +5,7 @@ export enum RhymeKind {
   /** Pure, and the vowels in front of the stress agree as well. */
   PureChain,
   Pure,
-  /** Two or more full vowels agree, whatever the consonants: "Millionär", "Billionen". */
+  /** Two or more full vowels agree, whatever the consonants: "Straßenlage", "Marmelade". */
   Chain,
   /** At most one sound differs a little: "Freude", "Weide". */
   Rough,

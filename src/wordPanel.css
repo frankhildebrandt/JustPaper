@@ -22,7 +22,23 @@
   outline-offset: -1px;
 }
 
+.word-panel-others {
+  display: flex;
+  flex: 1 1 12em;
+  gap: 6px;
+  min-width: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.word-panel-others:empty {
+  display: none;
+}
+
 .word-panel-other {
+  flex: none;
   padding: 3px 9px;
   border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   border-radius: 6px;

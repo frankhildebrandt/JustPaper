@@ -4,7 +4,7 @@ import type { Claim, Source, Suggestions, Verdict } from "./answers";
 
 type PanelAction = { text: string; run: () => void };
 
-type NoticeOptions = {
+export type NoticeOptions = {
   title: string;
   text: string;
   actions?: PanelAction[];

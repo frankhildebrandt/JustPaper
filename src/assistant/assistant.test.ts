@@ -138,6 +138,33 @@ it("gives way to another helper for good, whatever the answer brings", async () 
   expect(root.textContent).toContain("Andere Hilfe");
 });
 
+it("gives way to another helper while it saves what it learned", async () => {
+  answer = reply({ profile: "# Neu", summary: "Knapp." });
+  const { learn, port } = assistant();
+  let save: (() => void) | undefined;
+  port.writeStyle = () => new Promise((resolve) => (save = resolve));
+  const learning = learn();
+  await vi.waitFor(() => expect(save).toBeDefined());
+  textPanel.area("Andere", () => undefined).show([], [document.createTextNode("Andere Hilfe")]);
+  save!();
+  await learning;
+  expect(root.textContent).toContain("Andere Hilfe");
+});
+
+it("ends a running request when a notice takes its place", async () => {
+  let finish: (value: AssistantAnswer) => void = () => undefined;
+  answer = () => new Promise((resolve) => (finish = resolve));
+  const { improve } = assistant();
+  const asked = improve();
+  await vi.waitFor(() => expect(root.textContent).toContain("Abbrechen"));
+  editor.setDocument("");
+  await improve();
+  expect(cancel).toHaveBeenCalledOnce();
+  finish(await suggestions());
+  await asked;
+  expect(root.textContent).toContain("Hier steht noch nichts");
+});
+
 it("cites a verified source as a footnote in one undo step", async () => {
   const found = "https://a.org/turm";
   answer = reply(

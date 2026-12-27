@@ -6,7 +6,8 @@ import { wordsOf, type Word } from "../writing/words";
 /** What to rhyme with, the likeliest first, and the range a picked rhyme goes to. */
 export type RhymeTarget = SourceRange & { queries: readonly string[] };
 
-const MAX_PHRASE = 4;
+/** Longer phrases have no rhymes of their own. */
+export const MAX_PHRASE = 4;
 /** What may stand between the words of a phrase: no line end, and no markup. */
 const PHRASE_GAP = /^[ \t,;:.!?…–—-]+$/;
 
@@ -14,16 +15,21 @@ const PHRASE_GAP = /^[ \t,;:.!?…–—-]+$/;
  * Finds what to rhyme with. Selected words or the word at the caret come first,
  * and a rhyme takes their place; else it is the last word of the line of text
  * above, and a rhyme goes to the caret. For rhymes inside of a line, its words
- * in front of the caret follow, the nearest first. `prose` is the text without
- * its markup, and `headings` holds the starts of the lines that are no verse.
+ * in front of the caret follow, the nearest first. `prose` is `text` with blanks
+ * for its markup, and `headings` holds the starts of the lines that are no verse.
  */
-export function rhymeTarget(prose: string, selection: SourceRange, headings: readonly number[]): RhymeTarget {
+export function rhymeTarget(
+  text: string,
+  prose: string,
+  selection: SourceRange,
+  headings: readonly number[],
+): RhymeTarget {
   const caret = selection.to;
-  const replaced = selectedPhrase(prose, selection) ?? wordAt(prose, caret);
+  const replaced = selectedPhrase(text, prose, selection) ?? wordAt(prose, caret);
   const from = replaced[0]?.from ?? caret;
   const above = lastWordAbove(prose, from, headings);
   const before = wordsBefore(prose, from);
-  const phrase = replaced.map(({ text }) => text).join(" ");
+  const phrase = replaced.map((word) => word.text).join(" ");
   const queries = phrase === "" ? [above, ...before] : [phrase, ...before, above];
   return {
     from,
@@ -54,10 +60,10 @@ function touchesWordBehind(text: string): boolean {
   return /^\S*[\p{L}\p{N}]/u.test(text) && !/^[)\]}“”’»›.,;:!?…]/.test(text);
 }
 
-/** The selected words, if they are few enough for one phrase. */
-function selectedPhrase(prose: string, { from, to }: SourceRange): Word[] | undefined {
+/** The selected words, if they are few enough for one phrase and `text` has no markup between them. */
+function selectedPhrase(text: string, prose: string, { from, to }: SourceRange): Word[] | undefined {
   const words = verseWords(prose.slice(from, to), from);
-  const isPhrase = words.slice(1).every((word, index) => PHRASE_GAP.test(prose.slice(words[index].to, word.from)));
+  const isPhrase = words.slice(1).every((word, index) => PHRASE_GAP.test(text.slice(words[index].to, word.from)));
   return words.length > 0 && words.length <= MAX_PHRASE && isPhrase ? words : undefined;
 }
 

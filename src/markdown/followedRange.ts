@@ -1,6 +1,7 @@
 import type { ChangeDesc } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import type { SourceRange } from "../highlightRange";
+import { wordsOf } from "../writing/words";
 
 export type FollowedRange = {
   /** Where the text is now; undefined once it was changed itself or was empty from the start. */
@@ -17,16 +18,17 @@ export function followRange(view: EditorView, range: SourceRange, onEdit: Edits)
     from = changes.mapPos(from, 1);
     to = Math.max(from, changes.mapPos(to, -1));
   });
-  const before = withEdges(view, range);
+  const before = wordsAt(view, range);
   return {
-    place: () => (from < to && withEdges(view, { from, to }) === before ? { from, to } : undefined),
+    place: () => (from < to && wordsAt(view, { from, to }) === before ? { from, to } : undefined),
     stop,
   };
 }
 
-/** The text at the range, and whether letters touch it, as in "Nacht" that became "Nachts". */
-function withEdges({ state }: EditorView, { from, to }: SourceRange): string {
-  const letterInFront = /[\p{L}\p{M}\p{N}]$/u.test(state.sliceDoc(Math.max(0, from - 2), from));
-  const letterBehind = /^[\p{L}\p{M}\p{N}]/u.test(state.sliceDoc(to, to + 2));
-  return `${letterInFront}|${state.sliceDoc(from, to)}|${letterBehind}`;
+/** The text at the range, up to the ends of its words, so "Nacht" differs from the one in "Nacht-Zug". */
+function wordsAt({ state }: EditorView, { from, to }: SourceRange): string {
+  const line = state.doc.lineAt(from);
+  const words = wordsOf(line.text, line.from).filter((word) => word.from < to && word.to > from);
+  const start = Math.min(from, words[0]?.from ?? from);
+  return `${from - start} ${state.sliceDoc(start, Math.max(to, words.at(-1)?.to ?? to))}`;
 }

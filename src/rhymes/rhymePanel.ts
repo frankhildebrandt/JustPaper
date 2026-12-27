@@ -4,15 +4,12 @@ import type { WordGroup, WordPanel } from "../wordPanel";
 import { guessLanguage } from "../writing/language";
 import { countSyllables } from "../writing/syllables";
 import { wordsOf } from "../writing/words";
-import { findRhymes } from "./dictionaries";
+import { findRhymes, type FoundRhymes } from "./dictionaries";
 import { RhymeKind } from "./rhymeKind";
-import type { Rhyme } from "./rhymeSearch";
-import { rhymeChange, rhymeTarget } from "./rhymeTarget";
+import { MAX_PHRASE, rhymeChange, rhymeTarget } from "./rhymeTarget";
 
 /** How much text around the caret tells the language. */
 const CONTEXT = 600;
-/** Longer phrases have no rhymes of their own. */
-const MAX_WORDS = 4;
 /** From this length on, rhymes over several syllables are worth more than pure ones. */
 const LONG_WORD = 3;
 
@@ -42,7 +39,7 @@ export function bindRhymes(editor: RhymeEditor, panel: WordPanel, settings: Pick
       return;
     }
     const text = editor.getDocument();
-    const target = rhymeTarget(editor.getProse(), editor.getSelection(), headingStarts(editor));
+    const target = rhymeTarget(text, editor.getProse(), editor.getSelection(), headingStarts(editor));
     const language = guessLanguage(text.slice(Math.max(0, target.from - CONTEXT), target.to + CONTEXT));
     const { crudeRhymes } = settings.get();
     const words = editor.follow(target);
@@ -58,9 +55,8 @@ export function bindRhymes(editor: RhymeEditor, panel: WordPanel, settings: Pick
       queries: target.queries,
       emptyText: "Keine Reime gefunden",
       load: async (query) => {
-        const spoken = spokenWords(query).slice(-MAX_WORDS);
-        const isLong = spoken.length > 1 || countSyllables(query, language) >= LONG_WORD;
-        return spoken.length === 0 ? [] : grouped(await findRhymes(spoken, language, crudeRhymes), isLong);
+        const spoken = spokenWords(query).slice(-MAX_PHRASE);
+        return spoken.length === 0 ? [] : grouped(await findRhymes(spoken, language, crudeRhymes), spoken);
       },
       onPick: (rhyme) => insertRhyme(editor, words.place() ?? caretOf(editor), rhyme),
       onLeave: () => stops.forEach((stop) => stop()),
@@ -91,7 +87,8 @@ function spokenWords(query: string): string[] {
   return wordsOf(query.normalize()).flatMap((word) => word.text.split("-"));
 }
 
-function grouped(rhymes: readonly Rhyme[], isLong: boolean): WordGroup[] {
+function grouped({ language, rhymes }: FoundRhymes, words: readonly string[]): WordGroup[] {
+  const isLong = words.length > 1 || countSyllables(words[0], language) >= LONG_WORD;
   return [...(isLong ? [CHAINS, PURE] : [PURE, CHAINS]), ...LOOSE]
     .map(({ title, kinds }) => ({
       title,
