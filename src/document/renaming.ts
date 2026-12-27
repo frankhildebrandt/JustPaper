@@ -10,6 +10,7 @@ import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
 import type { SessionStore } from "./sessionStore";
+import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
 
 const UNTITLED_ROOT = "/untitled";
 
@@ -17,6 +18,7 @@ type RenamingDeps = {
   store: SessionStore;
   fs: FileSystemPort;
   dialogs: DialogPort;
+  queue: WriteQueue;
   saving: Saving;
   history: NavigationHistory;
 };
@@ -50,7 +52,7 @@ async function isRenameTargetFree(fs: FileSystemPort, from: string, to: string):
  * saving it (inside the project when one is open, else through Save As).
  */
 export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boolean> {
-  const { store, fs, dialogs, saving, history } = deps;
+  const { store, fs, dialogs, queue, saving, history } = deps;
 
   const addIncludeToMain = async (newFile: string): Promise<void> => {
     const { projectRoot, typstMain } = store.get();
@@ -95,21 +97,38 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
     return saved;
   };
 
-  const renameOnDisk = async (from: string, to: string): Promise<boolean> => {
-    if (!(await isRenameTargetFree(fs, from, to))) {
-      await dialogs.showError(messages.alreadyExists(baseName(to)));
-      return false;
+  const refuse = async (reason: string): Promise<false> => {
+    await dialogs.showError(reason);
+    return false;
+  };
+
+  /**
+   * Moves the file and the session together, as one queue step, so no save can
+   * recreate the old path in between. A document opened during the move keeps
+   * its own path.
+   */
+  const moveOpenFile = async (from: string, to: string): Promise<FollowUp> => {
+    if (store.get().path !== from) {
+      return () => false;
     }
-    await saving.flushPending();
+    if (!(await isRenameTargetFree(fs, from, to))) {
+      return () => refuse(messages.alreadyExists(baseName(to)));
+    }
     try {
       await fs.rename(from, to);
     } catch {
-      await dialogs.showError(messages.cannotRename(displayName(from)));
-      return false;
+      return () => refuse(messages.cannotRename(displayName(from)));
     }
     history.rename(from, to);
-    store.set(applyRename(store.get(), to));
-    return true;
+    if (store.get().path === from) {
+      store.set(applyRename(store.get(), to));
+    }
+    return () => true;
+  };
+
+  const renameOnDisk = async (from: string, to: string): Promise<boolean> => {
+    await saving.flushPending();
+    return runStep(queue, () => moveOpenFile(from, to));
   };
 
   return async (nextDisplayName) => {
