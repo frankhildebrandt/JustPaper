@@ -4595,7 +4595,6 @@ zombie z'AmbQ
 generations j,HnR'YaUnz
 gathering g'ExRJq
 warriors w'OrQRz w'OryRz
-mick m'Jk
 electrical Jl'HktrJkUl
 collins k'AlJnz
 sobs s'Abz
@@ -9174,7 +9173,6 @@ cables k'YbUlz
 youngsters y'UqstRz
 needy n'QdQ
 refugee r'HfyZjQ
-whitey w'It,Q hw'It,Q hw'ItQ
 inhabitants Jnh'EbUtUnts Jnh'EbJtUnts
 harassing hR'EsJq
 interpretation ,Jnt,RprJt'YaUn
@@ -10897,7 +10895,7 @@ charitable c'ErUtUbUl c'HrUtUbUl
 attracts Utr'Ekts
 stirred st'Rd
 invaders ,Jnv'YdRz
-wench w'Hnc
+!wench w'Hnc
 kittens k'JtUnz
 heartbroken h'Artbr,XkUn
 suffocating s'UfUk,YtJq
@@ -13669,7 +13667,7 @@ viewer vy'ZR
 dipping d'JpJq
 splits spl'Jts
 muzzle m'UzUl
-redneck r'Hdn,Hk
+!redneck r'Hdn,Hk
 seatbelt s'Qtb,Hlt
 atone Ut'Xn
 envoy 'HnvV 'AnvV
@@ -14471,7 +14469,7 @@ minivan m'JnQv'En
 lister l'JstR
 descriptions dJskr'JpaUnz
 takeout t'Yk,Wt
-hillbilly h'JlbJlQ
+!hillbilly h'JlbJlQ
 generating j'HnR,YtJq
 unconditional ,UnkUnd'JaUnUl
 unofficial ,UnUf'JaUl
@@ -19402,7 +19400,6 @@ apparel Up'ErUl Up'HrUl
 ordnance 'OrdnUns
 gatherings g'ExRJqz
 ged g'Hd j'Q'Qd'Q
-ponce p'XnsY p'Ans p'AnsY
 sapiens s'YpQUnz
 amputation ,EmpyUt'YaUn
 bustle b'UsUl
@@ -19490,7 +19487,6 @@ arterial Art'JrQUl
 methodical mUo'AdUkUl mUo'AdJkUl
 saver s'YvR
 launder l'OndR
-spaz sp'Ez
 undertaken 'UndRt,YkUn
 hummingbird h'UmJqb,Rd
 intestinal Jnt'HstUnUl
@@ -22014,7 +22010,7 @@ irritates 'JrJt,Yts
 coupling k'UplJq
 amiga Um'QgU
 antsy 'EntsQ
-rednecks r'Hdn,Hks
+!rednecks r'Hdn,Hks
 seventies s'HvUntQz s'HvUnQz
 primer pr'ImR
 institutionalized ,JnstJt'ZaUnUl,Izd
@@ -24170,7 +24166,7 @@ ferrets f'HrUts
 frazzled fr'EzUld
 sagging s'EgJq
 beefy b'QfQ
-hillbillies h'Jlb,JlQz
+!hillbillies h'Jlb,JlQz
 spiraling sp'IrUlJq
 capes k'Yps
 uncontrollably ,UnkUntr'XlUblQ
@@ -27143,7 +27139,7 @@ catchers k'Ec,Rz
 grimace gr'JmUs
 workouts w'Rk,Wts
 defection dJf'HkaUn
-wenches w'HncJz
+!wenches w'HncJz
 whisker w'JskR hw'JskR
 phalanx f'YlEqks
 upholding Uph'XldJq
@@ -28169,7 +28165,6 @@ creases kr'QsJz
 billet b'JlUt b'JlJt
 counterproductive k'WntRprUd,UktJv
 mandala m'AdUlU
-shylock a'Il,Ak
 enrichment Hnr'JcmUnt Jnr'JcmUnt
 hurries h'RQz
 verdicts v'RdJkts
@@ -28206,7 +28201,6 @@ reverses rJv'RsJz rQv'RsUz rQv'RsJz
 vulva v'KlvU
 zealot z'HlUt z'QlUt
 schilling a'JlJq
-boche b'Ac
 symbolized s'JmbUl,Izd
 tween tw'Qn
 secreted sUkr'QtJd
@@ -31716,7 +31710,6 @@ gracing gr'YsJq
 populous p'ApyUlUs
 heralded h'HrUldJd
 bipartisan bIp'ArtJzUn bIp'ArtJsUn
-orientals ,OrQ'HntUlz ,OrQ'HnUlz
 cussed k'Ust
 splintering spl'JntRJq
 characterization k,HrUktRJz'YaUn
@@ -34806,7 +34799,6 @@ culminate k'UlmJn,Yt
 undergarment 'UndRg,ArmUnt
 inflicts ,Jnfl'Jkts Jnfl'Jks
 shuttling a'UtUlJq a'UtlJq
-boches b'AcJz
 demonstrative dJm'AnstrUtJv
 befriends bJfr'Hndz
 retaliating rJt'ElQ,YtJq

@@ -10,8 +10,8 @@ const LAST_VOWEL = new RegExp(`${VOWEL}(?!.*${VOWEL})`);
 const ACCENTS: Record<string, string> = { á: "a", é: "e", í: "i", ó: "o", ú: "u" };
 
 const WEAK_ENDING = /e(?:(?:[lr]?n|[lmrs])?(?:s?t|s|d)?s?)(?<!ent)$/;
-const HEAVY_SUFFIX = /(?:[hk]1t|S'aft|bar|[sz]am|haft|tum|l'?os|mals?|werts)$/;
-const LIGHT_SUFFIX = /(?:(?:ent)?lix'(?:s?t)?|uN'|liN'|ig(?:s?t)?|iS'|nis'?|in'?|[aiou]|i?um|us|or|is|as|os|ik)$/;
+const HEAVY_SUFFIX = /(?:[hk]1t|S'aft|bar|[sz]am|haft|tum|l'?os|mals?)$/;
+const LIGHT_SUFFIX = /(?:(?:ent)?lix'(?:s?t)?|uN'|liN'|ig(?:s?t)?|iS'|nis'?|in'?|[aiou]|i?um|us|or|is|as|os|ik|wärts)$/;
 /** A light suffix with at least one syllable between it and the stress. */
 const FAR_SUFFIX = new RegExp(`${VOWEL}.*(?:lix'|uN'|liN'|nis|in)$`);
 const LONG_BEFORE = new RegExp(

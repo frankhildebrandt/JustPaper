@@ -1,13 +1,17 @@
-/** Words that put people down for their origin, faith, disability, or sexuality; never in the lists. */
+/** Words that put people down for their origin, skin, faith, disability, or sexuality; never in the lists. */
 const SLURS = {
   de: [
     "neger|nigger|kanake|kümmeltürk|polack|schlitzauge|zigeuner|itaker|kameltreiber|untermensch|bimbo(?:s|$)|^mohr(?:en)?$",
+    "kaffer|rothaut|rothäut|bleichgesicht|eskimo|mulatt|^mischlinge?$|halbblut|^japse$|^krauts$|^russkis?$|franzmann|^piefke",
+    "(?:spaghetti|frosch)fresser|asylant|getürkt|schickse|^pfaffen?$",
+    "liliputaner|taubstumm|debil|hasenscharte|^spack|^tucken?$",
     "krüppel|^spasti|^mongos?$|missgeburt|schwuchtel|schwanzlutsch|^tunten?$|^transen?$|^homos?$",
   ],
   en: [
-    "^nigger|^negro|^chinks?$|^coons?$|^darkie|^gook|^honky|^kike|^paki|^raghead|^spics?$|^wetback|^wops?$|^gyp(?:ped|s(?:y|ies))?$",
+    "^nigger|^negro|^whit(?:ey|ies)|^chinks?$|^coons?$|^dark(?:y|ie)|^gook|^honky|^kike|^paki|^raghead|^spics?$|^wetback|^wops?$|^gyp(?:ped|s(?:y|ies))?$",
     "^mulatto|^redskin|^sambo|^hebes?$|^goy(?:im)?$|^abos?$|^krauts?$|^gringo|^coloreds$|^mongoloid",
-    "^retard|^spastic|^midget|^cripples?$|^dyke|^fag(?:s?$|got)|^queers$|^homos?$|^tranny|^sissy|^sissies|^poofs?$|^nance|^cocksuck",
+    "^micks?$|^boches?$|^shylock|^orientals$",
+    "^retard|^spa(?:stic|z)|^midget|^cripples?$|^dyke|^fag(?:s?$|got)|^queers$|^homos?$|^trann(?:y|ies)|^siss(?:y|ies)|^ponce|^poofs?$|^nance|^cocksuck",
   ],
 };
 
@@ -17,13 +21,14 @@ const CRUDE = {
     "(?:^|ver|lahm|knack|affen)arsch|(?<!ges?m)ärsche|scheiß|schiss|kack|kotz|furz|fürz|^(?:ver|durch|ge|durchge)*fick|piss(?!oir)",
     "pimmel|titte|möse|muschi|dödel|klöten|^(?:flach|ge)?wichs|^(?:ge)?bums|^(?:ge)?vögelt|^vögelst|^vögle(?!in)",
     "idiot(?!ens)|trottel|bastard|drecks(?:au|ack|ä)|hackfresse|dumpfbacke|vollpfosten|mist(?:kerl|stück|vieh|ding)|schlappschw",
-    "schweine(?:hund|priester|backe)|lackaffe|dummk[oö]pf|blöd(?:mann|männ|ian)|depp|^penner|halsabschneider",
-    "hure(?!tt)|huren|nutt(?:e|ig)|fotze|flittchen|(?<!ti)schlampe(?!r)|^luder|^tussis?$|^weibs(?:stück|bild)",
+    "schweine(?:hund|priester|backe)|lackaffe|(?:dumm|schwach)k[oö]pf|blöd(?:mann|männ|ian)|depp|^penner|halsabschneider",
+    "hure(?!tt)|huren|nutt(?:e|ig)|fotze|flittchen|(?<!ti)schlampe(?!r)|^luder|^tuss(?:i|e)|^weibs(?:stück|bild)",
   ],
   en: [
     "^(?:bull|horse)?shit|^(?:mother)?fuck|^piss|^cock(?:s$|$)|^dick(?:s?$|head)|^puss(?:y|ies)$|^tits?$|^titt(?:y|ies)|^twat|^cum$",
     "^wank|^fart(?!h)|^jizz|^(?:bad|dumb|jack|smart)?ass(?:hole)?(?:s|es)?$|^arse(?:s|hole.*)?$|^boobs?$|^boner|^pricks?$|^dildo",
     "^bitch|^bastard|^idiot|^moron|^imbecile|^cretin|^schmuck|^scumbag|^douche|^bugger|^bollocks|^horny",
+    "^redneck|^hillbill|^wench",
     "^whore|^slut|^hooker|^harlot|^huss(?:y|ies)|^cunt|^bimbo",
   ],
 };

@@ -69,7 +69,7 @@ const ENDINGS: readonly (readonly [RegExp, string])[] = [
 
 /** The ways a word is spoken, if its exact form is an exception. */
 export function spokenWord(word: string): readonly string[] | undefined {
-  return WORDS[word];
+  return Object.hasOwn(WORDS, word) ? WORDS[word] : undefined;
 }
 
 /** Whether the lower-case `stem` begins like one of the exceptions. */

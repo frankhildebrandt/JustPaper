@@ -110,9 +110,14 @@ async function withoutForeignSounds(words) {
   });
 }
 
-/** Whether `guess` is the whole tail, or its last part as in a compound. */
+/**
+ * Whether `guess` is the whole tail, or its last part as in a compound. A long
+ * vowel in the last syllable has to be long: "Zombies" does not end like "dies".
+ */
 function rhymesOnEnd(tail, guess) {
-  return tail === guess || tail.slice(1).toLowerCase().endsWith(guess.toLowerCase());
+  const end = tail.slice(-guess.length);
+  const isLongEnd = /^[AEIOUÖÜ][^aeiouöü@123]*$/.test(guess);
+  return end.toLowerCase() === guess.toLowerCase() && (end[0] === guess[0] || (end !== tail && !isLongEnd));
 }
 
 /** Keeps "Kleine" out next to "kleine", and both of "Liebe" and "liebe", the usual one first. */

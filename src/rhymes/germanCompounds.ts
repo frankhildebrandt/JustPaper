@@ -17,7 +17,9 @@ const SHORT_HEAD = /^(?:a[bn]|in|so|um|wo|zu)$/;
 const HEAD = /^(?:aus|auf|bus|dem|ein|fee|gas|her|hin|hof|mit|reh|see|tag|tee|tor|uns|von|vor|was|weg|weh|wem|wer|zug)$/;
 /** Endings that are words as well but no part of a compound, such as "senden" in "passenden". */
 const NO_HEAD =
-  /^(?:test|stet|bar|sam|haft|tum|los|heit|keit|schaft|mals?|wärts|chen|de[nr]e[nrms]|genen|d?ung|l?inge?|gens?|send.*|tete|ger?e|gelte|zelt|erst|sche[rn]?|este[mnrs]?|end(?!l).*|ig.*|lich.*|isch.*|innen)$/;
+  /^(?:test|stet|bar|sam|haft|tum|los|heit|keit|schaft|mals?|wärts|chen|de[nr]e[nrms]|genen|d?ung|l?inge?|gens?|send.*|tete|ger?e|gelte|zelt|erst|sche[rn]?|este[mnrs]?|end(?!l).*|ig.*|lich(?!te?[rs]?n?$).*|isch.*|innen)$/;
+/** Verbs made from a word in -lich, such as "verwirklicht", have no "licht" in them. */
+const VERB_OF_LICH = /^v?er.+licht/;
 
 /** The last part of a compound: "Rathaus" ends in "haus", "daran" in "an". */
 export function lastPart(word: string, known: IsWord): string {
@@ -49,7 +51,7 @@ function isLongHead(end: string, start: string, known: IsWord): boolean {
     return true;
   }
   const isCompound = isModifier(start, known) || (end.length > 4 && /...[^aeiouäöü]$/.test(start));
-  return isCompound && known(end) && !NO_HEAD.test(end);
+  return isCompound && known(end) && !NO_HEAD.test(end) && !VERB_OF_LICH.test(start + end);
 }
 
 /** Whether `start` is a particle or a word, with or without its linking letters. */

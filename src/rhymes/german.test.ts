@@ -22,7 +22,7 @@ it.each([
 it.each([
   ["Weg", "weg"], ["Straße", "Gasse"], ["Nacht", "nackt"], ["Buch", "Bruch"], ["Sucht", "sucht"], ["Rose", "Bosse"],
   ["Leben", "Lebens"], ["Regen", "Regal"], ["Abend", "Verband"], ["Wein", "Bim"], ["wohnen", "Wonnen"],
-  ["Geschichte", "ermöglichte"], ["fliegen", "gestrigen"],
+  ["Geschichte", "ermöglichte"], ["nicht", "verwirklicht"], ["Herz", "vorwärts"], ["fliegen", "gestrigen"],
 ])("keeps %s and %s apart", (a, b) => {
   expect(rhymes(a, b)).toBe(false);
 });
@@ -52,6 +52,6 @@ it("tells the consonants in front of the rhyme", () => {
   expect(["Rathaus", "Blumentopf", "erinnern", "Straße", "allein"].map(onset)).toEqual(["h", "t", "", "Str", "l"]);
 });
 
-it.each(["", "-", "MP3", "geht's", "42", "Ö", "hmm", "Ångström"])("takes %j without failing", (word) => {
+it.each(["", "-", "MP3", "geht's", "42", "Ö", "hmm", "Ångström", "constructor"])("takes %j without failing", (word) => {
   expect(() => pronounce(word)).not.toThrow();
 });

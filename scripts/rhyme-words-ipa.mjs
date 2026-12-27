@@ -21,13 +21,13 @@ export function ipaTails(lines) {
   );
 }
 
-/** One tail for each stressed vowel; vowels behind the stress lose their length. */
+/** One tail for each stressed vowel. */
 function tailsOf(ipa) {
   const sounds = SOUNDS.reduce((text, [phonetic, letter]) => text.replace(phonetic, letter), ipa.normalize("NFC"));
   const parts = /[ˈˌ]/.test(sounds) ? sounds.split(/(?=[ˈˌ])/) : [sounds];
   return parts.flatMap((part, index) => {
     const isStressed = parts.length === 1 || /^[ˈˌ]/.test(part);
     const tail = isStressed && FIRST_VOWEL.exec(parts.slice(index).join("").replace(/[ˈˌ]/g, ""))?.[0];
-    return tail ? [tail[0] + tail.slice(1).replace(/[AEIOUÖÜ]/g, (vowel) => vowel.toLowerCase())] : [];
+    return tail ? [tail] : [];
   });
 }
