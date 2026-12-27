@@ -45,6 +45,7 @@ import { searchExtensions } from "./search";
 import { syntaxDecorations } from "./syntaxDecorations";
 import { headingKeymap, toggleTodoKey } from "./syntaxKeymap";
 import { tabKey } from "./tabKey";
+import { typedWords } from "./typedWords";
 import { writingAids } from "./writingAids";
 
 type CaretScreenBox = {
@@ -109,6 +110,8 @@ export type PaperEditor = {
   typewriterTarget: TypewriterTarget;
   onChange: (listener: () => void) => () => void;
   onCaretOrDoc: (listener: () => void) => () => void;
+  /** Reports how many words handwork added to the text or removed from it. */
+  onWordsTyped: (listener: (delta: number) => void) => () => void;
   /** Reports a new document kind or a switch between editing, drafting, and reading. */
   onSurfaceChange: (listener: () => void) => () => void;
   onScroll: (listener: () => void) => () => void;
@@ -131,6 +134,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
   const caretListeners = new Set<() => void>();
   const changeListeners = new Set<() => void>();
   const surfaceListeners = new Set<() => void>();
+  const typedListeners = new Set<(delta: number) => void>();
   const linkHandlers: LinkFollowHandlers = {};
   let linkHelperKeys: LinkHelperKeys | undefined;
   let reading = false;
@@ -179,6 +183,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         codeSupport.of([]),
         editable.of(editability(true)),
         paperTheme,
+        typedWords((delta) => notify(typedListeners, delta)),
         EditorView.mouseSelectionStyle.of(paperMouseSelectionStyle),
         linkFollowClick(linkHandlers),
         draftInput(draftsProse),
@@ -355,6 +360,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
     },
     onChange: (listener) => subscribe(changeListeners, listener),
     onCaretOrDoc,
+    onWordsTyped: (listener) => subscribe(typedListeners, listener),
     onSurfaceChange: (listener) => subscribe(surfaceListeners, listener),
     onScroll: (listener) => listen(view.scrollDOM, "scroll", listener),
     onWheel: (listener) =>
@@ -368,19 +374,20 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
       caretListeners.clear();
       changeListeners.clear();
       surfaceListeners.clear();
+      typedListeners.clear();
       view.destroy();
     },
   };
 }
 
-function notify(listeners: ReadonlySet<() => void>): void {
+function notify<T extends unknown[]>(listeners: ReadonlySet<(...values: T) => void>, ...values: T): void {
   for (const listener of listeners) {
-    listener();
+    listener(...values);
   }
 }
 
 /** Adds `listener` and returns the matching removal. */
-function subscribe(listeners: Set<() => void>, listener: () => void): () => void {
+function subscribe<T>(listeners: Set<T>, listener: T): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
