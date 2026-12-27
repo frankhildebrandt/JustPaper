@@ -115,8 +115,23 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   /**
-   * Replaces the open document with the file at `path`. When the text changed
-   * while that file was being read, it is settled and the file read again. The
+   * Takes note of the open document; the returned check says whether it was
+   * neither edited, saved nor replaced since.
+   */
+  const watchForChanges = (): (() => boolean) => {
+    const revision = buffer.revision();
+    const { path, lastSaved } = store.get();
+    return () => {
+      const session = store.get();
+      return (
+        buffer.revision() === revision && session.path === path && session.lastSaved === lastSaved
+      );
+    };
+  };
+
+  /**
+   * Replaces the open document with the file at `path`. When the open one
+   * changed during the read, it is settled and the file read again. The
    * exchange is a queue step, so that no write is under way when it happens.
    */
   const adopt = async (
@@ -125,13 +140,13 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     options?: ShowOptions,
   ): Promise<boolean> => {
     while (isLatest() && (await settle())) {
-      const revision = buffer.revision();
+      const isUnchanged = watchForChanges();
       const raw = await readForOpening(path, isLatest);
       if (raw === undefined) {
         return false;
       }
       const shown = await queue.run(async () => {
-        const current = isLatest() && buffer.revision() === revision;
+        const current = isLatest() && isUnchanged();
         if (current) {
           show(path, raw, options);
         }
@@ -170,8 +185,8 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   const newDocument = async (): Promise<void> => {
-    startRequest();
-    if (!(await settle())) {
+    const isLatest = startRequest();
+    if (!(await settle()) || !isLatest()) {
       return;
     }
     resetToUntitled();
@@ -186,8 +201,8 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   const openRoot = async (root: string): Promise<void> => {
-    startRequest();
-    if (!(await settle())) {
+    const isLatest = startRequest();
+    if (!(await settle()) || !isLatest()) {
       return;
     }
     store.set(applyOpenFolder(store.get(), root));

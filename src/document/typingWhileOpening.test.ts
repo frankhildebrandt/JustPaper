@@ -237,3 +237,44 @@ it("publishes a Typst project and its document together", async () => {
   await h.doc.openTypstDocument();
   expect(seen).toEqual([[B, B]]);
 });
+
+it.each(["newDocument", "openFolder"] as const)(
+  "stays with a file picked after %s while a save is still running",
+  async (earlier) => {
+    const h = await start(A);
+    h.ports.dialogs.nextPick = "/other";
+    h.content.type("a and more");
+    const gate = h.ports.fs.gate(`${A}${ATOMIC_TEMP_SUFFIX}`);
+    const replaced = h.doc[earlier]();
+    await settle();
+    const picked = h.doc.openRecent(A);
+    gate.release();
+    await Promise.all([replaced, picked]);
+    expect(h.doc.path()).toBe(A);
+    expect(h.doc.projectRoot()).toBeNull();
+    expect(h.content.getText()).toBe("a and more");
+  },
+);
+
+it("shows what an autosave wrote after its text was given up", async () => {
+  const h = await start(A);
+  h.content.type("d1");
+  const gate = h.ports.fs.gate(`${A}${ATOMIC_TEMP_SUFFIX}`);
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges");
+  let slowRead = { release: (): void => undefined };
+  ask.mockImplementationOnce(async () => {
+    slowRead = h.ports.fs.gateRead(A);
+    return "discard";
+  });
+  const opening = openFile(h, A);
+  await settle();
+  h.content.type("d2");
+  gate.release();
+  await settle();
+  expect(ask).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+  slowRead.release();
+  await opening;
+  expect(diskText(h, A)).toBe("d2");
+  expect(h.content.getText()).toBe("d2");
+});
