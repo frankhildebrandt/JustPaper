@@ -47,7 +47,8 @@ fn allow_document(scope: &Scope, path: &Path) -> tauri::Result<()> {
     }
 }
 
-#[cfg(test)]
+/// Windows has no hidden dot folders, so `$HOME/**` covers them there anyway.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::fs;

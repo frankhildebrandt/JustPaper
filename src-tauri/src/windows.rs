@@ -149,6 +149,10 @@ pub fn create<R: Runtime>(app: &AppHandle<R>, opening: Option<Target>) -> tauri:
 }
 
 /// Bring JustPaper forward without changing what it shows.
+#[cfg_attr(
+    not(unix),
+    expect(dead_code, reason = "only the control socket needs it")
+)]
 pub fn show<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     match focused(app).or_else(|| app.webview_windows().into_values().next()) {
         Some(window) => bring_to_front(&window),
@@ -184,6 +188,10 @@ fn bring_to_front<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
     window.set_focus()
 }
 
+#[cfg_attr(
+    not(unix),
+    expect(dead_code, reason = "only the control socket needs it")
+)]
 pub fn status<R: Runtime>(app: &AppHandle<R>) -> Vec<WindowStatus> {
     // Reading the focus waits for the main thread, which may itself wait for
     // the documents, so it happens before they are locked.
