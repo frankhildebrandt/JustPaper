@@ -9,6 +9,6 @@ description = "Save and watch a document the user picked in a file dialog."
 commands.allow = ["grant_document_access"]
 
 [[permission]]
-identifier = "allow-is-file-missing"
-description = "Ask whether the open document is gone."
-commands.allow = ["is_file_missing"]
+identifier = "allow-is-file-there"
+description = "Ask whether the open document is still there."
+commands.allow = ["is_file_there"]

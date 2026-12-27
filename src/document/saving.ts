@@ -189,15 +189,19 @@ export function bindSaving(deps: SavingDeps): Saving {
   /**
    * Asks about unsaved changes, and about a text whose file is gone; true means
    * nothing would be lost by going on.
-   * Text typed while the save was running is asked about again.
+   * Text typed while the save was running is asked about again, but nothing is
+   * asked for a request that is no longer wanted.
    */
-  const confirmProceed = async (): Promise<boolean> => {
+  const confirmProceed = async (isWanted: () => boolean): Promise<boolean> => {
     if (!isDirty(store.get(), buffer.text())) {
       return true;
     }
+    if (!isWanted()) {
+      return false;
+    }
     const choice = await dialogs.askSaveChanges();
     if (choice === "save") {
-      return (await save()) && confirmProceed();
+      return (await save()) && confirmProceed(isWanted);
     }
     return choice === "discard";
   };
@@ -206,7 +210,7 @@ export function bindSaving(deps: SavingDeps): Saving {
   const settle = async (isWanted = () => true): Promise<boolean> => {
     await flushPending();
     await missingFile.notice();
-    return isWanted() && confirmProceed();
+    return confirmProceed(isWanted);
   };
 
   return { writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, settle };

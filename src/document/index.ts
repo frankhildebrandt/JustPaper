@@ -85,7 +85,13 @@ export function bindDocument(
   const stateListeners = new Set<() => void>();
 
   const queue = createWriteQueue();
-  const missingFile = bindMissingFile({ store, fs, buffer, queue });
+  const missingFile = bindMissingFile({
+    store,
+    fs,
+    buffer,
+    queue,
+    refresh: () => void diskSync.refresh(),
+  });
   const diskSync = bindDiskSync({
     store,
     fs,

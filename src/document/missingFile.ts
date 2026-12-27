@@ -10,9 +10,6 @@ const REPLACING_MS = 1000;
 /** A drive that is gone may leave us without an answer for minutes. */
 const ANSWER_MS = 1000;
 
-/** Unknown when the drive did not answer in time or would not tell. */
-type Sight = "there" | "missing" | "unknown";
-
 type Check = { isBack: Promise<boolean>; end: (isBack: boolean) => void };
 
 export type MissingFile = {
@@ -27,13 +24,13 @@ export type MissingFile = {
   /** Counts the text of the open file as unsaved, without another look. */
   giveUp: () => void;
   /**
-   * Looks once and gives up at once on a file that is gone. Only for use within
-   * a queue step, as a rename moves the file before its path changes.
+   * Looks once and gives up at once on a file that is not seen. Only for use
+   * within a queue step, as a rename moves the file before its path changes.
    */
-  giveUpIfGone: () => Promise<void>;
+  giveUpUnlessSeen: () => Promise<void>;
   /**
-   * Waits until the text of a file that is gone counts as unsaved, or the file
-   * is back. One that is gone again right away gets no second chance.
+   * Waits until the file is seen or its text counts as unsaved. A file that is
+   * gone again right away gets no second chance.
    */
   notice: () => Promise<void>;
 };
@@ -43,14 +40,17 @@ type MissingFileDeps = {
   fs: FileSystemPort;
   buffer: EditorBuffer;
   queue: WriteQueue;
+  /** Compares the text with the file, which may have it after all. */
+  refresh: () => void;
 };
 
 /**
- * Finds out whether the open file is gone for good. At most one check runs, and
- * it is about one absence of one file. While it runs, only the sight of the file
- * ends the suspicion; without one, a drive that does not answer holds up nothing.
+ * Finds out whether the open file is still there. Only the sight of it counts:
+ * a drive that gives no answer in time may have lost the file as well. At most
+ * one check runs, and it is about one absence of one file.
  */
-export function bindMissingFile({ store, fs, buffer, queue }: MissingFileDeps): MissingFile {
+export function bindMissingFile(deps: MissingFileDeps): MissingFile {
+  const { store, fs, buffer, queue, refresh } = deps;
   let check: Check | null = null;
 
   const dismiss = (isBack: boolean): void => {
@@ -58,42 +58,46 @@ export function bindMissingFile({ store, fs, buffer, queue }: MissingFileDeps): 
     check = null;
   };
 
-  /** Looks for the open file; the sight of it ends the check. */
-  const look = async (): Promise<Sight> => {
-    const { path } = store.get();
-    if (path === null) {
-      return "unknown";
-    }
-    const answer = fs.isMissing(path).then((isMissing): Sight => (isMissing ? "missing" : "there"));
-    const sight = await inTime(answer, "unknown");
-    if (store.get().path !== path) {
-      return "unknown";
-    }
-    if (sight === "there") {
-      dismiss(true);
-    }
-    return sight;
-  };
-
   const giveUp = (): void => {
     store.set({ ...store.get(), isMissing: true });
     dismiss(false);
   };
 
+  /** Whether the file is seen in time, which ends the check. A late sight still clears the text. */
+  const isSeen = async (path: string): Promise<boolean> => {
+    const isOpen = (): boolean => store.get().path === path;
+    const answer = fs.isThere(path).catch(() => false);
+    void answer.then((isThere) => {
+      if (isThere && isOpen() && store.get().isMissing) {
+        refresh();
+      }
+    });
+    const isThere = await inTime(answer);
+    if (isThere && isOpen()) {
+      dismiss(true);
+    }
+    return isThere || !isOpen();
+  };
+
+  /** Whether the open text, as far as it counts as saved, is seen to have its file. */
+  const isSafe = async (): Promise<boolean> => {
+    const session = store.get();
+    return session.path === null || isDirty(session, buffer.text()) || isSeen(session.path);
+  };
+
   /** Looks once more, unless the check has ended meanwhile. */
-  const conclude = async (concluded: Check): Promise<void> => {
-    await look();
-    if (check === concluded) {
+  const conclude = async (path: string, concluded: Check): Promise<void> => {
+    if (check === concluded && !(await isSeen(path)) && check === concluded) {
       giveUp();
     }
   };
 
-  const startCheck = (): Check => {
+  const startCheck = (path: string): Check => {
     let resolve!: (isBack: boolean) => void;
     const isBack = new Promise<boolean>((settle) => {
       resolve = settle;
     });
-    const timer = setTimeout(() => void queue.run(() => conclude(started)), REPLACING_MS);
+    const timer = setTimeout(() => void queue.run(() => conclude(path, started)), REPLACING_MS);
     const started: Check = {
       isBack,
       end: (result) => {
@@ -109,43 +113,32 @@ export function bindMissingFile({ store, fs, buffer, queue }: MissingFileDeps): 
     if (path === null || isMissing) {
       return Promise.resolve(false);
     }
-    check ??= startCheck();
+    check ??= startCheck(path);
     return check.isBack;
   };
 
-  /** Whether the text counts as saved although its file is gone, as far as we can tell. */
-  const isOverlooked = async (): Promise<boolean> => {
-    if (isDirty(store.get(), buffer.text())) {
-      return false;
-    }
-    const sight = await look();
-    return sight === "missing" || (sight === "unknown" && check !== null);
-  };
-
-  const giveUpIfGone = async (): Promise<void> => {
-    if (await isOverlooked()) {
+  const giveUpUnlessSeen = async (): Promise<void> => {
+    if (!(await isSafe())) {
       giveUp();
     }
   };
 
   const notice = async (): Promise<void> => {
-    if ((await queue.run(isOverlooked)) && (await suspect())) {
-      await queue.run(giveUpIfGone);
+    if (!(await queue.run(isSafe)) && (await suspect())) {
+      await queue.run(giveUpUnlessSeen);
     }
   };
 
-  return { suspect, dismiss, giveUp, giveUpIfGone, notice };
+  return { suspect, dismiss, giveUp, giveUpUnlessSeen, notice };
 }
 
-/** The answer, or `otherwise` when it fails or takes too long. */
-function inTime<T>(answer: Promise<T>, otherwise: T): Promise<T> {
+/** The answer, or false when it takes too long. */
+function inTime(answer: Promise<boolean>): Promise<boolean> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(otherwise), ANSWER_MS);
-    void answer
-      .catch(() => otherwise)
-      .then((result) => {
-        clearTimeout(timer);
-        resolve(result);
-      });
+    const timer = setTimeout(() => resolve(false), ANSWER_MS);
+    void answer.then((result) => {
+      clearTimeout(timer);
+      resolve(result);
+    });
   });
 }

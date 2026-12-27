@@ -23,47 +23,27 @@ function createRandom(seed: number): (limit: number) => number {
  * Edits and switches at random on a slow disk, while another program deletes
  * the open file and puts it back, and checks that no text gets lost. A question
  * about a foreign text may end the request that led to it. The answer whether the
- * file is there may take too long or never come; only a deletion the app has
- * seen nothing of may then go unnoticed.
+ * file is there may take too long or never come, which is no excuse.
  */
 async function run(seed: number): Promise<void> {
   const random = createRandom(seed);
   const pause = () => new Promise((resolve) => setTimeout(resolve, random(LONGEST_WAIT_MS)));
   const h = await harness(Object.fromEntries(FILES.map((path) => [path, path])));
   const { fs, dialogs } = h.ports;
-  const { readText, writeText, isMissing, watch } = fs;
+  const { readText, writeText, isThere } = fs;
   const { setText } = h.content;
   const onDisk = () => fs.files.get(h.doc.path() ?? "")?.text ?? "";
   const deleted = new Map<string, NonNullable<ReturnType<typeof fs.files.get>>>();
   let givenUp: string | undefined;
   const overwritten: string[] = [];
-  const seenMissing = new Set<string>();
-  let isSilent = false;
   let target: string | null | undefined;
-  const see = (path: string, missing: boolean) => void (missing ? seenMissing.add(path) : seenMissing.delete(path));
-  fs.readText = (path) =>
-    readText(path)
-      .finally(pause)
-      .then(
-        (text) => (see(path, false), text),
-        (error) => {
-          see(path, true);
-          throw error;
-        },
-      );
-  fs.isMissing = async (path) => {
+  fs.readText = (path) => readText(path).finally(pause);
+  fs.isThere = async (path) => {
     const delay = [0, random(ANSWER_MS), ANSWER_MS + 1 + random(ANSWER_MS), Infinity][random(4)]!;
-    setTimeout(() => (isSilent = delay > ANSWER_MS), Math.min(delay, ANSWER_MS));
     await new Promise((resolve) => delay < Infinity && setTimeout(resolve, delay));
-    const missing = await isMissing(path);
-    if (delay < ANSWER_MS) {
-      see(path, missing);
-    }
-    return missing;
+    return isThere(path);
   };
   fs.writeText = (path, text, mode) => pause().then(() => writeText(path, text, mode));
-  /** The tag index reads changed files as well, but tells the document nothing of what it sees. */
-  fs.watch = async (path, options, onEvent) => (options.recursive ? () => undefined : watch(path, options, onEvent));
   dialogs.pickSavePath = async () => `/p/new-${random(1e9)}.md`;
   dialogs.askSaveChanges = async () => {
     const discards = random(2) === 0;
@@ -76,13 +56,8 @@ async function run(seed: number): Promise<void> {
     target = undefined;
     return reloads ? "reload" : "keep";
   };
-  /** The text of a file whose deletion the app saw nothing of while the drive gave no answer. */
-  const lostUnseen = () => {
-    const path = h.doc.path() ?? "";
-    return isSilent && !seenMissing.has(path) ? deleted.get(path)?.text : undefined;
-  };
   h.content.setText = (...args) => {
-    expect([onDisk(), givenUp, ...overwritten, lostUnseen()], `replaced text, seed ${seed}`).toContain(h.content.getText());
+    expect([onDisk(), givenUp, ...overwritten], `replaced text, seed ${seed}`).toContain(h.content.getText());
     setText(...args);
   };
   const open = (path: string) => {
@@ -95,7 +70,6 @@ async function run(seed: number): Promise<void> {
     const file = fs.files.get(path);
     if (file) {
       deleted.set(path, file);
-      seenMissing.delete(path);
       fs.files.delete(path);
       reportLater(path);
     }

@@ -25,7 +25,7 @@ export function createBrowserPorts(): DocumentPorts {
       writeText: unavailable,
       createFile: unavailable,
       exists: async () => false,
-      isMissing: async () => false,
+      isThere: async () => false,
       lstat: unavailable,
       mkdir: unavailable,
       rename: unavailable,

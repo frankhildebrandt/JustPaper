@@ -4,7 +4,7 @@ import { dirName } from "./projectPath";
 export type DocumentSession = {
   path: string | null;
   lastSaved: string;
-  /** Whether the file is gone, so that only the editor still has the text. */
+  /** Whether the file is gone or out of sight, so that only the editor may still have the text. */
   isMissing: boolean;
   /** Whether the last attempt to save failed. */
   hasSaveFailed: boolean;

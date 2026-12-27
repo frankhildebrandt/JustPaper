@@ -148,8 +148,11 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
         return false;
       }
       const shown = await queue.run(async () => {
-        await missingFile.giveUpIfGone();
-        const current = isLatest() && isUnchanged();
+        const isCurrent = (): boolean => isLatest() && isUnchanged();
+        if (isCurrent()) {
+          await missingFile.giveUpUnlessSeen();
+        }
+        const current = isCurrent();
         if (current) {
           show(path, raw, options);
         }

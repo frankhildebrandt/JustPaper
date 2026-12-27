@@ -23,6 +23,8 @@ type DiskSync = {
    * new. In the last two cases it may be written.
    */
   reconcile: () => Promise<Reconciled>;
+  /** Runs `reconcile` as a queue step of its own. */
+  refresh: () => Promise<boolean>;
   /** The result of the open conflict question, or null when none is open. */
   openQuestion: () => Promise<boolean> | null;
   disconnect: () => void;
@@ -147,10 +149,10 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       void missingFile.suspect();
       return disk;
     }
-    missingFile.dismiss(true);
     if (disk === "unreadable") {
       return disk;
     }
+    missingFile.dismiss(true);
     const session = store.get();
     const text = buffer.text();
     const action = diskChangeAction(text, session.lastSaved, disk.text);
@@ -167,7 +169,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     return undefined;
   };
 
-  const onFileChanged = (): Promise<boolean> =>
+  const refresh = (): Promise<boolean> =>
     runStep(queue, async () => {
       const settled = await reconcile();
       return typeof settled === "function" ? settled : () => true;
@@ -187,13 +189,14 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       }
     },
     () => {
-      void onFileChanged();
+      void refresh();
     },
   );
 
   return {
     follow: watch.follow,
     reconcile,
+    refresh,
     openQuestion: () => question?.settled ?? null,
     disconnect: watch.disconnect,
   };

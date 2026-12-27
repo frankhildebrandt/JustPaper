@@ -34,7 +34,7 @@
     "allow-can-self-update",
     "allow-windows",
     "allow-grant-document-access",
-    "allow-is-file-missing",
+    "allow-is-file-there",
     "allow-assistant",
     "allow-spelling",
     "updater:default",

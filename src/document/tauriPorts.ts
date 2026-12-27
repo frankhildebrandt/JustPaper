@@ -85,7 +85,7 @@ const tauriFileSystem: FileSystemPort = {
     writeTextFile(path, text, mode === undefined ? undefined : { mode }),
   createFile,
   exists: (path) => exists(path),
-  isMissing: (path) => invoke<boolean>("is_file_missing", { path }),
+  isThere: (path) => invoke<boolean>("is_file_there", { path }),
   lstat: async (path) => {
     const info = await lstat(path);
     return { isSymlink: info.isSymlink, ino: info.ino, dev: info.dev, mode: info.mode };
