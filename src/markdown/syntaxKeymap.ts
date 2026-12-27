@@ -23,7 +23,7 @@ export function headingKeymap(): Extension {
       addWith("="),
       {
         key: "Backspace",
-        run: (view) => applyHeadingEdit(view, backendFor(view.state).removeHeading),
+        run: (view) => applyHeadingEdit(view, backendFor(view.state).removeHeading, "delete.backward"),
       },
     ]),
   );
@@ -49,8 +49,9 @@ export function toggleTodoAt(view: EditorView, pos: number): boolean {
 
 /**
  * Applies a heading edit at an empty selection in an editable view.
+ * `userEvent` tells the editor that a key deleted the mark.
  */
-function applyHeadingEdit(view: EditorView, editAt: EditAt): boolean {
+function applyHeadingEdit(view: EditorView, editAt: EditAt, userEvent?: string): boolean {
   const selection = view.state.selection.main;
   if (!view.state.facet(EditorView.editable) || !selection.empty) {
     return false;
@@ -62,6 +63,7 @@ function applyHeadingEdit(view: EditorView, editAt: EditAt): boolean {
   view.dispatch({
     changes: { from: edit.from, to: edit.to, insert: edit.insert },
     selection: edit.caret === undefined ? undefined : { anchor: edit.caret },
+    userEvent,
   });
   return true;
 }

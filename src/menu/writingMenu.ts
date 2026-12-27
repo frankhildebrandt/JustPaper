@@ -1,3 +1,4 @@
+import type { PaperEditor } from "../markdown/editor";
 import type { SettingsBinding } from "../settings";
 import { HIGHLIGHT_CHOICES, WRITING_SWITCHES } from "../settingsChoices";
 import { radioEntries, separator, type SubmenuSpec } from "./spec";
@@ -7,9 +8,13 @@ const FOCUS_CHOICES = HIGHLIGHT_CHOICES.map((choice) => ({ ...choice, text: `Fok
 
 /**
  * Describes the Writing menu: the typewriter, what stays in focus, and the
- * help shown in the text.
+ * help shown in the text. Drafting belongs to the open window, so a new
+ * start never surprises with a dead delete key.
  */
-export function writingMenuSpec(settings: SettingsBinding): SubmenuSpec {
+export function writingMenuSpec(
+  settings: SettingsBinding,
+  editor: Pick<PaperEditor, "isDrafting" | "setDrafting">,
+): SubmenuSpec {
   const { viewMode, highlightMode } = settings.get();
   return {
     text: "Schreiben",
@@ -22,6 +27,13 @@ export function writingMenuSpec(settings: SettingsBinding): SubmenuSpec {
         checked: viewMode === "typewriter",
         run: () =>
           settings.update({ viewMode: settings.get().viewMode === "typewriter" ? "normal" : "typewriter" }),
+      },
+      {
+        kind: "check",
+        id: "writing-draft",
+        text: "Entwurf ohne Löschen",
+        checked: editor.isDrafting(),
+        run: () => editor.setDrafting(!editor.isDrafting()),
       },
       separator,
       ...radioEntries(FOCUS_CHOICES, highlightMode, (next) => settings.update({ highlightMode: next })),

@@ -21,6 +21,8 @@ The **Schreiben** menu keeps only the current line, sentence, paragraph, or chap
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
 
+For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start.
+
 The status line counts words and estimates the speaking time, for the selection as well.
 
 ## An editor at your side

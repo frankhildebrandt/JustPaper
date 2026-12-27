@@ -91,6 +91,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     kind: editor.kind,
     label: () => documentLabel(paperDoc.path()),
     isReading: editor.isReading,
+    isDrafting: editor.isDrafting,
   });
   const settings = bindSettings(bindTheme(document.documentElement), {
     viewMode: bindViewMode(host, editor).setViewMode,

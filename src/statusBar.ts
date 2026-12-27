@@ -17,6 +17,7 @@ type StatusSource = {
   kind: () => DocumentKind;
   label: () => string;
   isReading: () => boolean;
+  isDrafting: () => boolean;
 };
 
 type StatusBar = {
@@ -26,17 +27,19 @@ type StatusBar = {
 };
 
 /**
- * Shows where the document lives, whether it is saved, its size, how long it
- * takes to speak, and the caret position in one quiet line below the paper.
+ * Shows where the document lives, whether it is saved, whether deleting is
+ * off for a draft, its size, how long it takes to speak, and the caret
+ * position in one quiet line below the paper.
  */
 export function bindStatusBar(root: HTMLElement, source: StatusSource): StatusBar {
   const path = segment("status-path");
   const saved = segment("status-saved");
+  const draft = segment("status-draft");
   const words = segment("status-words");
   const speech = segment("status-speech");
   const caret = segment("status-caret");
   const language = segment("status-language");
-  root.replaceChildren(path, saved, words, speech, caret, language);
+  root.replaceChildren(path, saved, draft, words, speech, caret, language);
 
   /** Words and speaking time, of the selection if there is one. */
   const paintTextSize = (): void => {
@@ -55,6 +58,7 @@ export function bindStatusBar(root: HTMLElement, source: StatusSource): StatusBa
     path.textContent = location(file, source.projectRoot());
     saved.textContent = saveState(file, source.isDirty());
     path.title = file ?? "";
+    draft.textContent = source.isDrafting() && source.kind() !== "code" ? "Entwurf" : "";
     const { line, column } = source.caret();
     caret.textContent = source.isReading() ? "Lesemodus" : `Zeile ${line}, Spalte ${column}`;
     paintTextSize();
