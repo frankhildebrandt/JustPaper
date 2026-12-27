@@ -11,6 +11,7 @@ import { createSpellingPort } from "../spelling/spellingPort";
 import { revealCaretLine, type TypewriterTarget } from "../typewriter";
 import { backendFor } from "./backendFor";
 import { loadDocument } from "./documentLoad";
+import { draftInput, keepDraft, PICKED_SUGGESTION } from "./draftMode";
 import {
   assetBaseField,
   externalImagesField,
@@ -42,10 +43,12 @@ import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
 import { searchExtensions } from "./search";
+import { systemCorrection } from "./spelling/systemCorrection";
 import { wholeTextSpelling } from "./spelling/wholeTextSpelling";
 import { syntaxDecorations } from "./syntaxDecorations";
 import { headingKeymap, toggleTodoKey } from "./syntaxKeymap";
 import { tabKey } from "./tabKey";
+import { typedWords } from "./typedWords";
 import { writingAids } from "./writingAids";
 
 type CaretScreenBox = {
@@ -83,12 +86,15 @@ export type PaperEditor = {
   isSelectionEmpty: () => boolean;
   caretScreenBox: () => CaretScreenBox | null;
   replaceRange: (from: number, to: number, text: string) => void;
-  /** Applies several changes as one step of the undo history. */
+  /** Applies changes the writer picked, as one step of the undo history. */
   change: (changes: readonly TextChange[]) => void;
   offsetAtClientPoint: (clientX: number, clientY: number) => number | undefined;
   revealCaret: () => void;
   isReading: () => boolean;
   setReading: (reading: boolean) => void;
+  isDrafting: () => boolean;
+  /** Turns writing without deleting on or off; source code is never affected. */
+  setDrafting: (drafting: boolean) => void;
   setFormatted: (formatted: boolean) => void;
   setHighlightMode: (mode: HighlightMode) => void;
   setExternalImages: (enabled: boolean) => void;
@@ -107,7 +113,9 @@ export type PaperEditor = {
   typewriterTarget: TypewriterTarget;
   onChange: (listener: () => void) => () => void;
   onCaretOrDoc: (listener: () => void) => () => void;
-  /** Reports a new document kind or a switch between editing and reading. */
+  /** Reports how many words typing added or backspacing took back. */
+  onWordsTyped: (listener: (delta: number) => void) => () => void;
+  /** Reports a new document kind or a switch between editing, drafting, and reading. */
   onSurfaceChange: (listener: () => void) => () => void;
   onScroll: (listener: () => void) => () => void;
   onWheel: (listener: () => void) => () => void;
@@ -133,13 +141,19 @@ export function bindPaperEditor(
   const caretListeners = new Set<() => void>();
   const changeListeners = new Set<() => void>();
   const surfaceListeners = new Set<() => void>();
+  const typedListeners = new Set<(delta: number) => void>();
   const linkHandlers: LinkFollowHandlers = {};
   let linkHelperKeys: LinkHelperKeys | undefined;
   let reading = false;
+  let drafting = false;
   let spelling = false;
 
-  const view = new EditorView({
+  const draftsProse = (): boolean => drafting && view.state.field(kindField) !== "code";
+
+  const view: EditorView = new EditorView({
     parent,
+    dispatchTransactions: (transactions) =>
+      view.update(draftsProse() ? transactions.map(keepDraft) : transactions),
     state: EditorState.create({
       extensions: [
         trackDocEdits(),
@@ -176,8 +190,11 @@ export function bindPaperEditor(
         codeSupport.of([]),
         editable.of(editability(true)),
         paperTheme,
+        typedWords((delta) => notify(typedListeners, delta)),
         EditorView.mouseSelectionStyle.of(paperMouseSelectionStyle),
         linkFollowClick(linkHandlers),
+        draftInput(draftsProse),
+        systemCorrection(),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             notify(changeListeners);
@@ -281,7 +298,7 @@ export function bindPaperEditor(
     },
     change: (changes) => {
       if (!reading) {
-        view.dispatch({ changes, userEvent: "input", scrollIntoView: true });
+        view.dispatch({ changes, userEvent: PICKED_SUGGESTION, scrollIntoView: true });
       }
     },
     offsetAtClientPoint: (clientX, clientY) =>
@@ -296,6 +313,11 @@ export function bindPaperEditor(
       view.dispatch({
         effects: [editable.reconfigure(editability(!reading)), setShowMarks.of(!reading)],
       });
+      notify(surfaceListeners);
+    },
+    isDrafting: () => drafting,
+    setDrafting: (next) => {
+      drafting = next;
       notify(surfaceListeners);
     },
     setFormatted: (formatted) => {
@@ -346,6 +368,7 @@ export function bindPaperEditor(
     },
     onChange: (listener) => subscribe(changeListeners, listener),
     onCaretOrDoc,
+    onWordsTyped: (listener) => subscribe(typedListeners, listener),
     onSurfaceChange: (listener) => subscribe(surfaceListeners, listener),
     onScroll: (listener) => listen(view.scrollDOM, "scroll", listener),
     onWheel: (listener) =>
@@ -359,19 +382,20 @@ export function bindPaperEditor(
       caretListeners.clear();
       changeListeners.clear();
       surfaceListeners.clear();
+      typedListeners.clear();
       view.destroy();
     },
   };
 }
 
-function notify(listeners: ReadonlySet<() => void>): void {
+function notify<T extends unknown[]>(listeners: ReadonlySet<(...values: T) => void>, ...values: T): void {
   for (const listener of listeners) {
-    listener();
+    listener(...values);
   }
 }
 
 /** Adds `listener` and returns the matching removal. */
-function subscribe(listeners: Set<() => void>, listener: () => void): () => void {
+function subscribe<T>(listeners: Set<T>, listener: T): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

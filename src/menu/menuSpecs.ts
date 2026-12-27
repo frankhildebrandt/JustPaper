@@ -36,7 +36,7 @@ export function menuSpecs(deps: MenuSpecDeps): SubmenuSpec[] {
     appSubmenuSpec(windows, { ...deps, quit: appWindows.quit }),
     fileMenuSpec(paperDoc, () => appWindows.open()),
     editMenuSpec(editor),
-    writingMenuSpec(settings),
+    writingMenuSpec(settings, editor),
     assistantMenuSpec(deps.assistant, deps.openAssistantSettings),
     viewMenuSpec({ settings, editor, windows }),
     goMenuSpec(paperDoc, project, { openOutline: deps.openOutline, openGotoLine: editor.openGotoLine }),

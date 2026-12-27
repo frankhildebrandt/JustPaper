@@ -60,6 +60,26 @@ it("opens its menu on a marked word and leaves the normal one elsewhere", async 
   expect(editor.getDocument()).toBe("This is a Texxt");
 });
 
+it.each([
+  ["another word", 0, 3, { from: 0, to: 3 }],
+  ["the word itself", 4, 11, { from: 10, to: 10 }],
+])("corrects in a draft with %s selected, without counting it as written", async (_, from, to, expected) => {
+  const { editor, view, choose } = mountSpelling("Ein Fexxler hier");
+  const typed = vi.fn();
+  editor.onWordsTyped(typed);
+  editor.setDrafting(true);
+  await settle();
+  vi.spyOn(view, "coordsAtPos").mockReturnValue({ left: 5, right: 5, top: 10, bottom: 20 });
+  vi.spyOn(view, "posAtCoords").mockReturnValue(6);
+  editor.select(from, to);
+  view.contentDOM.querySelector(".is-spelling")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  await settle();
+  choose("Fehler");
+  expect(editor.getDocument()).toBe("Ein Fehler hier");
+  expect(editor.getSelection()).toEqual(expected);
+  expect(typed).not.toHaveBeenCalled();
+});
+
 it("ignores and learns words only when asked to", async () => {
   const { editor, port, marked, choose, view } = mountSpelling("axxa bxxb\n\naxxa bxxb");
   await settle();

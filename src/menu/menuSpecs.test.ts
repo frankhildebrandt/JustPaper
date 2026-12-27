@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from "../settings";
 it("gives every entry its own id and shortcut", () => {
   const deps = {
     windows: false,
-    editor: { isReading: () => false },
+    editor: { isReading: () => false, isDrafting: () => false },
     paperDoc: { recents: () => ["/a.md", "/b.md"] },
     project: {},
     assistant: {},

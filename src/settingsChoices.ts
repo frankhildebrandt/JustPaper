@@ -1,6 +1,6 @@
 import type { HighlightMode } from "./highlightMode";
 import type { Choice } from "./menu/spec";
-import type { Appearance, AppSettings, AssistantMode, FontSize, HighlightColor, SettingsBinding } from "./settings";
+import type { Appearance, AppSettings, AssistantMode, DailyGoal, FontSize, HighlightColor, SettingsBinding } from "./settings";
 import type { ViewMode } from "./viewMode";
 
 export const VIEW_CHOICES: Choice<ViewMode>[] = [
@@ -38,6 +38,14 @@ export const APPEARANCE_CHOICES: Choice<Appearance>[] = [
   { value: "dark", id: "appearance-dark", text: "Dunkel" },
 ];
 
+export const DAILY_GOAL_CHOICES: Choice<DailyGoal>[] = [
+  { value: 0, id: "daily-goal-off", text: "Aus" },
+  { value: 250, id: "daily-goal-250", text: "250" },
+  { value: 500, id: "daily-goal-500", text: "500" },
+  { value: 1000, id: "daily-goal-1000", text: "1.000" },
+  { value: 2000, id: "daily-goal-2000", text: "2.000" },
+];
+
 export const ASSISTANT_CHOICES: Choice<AssistantMode>[] = [
   { value: "off", id: "assistant-off", text: "Aus" },
   { value: "subscription", id: "assistant-subscription", text: "ChatGPT-Abo" },
@@ -73,7 +81,7 @@ export const WRITING_SWITCHES: SettingSwitch[] = [
 export const VIEW_SWITCHES: SettingSwitch[] = [
   { key: "formatted", text: "Formatierte Ansicht", hint: "Markdown und Typst gestaltet statt als reinen Quelltext zeigen.", accelerator: "Shift+CmdOrCtrl+M" },
   { key: "paragraphNav", text: "Absatzmarkierungen", hint: "Striche am rechten Rand springen zu Absätzen." },
-  { key: "statusBar", text: "Statuszeile", hint: "Speicherort, Wörter, Redezeit und Position." },
+  { key: "statusBar", text: "Statuszeile", hint: "Speicherort, Wörter, Redezeit, Tagesziel und Position." },
 ];
 
 /** Rarely changed, so only the settings page shows them. */

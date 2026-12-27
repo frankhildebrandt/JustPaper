@@ -71,7 +71,7 @@ export type SettingsSection = {
  * Builds a segmented choice from menu choices, so menu and settings page
  * share labels. `swatch` turns an option into a color dot.
  */
-export function choiceField<T extends string>(
+export function choiceField<T extends string | number>(
   id: string,
   label: string,
   choices: readonly Choice<T>[],
@@ -84,13 +84,13 @@ export function choiceField<T extends string>(
     id,
     label,
     options: choices.map((choice) => ({
-      value: choice.value,
+      value: String(choice.value),
       text: choice.text,
       ...(swatch ? { swatch: swatch(choice.value) } : {}),
     })),
-    current,
+    current: String(current),
     select: (value) => {
-      const picked = choices.find((choice) => choice.value === value);
+      const picked = choices.find((choice) => String(choice.value) === value);
       if (picked !== undefined) {
         select(picked.value);
       }

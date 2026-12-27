@@ -3,6 +3,7 @@ import { bindAccount } from "./assistant/account";
 import { createAssistant } from "./assistant/assistant";
 import { createAssistantPort } from "./assistant/assistantPort";
 import { bindAssistantPanel } from "./assistant/panel";
+import { bindDailyGoal } from "./dailyGoal";
 import { bindDocument, type DocumentBinding } from "./document";
 import { documentLabel } from "./documentKind";
 import { coalesceToFrame } from "./editorEvents";
@@ -42,6 +43,7 @@ import {
   isWindowsChrome,
 } from "./windowChrome";
 import type { AppWindows, Opening } from "./windows/appWindows";
+import { DAILY_WORDS_KEY } from "./writing/dailyWords";
 
 const CARET_GAP_PX = 4;
 const FALLBACK_MIN_PX = 12;
@@ -91,6 +93,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     kind: editor.kind,
     label: () => documentLabel(paperDoc.path()),
     isReading: editor.isReading,
+    isDrafting: editor.isDrafting,
   });
   const settings = bindSettings(bindTheme(document.documentElement), {
     viewMode: bindViewMode(host, editor).setViewMode,
@@ -105,7 +108,9 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     repeatedWords: (on) => editor.setWritingAid("repeatedWords", on),
     longSentences: (on) => editor.setWritingAid("longSentences", on),
     syllables: (on) => editor.setWritingAid("syllables", on),
+    dailyGoal: status.setDailyGoal,
   });
+  bindDailyGoal(editor, status.refreshDailyGoal);
   editor.setWikiFollow((target) => void paperDoc.followWiki(target));
   editor.setIncludeFollow((target) => void paperDoc.followTypstInclude(target));
 
@@ -208,7 +213,11 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     settings.reload();
     paperDoc.reloadRecents();
   };
-  window.addEventListener("storage", adoptSharedState);
+  window.addEventListener("storage", ({ key }) => {
+    if (key !== DAILY_WORDS_KEY) {
+      adoptSharedState();
+    }
+  });
   appWindows.onFocus(() => {
     adoptSharedState();
     menu.rebuild();

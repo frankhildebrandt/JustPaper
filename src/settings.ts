@@ -5,6 +5,7 @@ import {
   APPEARANCE_CHOICES,
   ASSISTANT_CHOICES,
   COLOR_CHOICES,
+  DAILY_GOAL_CHOICES,
   FONT_CHOICES,
   HIGHLIGHT_CHOICES,
   VIEW_CHOICES,
@@ -14,6 +15,8 @@ import type { ViewMode } from "./viewMode";
 export type FontSize = "xs" | "s" | "m" | "l" | "xl";
 export type HighlightColor = "blue" | "orange" | "red" | "pink" | "green";
 export type Appearance = "system" | "light" | "dark";
+/** Words to write per day; 0 means no goal. */
+export type DailyGoal = 0 | 250 | 500 | 1000 | 2000;
 export type AssistantMode = "off" | Access;
 
 export type AppSettings = {
@@ -35,6 +38,7 @@ export type AppSettings = {
   longSentences: boolean;
   /** Syllable count beside every line, for lyrics and verse. */
   syllables: boolean;
+  dailyGoal: DailyGoal;
   /** Whether and through which account the AI may be asked. */
   assistant: AssistantMode;
   autoCheckUpdates: boolean;
@@ -57,6 +61,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   repeatedWords: false,
   longSentences: false,
   syllables: false,
+  dailyGoal: 0,
   assistant: "off",
   autoCheckUpdates: true,
   autoInstallUpdates: false,
@@ -100,6 +105,7 @@ function loadSettings(): AppSettings {
     repeatedWords: storedBoolean(saved.repeatedWords, defaults.repeatedWords),
     longSentences: storedBoolean(saved.longSentences, defaults.longSentences),
     syllables: storedBoolean(saved.syllables, defaults.syllables),
+    dailyGoal: storedChoice(saved.dailyGoal, DAILY_GOAL_CHOICES, defaults.dailyGoal),
     assistant: storedChoice(saved.assistant, ASSISTANT_CHOICES, defaults.assistant),
     autoCheckUpdates: storedBoolean(saved.autoCheckUpdates, defaults.autoCheckUpdates),
     autoInstallUpdates: storedBoolean(saved.autoInstallUpdates, defaults.autoInstallUpdates),
