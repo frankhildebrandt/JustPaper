@@ -19,15 +19,21 @@ export function typedWords(report: (delta: number) => void): Extension {
 }
 
 /**
- * Typing never costs words, not even over a selection. A running composition
- * rewrites its own provisional text, so it may lower the count again.
+ * Typing never costs words, not even over a selection. Backspacing takes back
+ * at most one word per key; more than that is striking out a line, which costs
+ * nothing. A running composition rewrites its own provisional text, so it may
+ * lower the count again.
  */
 function writtenWords(tr: Transaction): number {
   if (!tr.docChanged || tr.state.field(kindField) === "code") {
     return 0;
   }
-  if (isBackspacing(tr) || isRunningComposition(tr)) {
+  if (isRunningComposition(tr)) {
     return wordDifference(tr);
+  }
+  if (isBackspacing(tr)) {
+    const difference = wordDifference(tr);
+    return difference < -1 ? 0 : difference;
   }
   return isTyping(tr) ? Math.max(0, wordDifference(tr)) : 0;
 }

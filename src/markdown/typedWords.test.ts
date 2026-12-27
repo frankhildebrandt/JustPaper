@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { redo, undo } from "@codemirror/commands";
+import { deleteLineBoundaryBackward, deleteToLineEnd, redo, undo } from "@codemirror/commands";
 import { EditorSelection } from "@codemirror/state";
 import { runScopeHandlers, type EditorView } from "@codemirror/view";
 import { expect, it } from "vitest";
@@ -55,6 +55,18 @@ it("takes back a word deleted by the word key or forwards", () => {
   editor.setCaretOffset(editor.getDocument().length - 1);
   press(view, "Delete");
   expect(words()).toBe(left);
+});
+
+it.each([
+  ["backwards", deleteLineBoundaryBackward, 13],
+  ["forwards", deleteToLineEnd, 0],
+] as const)("keeps the count when a key strikes out the line %s", (_, strikeOut, caret) => {
+  const { editor, view, words } = mountCounter();
+  type(view, "one two three");
+  editor.setCaretOffset(caret);
+  strikeOut(view);
+  expect(editor.getDocument()).toBe("");
+  expect(words()).toBe(3);
 });
 
 it("follows a word that is split and joined", () => {
