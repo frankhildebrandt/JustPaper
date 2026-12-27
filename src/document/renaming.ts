@@ -104,7 +104,8 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
 
   /**
    * Moves the file and the session together, as one queue step, so no save can
-   * recreate the old path in between.
+   * recreate the old path in between. A document opened during the move keeps
+   * its own path.
    */
   const moveOpenFile = async (from: string, to: string): Promise<FollowUp> => {
     if (store.get().path !== from) {
@@ -119,7 +120,9 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
       return () => refuse(messages.cannotRename(displayName(from)));
     }
     history.rename(from, to);
-    store.set(applyRename(store.get(), to));
+    if (store.get().path === from) {
+      store.set(applyRename(store.get(), to));
+    }
     return () => true;
   };
 

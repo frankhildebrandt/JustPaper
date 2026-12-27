@@ -1,6 +1,6 @@
 import { bindDebounce, type Debounced } from "../debounce";
 import { recordSnapshot, isDirty } from "../documentSession";
-import { withLineEnding } from "../lineEndings";
+import { withLineEnding, type LineEnding } from "../lineEndings";
 import { baseName } from "../projectPath";
 import { writeTextAtomically } from "./atomicWrite";
 import type { EditorBuffer } from "./editorBuffer";
@@ -14,10 +14,13 @@ const UNTITLED_FILE = "Unbenannt.md";
 
 type WriteOrigin = "user" | "autosave";
 
+/** What to write, taken from the editor at one moment. */
+type Draft = { text: string; lineEnding: LineEnding; generation: number };
+
 export type Saving = {
   /** Writes to `path` whatever is there; the caller has settled that with the user. */
   writeTo: (path: string) => Promise<boolean>;
-  /** The write behind `writeTo`, for use within a queue step. */
+  /** Writes the text of this moment to `path`; only for use within a queue step. */
   overwrite: (path: string) => Promise<FollowUp>;
   save: () => Promise<boolean>;
   saveAs: (defaultPath?: string) => Promise<boolean>;
@@ -39,7 +42,7 @@ type SavingDeps = {
 
 /**
  * Owns every write of the open document: explicit saves, Save As, and
- * debounced autosave. Writes are atomic, and each is one queue step from
+ * debounced autosave. Writes are atomic, and saving back is one queue step from
  * comparing to recording. Saving the open document to its own file never
  * overwrites a change made on disk since the last save; `reconcile` takes care
  * of it instead. Only `writeTo` and Save As overwrite.
@@ -60,53 +63,70 @@ export function bindSaving(deps: SavingDeps): Saving {
     return false;
   };
 
+  const takeDraft = (): Draft => ({
+    text: buffer.text(),
+    lineEnding: buffer.lineEnding(),
+    generation: buffer.generation(),
+  });
+
   /**
-   * Writes the text of this moment to `path`, as a queue step, and records it
-   * unless another document was loaded meanwhile.
+   * Writes `draft` to `path`, as a queue step, and records it unless the editor
+   * was loaded anew since the draft was taken.
    */
-  const overwrite = async (path: string, origin: WriteOrigin = "user"): Promise<FollowUp> => {
-    const text = buffer.text();
-    const generation = buffer.generation();
+  const write = async (path: string, origin: WriteOrigin, draft: Draft): Promise<FollowUp> => {
     try {
-      await writeTextAtomically(fs, path, withLineEnding(text, buffer.lineEnding()));
+      await writeTextAtomically(fs, path, withLineEnding(draft.text, draft.lineEnding));
     } catch {
       return () => reportFailure(path, origin);
     }
     reportedFailure = null;
-    if (buffer.generation() === generation) {
-      store.set(recordSnapshot(store.get(), path, text));
+    if (buffer.generation() === draft.generation) {
+      store.set(recordSnapshot(store.get(), path, draft.text));
     }
     return () => true;
   };
 
-  const writeTo = (path: string): Promise<boolean> => runStep(queue, () => overwrite(path));
+  const overwrite = (path: string): Promise<FollowUp> => write(path, "user", takeDraft());
 
   /**
-   * Writes the open document back to its own file, unless that file changed on
-   * disk since the last save; then the result is how that was settled.
+   * Writes the text the user just chose a place for, even when the open file
+   * is reloaded before the write gets its turn.
    */
-  const writeBack = (origin: WriteOrigin): Promise<boolean> =>
-    runStep(queue, async () => {
-      const settled = await deps.reconcile();
-      const path = store.get().path;
-      if (settled !== undefined) {
-        return settled;
-      }
-      return path === null ? () => false : overwrite(path, origin);
-    });
+  const writeTo = (path: string): Promise<boolean> => {
+    const draft = takeDraft();
+    return runStep(queue, () => write(path, "user", draft));
+  };
+
+  /**
+   * Writes the open document back to its own file, as a queue step, unless that
+   * file changed on disk since the last save; then that is settled instead.
+   */
+  const writeBack = async (origin: WriteOrigin): Promise<FollowUp> => {
+    const settled = await deps.reconcile();
+    const path = store.get().path;
+    if (settled !== undefined) {
+      return settled;
+    }
+    return path === null ? () => false : write(path, origin, takeDraft());
+  };
 
   const saveAs = async (defaultPath?: string): Promise<boolean> => {
     const path = await dialogs.pickSavePath(defaultPath ?? store.get().path ?? UNTITLED_FILE);
     return path === null ? false : writeTo(path);
   };
 
-  const save = (): Promise<boolean> => (store.get().path === null ? saveAs() : writeBack("user"));
+  const save = (): Promise<boolean> =>
+    store.get().path === null ? saveAs() : runStep(queue, () => writeBack("user"));
+
+  /**
+   * Compares with the last save only once earlier writes have landed, as they
+   * may have saved text that was undone since.
+   */
+  const autosaveStep = async (): Promise<FollowUp> =>
+    isDirty(store.get(), buffer.text()) ? writeBack("autosave") : () => true;
 
   const autosave = bindDebounce(async () => {
-    const session = store.get();
-    if (session.path !== null && isDirty(session, buffer.text())) {
-      await writeBack("autosave");
-    }
+    await runStep(queue, autosaveStep);
   }, AUTOSAVE_DELAY_MS);
 
   /**

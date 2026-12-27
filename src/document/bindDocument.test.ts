@@ -86,6 +86,32 @@ describe("bindDocument: rename", () => {
   });
 });
 
+it("leaves a document alone that was opened while another one is being renamed", async () => {
+  const h = await harness({ "/p/a.md": "a", "/p/b.md": "b" });
+  await openFile(h, "/p/a.md");
+  const slowOpen = h.ports.fs.gateRead("/p/b.md");
+  const opening = h.doc.openRecent("/p/b.md");
+  await settle();
+  const move = h.ports.fs.rename;
+  let finishMove = (): void => undefined;
+  vi.spyOn(h.ports.fs, "rename").mockImplementationOnce(async (from, to) => {
+    await new Promise<void>((resolve) => {
+      finishMove = resolve;
+    });
+    await move(from, to);
+  });
+  const renaming = h.doc.rename("c");
+  await settle();
+  slowOpen.release();
+  await opening;
+  finishMove();
+  expect(await renaming).toBe(true);
+  expect(h.doc.path()).toBe("/p/b.md");
+  expect(h.ports.fs.files.get("/p/b.md")?.text).toBe("b");
+  await h.doc.goBack();
+  expect(h.doc.path()).toBe("/p/c.md");
+});
+
 describe("bindDocument: saving", () => {
   it("saves atomically through a temp file and keeps CRLF files CRLF", async () => {
     const h = await harness({ "/p/a.md": "one\r\ntwo" });
@@ -352,6 +378,37 @@ describe("bindDocument: saving over a file changed outside the app", () => {
     expect(h.ports.dialogs.conflictsAsked).toEqual(asked);
     expect(h.content.getText()).toBe(text);
     expect(diskText(h)).toBe(text);
+  });
+
+  it("saves text that was changed back during a slow write", async () => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    h.content.type("first");
+    const gate = h.ports.fs.gate(TEMP);
+    const saving = h.doc.save();
+    await settle();
+    h.content.type("base");
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    gate.release();
+    expect(await saving).toBe(true);
+    await settle();
+    expect(diskText(h)).toBe("base");
+    expect(h.doc.isDirty()).toBe(false);
+  });
+
+  it("writes the text confirmed in Save As although the open file is reloaded first", async () => {
+    const h = await harness({ [PATH]: "one\r\ntwo" });
+    await openFile(h, PATH);
+    h.ports.fs.files.get(PATH)!.text = "";
+    const slowRead = h.ports.fs.gateRead(PATH);
+    h.ports.fs.emit(PATH);
+    await settle();
+    h.ports.dialogs.nextPick = "/p/c.md";
+    const saving = h.doc.saveAs();
+    await settle();
+    slowRead.release();
+    expect(await saving).toBe(true);
+    expect(h.ports.fs.files.get("/p/c.md")?.text).toBe("one\r\ntwo");
   });
 
   it("saves text typed while the kept text was being written without another key", async () => {
