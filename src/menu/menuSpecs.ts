@@ -1,9 +1,11 @@
+import type { Assistant } from "../assistant/assistant";
 import type { DocumentBinding } from "../document";
 import type { PaperEditor } from "../markdown/editor";
 import type { ProjectCommands } from "../projectCommands";
 import type { SettingsBinding } from "../settings";
 import type { AppWindows } from "../windows/appWindows";
 import { appSubmenuSpec, editMenuSpec } from "./appSubmenus";
+import { assistantMenuSpec } from "./assistantMenu";
 import { fileMenuSpec } from "./fileMenu";
 import { goMenuSpec } from "./goMenu";
 import type { SubmenuSpec } from "./spec";
@@ -17,7 +19,9 @@ type MenuSpecDeps = {
   project: ProjectCommands;
   settings: SettingsBinding;
   appWindows: Pick<AppWindows, "open" | "quit">;
+  assistant: Assistant;
   openSettings: () => void;
+  openAssistantSettings: () => void;
   openCommands: () => void;
   openOutline: () => void;
 };
@@ -33,6 +37,7 @@ export function menuSpecs(deps: MenuSpecDeps): SubmenuSpec[] {
     fileMenuSpec(paperDoc, () => appWindows.open()),
     editMenuSpec(editor),
     writingMenuSpec(settings),
+    assistantMenuSpec(deps.assistant, deps.openAssistantSettings),
     viewMenuSpec({ settings, editor, windows }),
     goMenuSpec(paperDoc, project, { openOutline: deps.openOutline, openGotoLine: editor.openGotoLine }),
   ];

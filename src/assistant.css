@@ -1,0 +1,189 @@
+.assistant {
+  max-height: min(46vh, 440px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 40px 0 14px;
+  padding: 0 max(16px, calc((100% - 720px) / 2)) 14px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  background: var(--palette);
+  font-family: var(--ui-font);
+  font-size: 13px;
+  line-height: 1.45;
+  user-select: text;
+}
+
+.assistant[hidden] {
+  display: none;
+}
+
+.assistant:focus {
+  outline: none;
+}
+
+.assistant :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:where(.assistant) button {
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+.assistant-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 8px;
+  background: var(--palette);
+}
+
+.assistant-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.assistant-close {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.assistant-close:hover {
+  color: var(--ink);
+}
+
+.assistant-body {
+  display: grid;
+  gap: 10px;
+}
+
+.assistant-note,
+.assistant-detail {
+  margin: 0;
+}
+
+.assistant-note {
+  white-space: pre-line;
+}
+
+.assistant-detail,
+.assistant-quote {
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
+  font-size: 12px;
+}
+
+.assistant-card {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.assistant-text {
+  margin: 0;
+  font-family: var(--prose-font);
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+
+.assistant-verdict {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--verdict, var(--ink)) 14%, transparent);
+  color: var(--verdict, var(--ink));
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.assistant-verdict.is-supported {
+  --verdict: var(--accent-green);
+}
+
+.assistant-verdict.is-contradicted {
+  --verdict: var(--accent-red);
+}
+
+.assistant-source {
+  display: grid;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.assistant-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.assistant .assistant-link {
+  color: var(--accent);
+}
+
+.assistant-link:hover {
+  text-decoration: underline;
+}
+
+.assistant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.assistant-button {
+  padding: 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-size: 12px;
+}
+
+.assistant .assistant-button {
+  color: var(--accent);
+}
+
+.assistant-button:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.assistant-progress {
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.assistant-progress::before {
+  content: "";
+  display: block;
+  width: 30%;
+  height: 100%;
+  background: var(--accent);
+  animation: assistant-wait 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes assistant-wait {
+  to {
+    transform: translateX(234%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-progress::before {
+    width: 100%;
+    animation: none;
+  }
+}

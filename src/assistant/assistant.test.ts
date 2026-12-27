@@ -1,0 +1,149 @@
+// @vitest-environment happy-dom
+import { beforeEach, expect, it, vi } from "vitest";
+import { bindPaperEditor, type PaperEditor } from "../markdown/editor";
+import { DEFAULT_SETTINGS, type AssistantMode } from "../settings";
+import { createAssistant } from "./assistant";
+import type { AssistantAnswer, AssistantPort, AssistantRequest } from "./assistantPort";
+import { bindAssistantPanel } from "./panel";
+
+let mode: AssistantMode;
+let style: string;
+let editor: PaperEditor;
+let root: HTMLElement;
+let answer: (request: AssistantRequest) => Promise<AssistantAnswer>;
+const cancel = vi.fn();
+const openSettings = vi.fn();
+
+const reply = (value: object, found: string[] = []) => async () => ({ text: JSON.stringify(value), found });
+const suggestions = reply({ note: "Etwas lang.", suggestions: [{ text: "Kurz.", reason: "Kürzer." }] });
+
+function assistant() {
+  const port = {
+    ask: vi.fn((_access: string, request: AssistantRequest) => answer(request)),
+    cancel,
+    readStyle: async () => style,
+    writeStyle: async (text: string) => {
+      style = text;
+    },
+  };
+  return {
+    port,
+    ...createAssistant({
+      editor,
+      panel: bindAssistantPanel(root, () => undefined),
+      port: port as unknown as AssistantPort,
+      settings: { get: () => ({ ...DEFAULT_SETTINGS, assistant: mode }) },
+      openSettings,
+      openUrl: () => undefined,
+    }),
+  };
+}
+
+function press(text: string): void {
+  const found = [...root.querySelectorAll("button")].find((node) => node.textContent === text);
+  if (!found) throw new Error(`no button "${text}" in: ${root.textContent}`);
+  found.click();
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  document.body.replaceChildren();
+  root = document.createElement("section");
+  root.hidden = true;
+  const host = document.createElement("div");
+  document.body.append(host, root);
+  editor = bindPaperEditor(host);
+  editor.setDocument("Anfang.\n\nEin langer Satz.\n\nEnde.");
+  editor.setCaretOffset(12);
+  mode = "subscription";
+  style = "# Mein Stil\n";
+  answer = suggestions;
+});
+
+it("sends only the paragraph at the caret and leaves the text alone until a pick", async () => {
+  const { improve, port } = assistant();
+  await improve();
+  const [, request] = port.ask.mock.calls[0];
+  expect(request.prompt).toContain("Ein langer Satz.");
+  expect(request.prompt).toContain("# Mein Stil");
+  expect(request.prompt).not.toMatch(/Anfang\.|Ende\./);
+  expect(request.web).toBe(false);
+  expect(editor.getSelectedText()).toBe("Ein langer Satz.");
+  expect(editor.getDocument()).toContain("Ein langer Satz.");
+
+  press("Übernehmen");
+  await vi.waitFor(() => expect(style).toContain("Übernommen: „Ein langer Satz.“ → „Kurz.“"));
+  expect(editor.getDocument()).toBe("Anfang.\n\nKurz.\n\nEnde.");
+  expect(root.hidden).toBe(true);
+});
+
+it("remembers rejected suggestions", async () => {
+  await assistant().improve();
+  press("Klingt nicht nach mir");
+  await vi.waitFor(() => expect(style).toContain("Abgelehnt"));
+  expect(editor.getDocument()).toContain("Ein langer Satz.");
+});
+
+it("does not overwrite a passage that changed meanwhile", async () => {
+  await assistant().improve();
+  editor.setDocument("Ganz neu.");
+  press("Übernehmen");
+  expect(editor.getDocument()).toBe("Ganz neu.");
+  expect(style).toBe("# Mein Stil\n");
+  expect(root.textContent).toContain("verändert");
+});
+
+it("asks nobody while the AI is off", async () => {
+  mode = "off";
+  const { improve, learn, port } = assistant();
+  await improve();
+  await learn();
+  expect(port.ask).not.toHaveBeenCalled();
+  expect(openSettings).toHaveBeenCalledTimes(2);
+  expect(editor.isSelectionEmpty()).toBe(true);
+});
+
+it("shows only the answer to the latest request and cancels when closed", async () => {
+  let finishFirst: (value: AssistantAnswer) => void = () => undefined;
+  answer = () => new Promise((resolve) => (finishFirst = resolve));
+  const { improve } = assistant();
+  const first = improve();
+  await vi.waitFor(() => expect(root.textContent).toContain("Abbrechen"));
+  answer = reply({ note: "Zweite.", suggestions: [] });
+  await improve();
+  finishFirst(await suggestions());
+  await first;
+  expect(root.textContent).toContain("Zweite.");
+
+  answer = () => new Promise(() => undefined);
+  void improve();
+  press("Abbrechen");
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(root.hidden).toBe(true);
+});
+
+it("cites a verified source as a footnote in one undo step", async () => {
+  const found = "https://a.org/turm";
+  answer = reply(
+    { claims: [{ claim: "Ein langer Satz", verdict: "supported", explanation: "", sources: [{ title: "Turm", url: found, quote: "" }] }] },
+    [found],
+  );
+  const { check, port } = assistant();
+  await check();
+  expect(port.ask.mock.calls[0][1].web).toBe(true);
+  press("Als Fußnote");
+  expect(editor.getDocument()).toBe("Anfang.\n\nEin langer Satz.[^1]\n\nEnde.\n\n[^1]: [Turm](https://a.org/turm)\n");
+});
+
+it("learns from the whole document and offers setup when signed out", async () => {
+  answer = reply({ profile: "# Mein Stil\n\nKnapp.", summary: "Du schreibst knapp." });
+  const { learn, port } = assistant();
+  await learn();
+  expect(port.ask.mock.calls[0][1].prompt).toContain("Anfang.\n\nEin langer Satz.\n\nEnde.");
+  expect(style).toBe("# Mein Stil\n\nKnapp.");
+
+  answer = () => Promise.reject({ kind: "signedOut" });
+  await learn();
+  press("Einrichten");
+  expect(openSettings).toHaveBeenCalledOnce();
+});

@@ -1,5 +1,9 @@
 import { EditorView } from "@codemirror/view";
 
+/** As specific as CodeMirror's own rule, whose light color hides text on dark paper. */
+const FOCUSED_SELECTION =
+  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground";
+
 /**
  * Paper look: inherited font, transparent page, quiet gutters, heading line metrics from
  * CSS variables, and the accent caret and selection.
@@ -122,10 +126,7 @@ export const paperTheme = EditorView.theme({
     "50%": { opacity: "0.28" },
     "100%": { opacity: "1" },
   },
-  "&.cm-focused .cm-selectionBackground": {
-    background: "color-mix(in srgb, var(--accent) 22%, transparent)",
-  },
-  ".cm-selectionBackground": {
-    background: "color-mix(in srgb, var(--accent) 22%, transparent)",
+  [`${FOCUSED_SELECTION}, .cm-selectionBackground`]: {
+    background: "color-mix(in srgb, var(--accent) 30%, transparent)",
   },
 });

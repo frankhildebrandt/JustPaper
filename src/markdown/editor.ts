@@ -6,7 +6,7 @@ import { offsetAtLine } from "../caret";
 import { codeExtensions } from "../code/codeExtensions";
 import { documentKind, type DocumentKind } from "../documentKind";
 import type { HighlightMode } from "../highlightMode";
-import type { SectionHeading } from "../highlightRange";
+import type { SectionHeading, SourceRange } from "../highlightRange";
 import { revealCaretLine, type TypewriterTarget } from "../typewriter";
 import { backendFor } from "./backendFor";
 import { loadDocument } from "./documentLoad";
@@ -54,6 +54,12 @@ type CaretScreenBox = {
 type LinkHelperKeys = (key: string) => boolean;
 type FollowLink = (target: string) => void;
 
+export type TextChange = {
+  from: number;
+  to?: number;
+  insert: string;
+};
+
 export type CaretPosition = {
   line: number;
   column: number;
@@ -64,7 +70,9 @@ export type PaperEditor = {
   setPath: (path: string | null) => void;
   kind: () => DocumentKind;
   getDocument: () => string;
+  getSelection: () => SourceRange;
   getSelectedText: () => string;
+  select: (from: number, to: number) => void;
   headings: () => SectionHeading[];
   setDocument: (text: string, caretLine?: number, resetUndo?: boolean) => void;
   getCaretOffset: () => number;
@@ -73,6 +81,8 @@ export type PaperEditor = {
   isSelectionEmpty: () => boolean;
   caretScreenBox: () => CaretScreenBox | null;
   replaceRange: (from: number, to: number, text: string) => void;
+  /** Applies several changes as one step of the undo history. */
+  change: (changes: readonly TextChange[]) => void;
   offsetAtClientPoint: (clientX: number, clientY: number) => number | undefined;
   revealCaret: () => void;
   isReading: () => boolean;
@@ -91,6 +101,7 @@ export type PaperEditor = {
   openSearch: () => void;
   openGotoLine: () => void;
   scrollElement: HTMLElement;
+  contentElement: HTMLElement;
   typewriterTarget: TypewriterTarget;
   onChange: (listener: () => void) => () => void;
   onCaretOrDoc: (listener: () => void) => () => void;
@@ -213,6 +224,13 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
     },
     kind: () => view.state.field(kindField),
     getDocument: () => docSource(view.state.doc),
+    getSelection: () => {
+      const { from, to } = view.state.selection.main;
+      return { from, to };
+    },
+    select: (from, to) => {
+      view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true });
+    },
     getSelectedText: () => {
       const { from, to } = view.state.selection.main;
       return view.state.sliceDoc(from, to);
@@ -254,6 +272,11 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         changes: { from: insertFrom, to: insertTo, insert: text },
         selection: { anchor: insertFrom + text.length },
       });
+    },
+    change: (changes) => {
+      if (!reading) {
+        view.dispatch({ changes, userEvent: "input", scrollIntoView: true });
+      }
     },
     offsetAtClientPoint: (clientX, clientY) =>
       view.posAtCoords({ x: clientX, y: clientY }) ?? undefined,
@@ -308,6 +331,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
       gotoLine(view);
     },
     scrollElement: view.scrollDOM,
+    contentElement: view.contentDOM,
     typewriterTarget: {
       scrollElement: view.scrollDOM,
       isFocused: () => view.hasFocus,
@@ -383,7 +407,7 @@ function spellcheckOf(enabled: boolean) {
 function measureEditorCaretTopPx(view: EditorView): number {
   const coords = view.coordsAtPos(view.state.selection.main.head);
   if (!coords) {
-    return parseFloat(getComputedStyle(view.scrollDOM).paddingTop) || 0;
+    return parseFloat(getComputedStyle(view.contentDOM).paddingTop) || 0;
   }
   const scroller = view.scrollDOM.getBoundingClientRect();
   return coords.top - scroller.top + view.scrollDOM.scrollTop;

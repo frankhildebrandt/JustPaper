@@ -1,6 +1,6 @@
 import type { HighlightMode } from "./highlightMode";
 import type { Choice } from "./menu/spec";
-import type { Appearance, AppSettings, FontSize, HighlightColor, SettingsBinding } from "./settings";
+import type { Appearance, AppSettings, AssistantMode, FontSize, HighlightColor, SettingsBinding } from "./settings";
 import type { ViewMode } from "./viewMode";
 
 export const VIEW_CHOICES: Choice<ViewMode>[] = [
@@ -36,6 +36,12 @@ export const APPEARANCE_CHOICES: Choice<Appearance>[] = [
   { value: "system", id: "appearance-system", text: "Automatisch" },
   { value: "light", id: "appearance-light", text: "Hell" },
   { value: "dark", id: "appearance-dark", text: "Dunkel" },
+];
+
+export const ASSISTANT_CHOICES: Choice<AssistantMode>[] = [
+  { value: "off", id: "assistant-off", text: "Aus" },
+  { value: "subscription", id: "assistant-subscription", text: "ChatGPT-Abo" },
+  { value: "api", id: "assistant-api", text: "API-Schlüssel" },
 ];
 
 /** The settings that are simply on or off. */

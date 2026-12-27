@@ -34,6 +34,7 @@
     "allow-can-self-update",
     "allow-windows",
     "allow-grant-document-access",
+    "allow-assistant",
     "updater:default",
     "process:allow-restart",
     {

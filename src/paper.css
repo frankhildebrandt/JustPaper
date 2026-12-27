@@ -105,7 +105,8 @@ body {
   --margin-x: max(var(--gutter), calc((100% - var(--measure)) / 2));
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: auto;
   height: 100%;
   overflow: hidden;
   border-radius: var(--window-radius);
@@ -306,14 +307,20 @@ body {
   cursor: default;
 }
 
-/* Text starts below the file name and can scroll past its end. */
 .markdown-host .cm-scroller {
   font-family: inherit;
+}
+
+/*
+ * Text starts below the file name and can scroll past its end. CodeMirror only
+ * notices when the padding of the content changes, not that of the scroller.
+ */
+.markdown-host .cm-editor .cm-content {
   padding-top: calc(var(--filename-height, 1.55em) + 1.55em);
   padding-bottom: 40cqh;
 }
 
-.markdown-host.is-typewriter .cm-scroller {
+.markdown-host.is-typewriter .cm-editor .cm-content {
   padding-block: calc(50cqh - 0.775em);
 }
 

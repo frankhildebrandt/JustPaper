@@ -30,19 +30,31 @@ export type InfoField = {
   kind: "info";
   id: string;
   label: string;
-  text: string;
+  hint?: string;
+  text?: string;
 };
 
 export type ActionField = {
   kind: "action";
   id: string;
   label: string;
+  hint?: string;
   buttonText: string;
   disabled?: boolean;
   run: () => void;
 };
 
-export type SettingsField = ChoiceField | ToggleField | InfoField | ActionField;
+/** A value that is handed over once and never shown again. */
+export type SecretField = {
+  kind: "secret";
+  id: string;
+  label: string;
+  hint?: string;
+  buttonText: string;
+  submit: (value: string) => void;
+};
+
+export type SettingsField = ChoiceField | ToggleField | InfoField | ActionField | SecretField;
 
 export type SettingsGroup = {
   title?: string;

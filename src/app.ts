@@ -1,4 +1,8 @@
 import { bindAppMenu } from "./appMenu";
+import { bindAccount } from "./assistant/account";
+import { createAssistant } from "./assistant/assistant";
+import { createAssistantPort } from "./assistant/assistantPort";
+import { bindAssistantPanel } from "./assistant/panel";
 import { bindDocument, type DocumentBinding } from "./document";
 import { documentLabel } from "./documentKind";
 import { coalesceToFrame } from "./editorEvents";
@@ -10,6 +14,7 @@ import { bindLinkHelper, type LinkHelperAnchor } from "./linkHelper";
 import { bindLinkHelperController } from "./linkHelperController";
 import { bindPaperEditor, type PaperEditor } from "./markdown/editor";
 import { documentDir } from "./markdown/imageSrc";
+import { openExternalUrl } from "./markdown/openExternalUrl";
 import { menuCommands } from "./menu/commandItems";
 import { menuSpecs } from "./menu/menuSpecs";
 import { shortcutLabel } from "./menu/shortcutLabel";
@@ -21,6 +26,7 @@ import { bindProjectCommands, type ProjectCommands } from "./projectCommands";
 import { baseName } from "./projectPath";
 import { bindSettings } from "./settings";
 import { installSettingsPage } from "./settingsPage";
+import { ASSISTANT_SECTION } from "./settingsPage/assistantSection";
 import { bindStartHint } from "./startHint";
 import { bindStatusBar } from "./statusBar";
 import { bindTheme } from "./theme";
@@ -112,12 +118,28 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   );
   const project = bindProjectCommands(paperDoc, editor, palette, appWindows.open);
   const updates = bindUpdates(settings, paperDoc, appWindows);
+  const assistantPort = createAssistantPort();
+  const account = bindAccount(assistantPort, settings);
   const settingsPage = installSettingsPage({
     root: requiredElement("settings"),
-    background: [requiredElement("sheet"), requiredElement("link-helper")],
+    background: [requiredElement("sheet"), requiredElement("link-helper"), requiredElement("assistant")],
     settings,
     updates,
+    account,
+    openStyle: () => void assistantPort.openStyle(),
     onClose: editor.focus,
+  });
+  const openAssistantSettings = (): void => {
+    void account.refresh();
+    settingsPage.open(ASSISTANT_SECTION);
+  };
+  const assistant = createAssistant({
+    editor,
+    panel: bindAssistantPanel(requiredElement("assistant"), () => resumeWriting(editor)),
+    port: assistantPort,
+    settings,
+    openSettings: openAssistantSettings,
+    openUrl: (url) => void openExternalUrl(url),
   });
   const specs = (): SubmenuSpec[] =>
     menuSpecs({
@@ -127,7 +149,12 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       project,
       settings,
       appWindows,
-      openSettings: settingsPage.open,
+      assistant,
+      openSettings: () => {
+        void account.refresh();
+        settingsPage.open();
+      },
+      openAssistantSettings,
       openCommands: () => openCommands(palette, specs, windows),
       openOutline: () => openOutline(palette, editor),
     });
@@ -201,6 +228,15 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   editor.focus();
 }
 
+/**
+ * Puts the caret behind the selected passage, so the next key does not
+ * replace it.
+ */
+function resumeWriting(editor: PaperEditor): void {
+  editor.setCaretOffset(editor.getSelection().to);
+  editor.focus();
+}
+
 /** Whether the window still shows an untouched, untitled document. */
 function isBlank(paperDoc: DocumentBinding): boolean {
   return paperDoc.path() === null && !paperDoc.isDirty();
@@ -244,7 +280,7 @@ function installFilenameBar(editor: PaperEditor, paperDoc: DocumentBinding) {
       requiredElement("paper").style.setProperty("--filename-height", `${heightPx}px`);
     },
   );
-  bar.setScroller(editor.scrollElement);
+  bar.setScroller(editor.scrollElement, editor.contentElement);
   const syncTags = (): void => {
     bar.setTags(editor.kind() === "code" ? [] : extractFrontmatterTags(editor.getDocument()));
   };

@@ -8,6 +8,7 @@ it("gives every entry its own id and shortcut", () => {
     editor: { isReading: () => false },
     paperDoc: { recents: () => ["/a.md", "/b.md"] },
     project: {},
+    assistant: {},
     settings: { get: () => DEFAULT_SETTINGS },
     appWindows: {},
   } as unknown as Parameters<typeof menuSpecs>[0];

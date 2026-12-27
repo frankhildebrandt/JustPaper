@@ -93,5 +93,5 @@
 }
 
 .markdown-host .cm-searchMatch-selected {
-  background: color-mix(in srgb, var(--accent-orange) 50%, transparent);
+  background: color-mix(in srgb, var(--accent-orange) 36%, var(--paper));
 }

@@ -1,7 +1,9 @@
 import { getVersion } from "@tauri-apps/api/app";
+import type { AssistantAccount } from "../assistant/account";
 import { isTauriRuntime } from "../runtime";
 import type { SettingsBinding } from "../settings";
 import type { UpdateController } from "../updates/updateController";
+import { assistantSection } from "./assistantSection";
 import { bindSettingsPage, type SettingsPage } from "./bindSettingsPage";
 import { appearanceSection, writingSection } from "./sections";
 import { updatesSection } from "./updatesSection";
@@ -11,19 +13,22 @@ type SettingsPageDeps = {
   background: readonly HTMLElement[];
   settings: SettingsBinding;
   updates: UpdateController;
+  account: AssistantAccount;
+  openStyle: () => void;
   onClose: () => void;
 };
 
 /**
- * Builds the settings page and redraws it whenever settings or the updater
- * change, so menu picks and update progress show up while it is open.
+ * Builds the settings page and redraws it whenever settings, the updater, or the
+ * AI sign-in change, so menu picks and progress show up while it is open.
  */
 export function installSettingsPage(deps: SettingsPageDeps): SettingsPage {
-  const { settings, updates } = deps;
+  const { settings, updates, account } = deps;
   let version = "…";
   const page = bindSettingsPage(deps.root, {
     sections: () => [
       writingSection(settings),
+      assistantSection({ settings, account, openStyle: deps.openStyle }),
       appearanceSection(settings),
       updatesSection({ settings, updates, version }),
     ],
@@ -32,6 +37,7 @@ export function installSettingsPage(deps: SettingsPageDeps): SettingsPage {
   });
   settings.onChange(page.refresh);
   updates.onStatusChange(page.refresh);
+  account.onChange(page.refresh);
   void readAppVersion().then((installed) => {
     version = installed;
     page.refresh();

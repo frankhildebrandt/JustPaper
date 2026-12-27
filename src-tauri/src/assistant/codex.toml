@@ -1,0 +1,28 @@
+# JustPaper writes this file anew when it is outdated.
+# The assistant only gets text to read. codex-web.toml adds the web search.
+approval_policy = "never"
+sandbox_mode = "read-only"
+cli_auth_credentials_store = "auto"
+model_reasoning_effort = "low"
+web_search = "disabled"
+
+[features]
+apps = false
+browser_use = false
+browser_use_external = false
+computer_use = false
+goals = false
+hooks = false
+image_generation = false
+in_app_browser = false
+plugins = false
+remote_plugin = false
+shell_snapshot = false
+shell_tool = false
+skill_mcp_dependency_install = false
+tool_suggest = false
+view_image = false
+workspace_dependencies = false
+
+[agents]
+enabled = false
