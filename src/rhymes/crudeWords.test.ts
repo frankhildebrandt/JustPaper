@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isCrude, isSlur } from "../../scripts/rhyme-words-rude.mjs";
+import { isCrude, isSlur } from "../../scripts/rude-words.mjs";
 import german from "./data/de.txt?raw";
 import english from "./data/en.txt?raw";
 import { readWordList } from "./wordList";

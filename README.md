@@ -12,6 +12,7 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 | **⌘K** | **Ctrl+K** | jump to a chapter; shows the words of each |
 | **⇧⌘T** | **Ctrl+Shift+T** | typewriter: the line you write stays in the middle |
 | **⇧⌘D** | **Ctrl+Shift+D** | find rhymes |
+| **⇧⌘Y** | **Ctrl+Shift+Y** | find synonyms |
 | **⇧⌘E** / **⇧⌘B** | **Ctrl+Shift+E** / **Ctrl+Shift+B** | improve a passage / check its facts with the AI |
 | **⇧⌘N** | **Ctrl+Shift+N** | new window |
 | **⇧⌘R** / **⇧⌘M** | **Ctrl+Shift+R** / **Ctrl+Shift+M** | reading mode / raw source |
@@ -22,7 +23,11 @@ The **Schreiben** menu keeps only the current line, sentence, paragraph, or chap
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
 
-**Schreiben → Reime finden …** lists German and English rhymes for the word at the caret, or on a new line for the last word of the line above. It goes by sound and works offline: below the text you see pure rhymes, rhymes over several syllables, rough ones, and words that only share the vowels. Select up to four words to rhyme with all of them. The words of the line you are writing stand ready as well, for rhymes inside of it. The arrow keys walk through the list, and **↩** puts the rhyme into the text. Vulgar words and insults are left out unless you turn on **Settings → Schreiben → Derbe Wörter in Reimen anbieten**; slurs for origin, faith, disability, or sexuality are never offered.
+**Schreiben → Reime finden …** lists German and English rhymes for the word at the caret, or on a new line for the last word of the line above. It goes by sound and works offline: below the text you see pure rhymes, rhymes over several syllables, rough ones, and words that only share the vowels. Select up to four words to rhyme with all of them. The words of the line you are writing stand ready as well, for rhymes inside of it. The arrow keys walk through the list, and **↩** puts the rhyme into the text.
+
+**Schreiben → Synonyme finden …** lists other words for the one at the caret or for a selected phrase, in German and English, offline and in the same place below the text. The words are grouped by meaning, with notes such as "ugs." or "geh." beside them. Inflected words work as well: for "Häuser" you see the synonyms of "Haus". JustPaper inserts the word as it is in the dictionary, with a capital at the start of a sentence, and leaves the ending to you.
+
+Rhymes and synonyms leave out vulgar words and insults unless you turn on **Settings → Schreiben → Derbe Wörter anbieten**; slurs for origin, skin color, faith, disability, or sexuality are never offered.
 
 For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start. Under **Settings → Schreiben** you can set a daily goal; the status line then counts the words you typed today. Pasted and suggested text does not count, and only backspacing takes words back, so revising never costs you the day.
 
@@ -116,3 +121,5 @@ Copyright (C) 2026 Frank Hildebrandt.
 JustPaper is **AGPLv3**. Bundled libraries are compatible (MIT, Apache-2.0, Unlicense, SIL OFL-1.1 for Courier Prime). See [LICENSE](LICENSE).
 
 The rhyme lists build on [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) (BSD style), and [german-wordlist](https://github.com/enz/german-wordlist) (CC0), and are licensed under CC BY-SA 4.0. All sources and notices: [`src/rhymes/data/SOURCES.md`](src/rhymes/data/SOURCES.md).
+
+The synonym lists build on [OpenThesaurus](https://www.openthesaurus.de/) (CC BY-SA 4.0), [Open English WordNet](https://github.com/globalwordnet/english-wordnet) (CC BY 4.0, with the WordNet license), and FrequencyWords, and are licensed under CC BY-SA 4.0. All sources and notices: [`src/synonyms/data/SOURCES.md`](src/synonyms/data/SOURCES.md).

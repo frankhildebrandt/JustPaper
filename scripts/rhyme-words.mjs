@@ -5,19 +5,19 @@
  *   node scripts/rhyme-words.mjs <empty folder for the downloads>
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { runnerImport } from "vite";
+import { downloadAll, FREQUENCIES } from "./downloads.mjs";
 import { ipaTails } from "./rhyme-words-ipa.mjs";
-import { isCrude, isSlur } from "./rhyme-words-rude.mjs";
+import { isCrude, isSlur } from "./rude-words.mjs";
 
 const GITHUB = "https://raw.githubusercontent.com";
 const SOURCES = {
   "de-words.txt": `${GITHUB}/enz/german-wordlist/1071d87d9535b57b80ec076c699f2578a28ee9dc/words`,
   "de-ipa.txt": `${GITHUB}/open-dict-data/ipa-dict/972cd67dd5f96bc5660e28070cde26e3928abcd7/data/de.txt`,
   "cmudict.dict": `${GITHUB}/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict`,
-  "de-frequency.txt": `${GITHUB}/hermitdave/FrequencyWords/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/de/de_full.txt`,
-  "en-frequency.txt": `${GITHUB}/hermitdave/FrequencyWords/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/en/en_full.txt`,
+  ...FREQUENCIES,
   "de-sentences.tsv.bz2": "https://downloads.tatoeba.org/exports/per_language/deu/deu_sentences.tsv.bz2",
   "enable2k.zip": `${GITHUB}/en-wl/wordlist/rel-2020.12.07/other/enable2k.zip`,
 };
@@ -45,22 +45,9 @@ const folder = process.argv[2];
 if (!folder) {
   throw new Error("Usage: node scripts/rhyme-words.mjs <folder for the downloads>");
 }
-mkdirSync(folder, { recursive: true });
-await Promise.all(Object.entries(SOURCES).map(([name, url]) => download(name, url)));
+await downloadAll(folder, SOURCES);
 writeList("de", await withoutForeignSounds(germanWords()));
 writeList("en", englishWords());
-
-async function download(name, url) {
-  const path = join(folder, name);
-  if (existsSync(path)) {
-    return;
-  }
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`${url}: ${response.status}`);
-  }
-  writeFileSync(path, Buffer.from(await response.arrayBuffer()));
-}
 
 /** Writes one word per line, with "!" in front of the crude ones. */
 function writeList(language, lines) {

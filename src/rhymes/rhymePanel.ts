@@ -1,15 +1,13 @@
-import type { PaperEditor } from "../markdown/editor";
 import type { SettingsBinding } from "../settings";
+import { MAX_PHRASE } from "../wordHelp/phrase";
+import { bindWordHelp, type WordEditor, type WordHelp, type WordTarget } from "../wordHelp/wordHelp";
 import type { WordGroup, WordPanel } from "../wordPanel";
-import { guessLanguage } from "../writing/language";
 import { countSyllables } from "../writing/syllables";
 import { wordsOf } from "../writing/words";
 import { findRhymes, type FoundRhymes } from "./dictionaries";
 import { RhymeKind } from "./rhymeKind";
-import { MAX_PHRASE, rhymeChange, rhymeTarget } from "./rhymeTarget";
+import { rhymeTarget } from "./rhymeTarget";
 
-/** How much text around the caret tells the language. */
-const CONTEXT = 600;
 /** From this length on, rhymes over several syllables are worth more than pure ones. */
 const LONG_WORD = 3;
 
@@ -20,66 +18,22 @@ const LOOSE = [
   { title: "Vokalreime", kinds: [RhymeKind.Vowels] },
 ];
 
-type RhymeEditor = Pick<
-  PaperEditor,
-  | "change" | "follow" | "getDocument" | "getProse" | "getSelection" | "headings" | "isReading" | "onChange"
-  | "onSurfaceChange" | "revealCaret" | "setCaretOffset"
->;
-
-export type RhymeHelp = { open: () => void; close: () => void };
-
-/**
- * Offers rhymes for the words at hand below the text. A picked one replaces
- * them wherever they are by then, or goes to the caret if they were changed or
- * came from another line.
- */
-export function bindRhymes(editor: RhymeEditor, panel: WordPanel, settings: Pick<SettingsBinding, "get">): RhymeHelp {
-  const open = (): void => {
-    if (editor.isReading()) {
-      return;
-    }
-    const text = editor.getDocument();
-    const target = rhymeTarget(text, editor.getProse(), editor.getSelection(), headingStarts(editor));
-    const language = guessLanguage(text.slice(Math.max(0, target.from - CONTEXT), target.to + CONTEXT));
-    const { crudeRhymes } = settings.get();
-    const words = editor.follow(target);
-    const showEffect = (): void => {
-      const place = words.place();
-      const replaced = place && editor.getDocument().slice(place.from, place.to);
-      panel.showEffect(replaced ? `ersetzt „${replaced}“` : "am Cursor einfügen");
-    };
-    const stops = [words.stop, editor.onChange(showEffect), editor.onSurfaceChange(closeForReading)];
-
-    panel.open({
-      title: "Reime auf",
-      queries: target.queries,
-      emptyText: "Keine Reime gefunden",
-      load: async (query) => {
-        const spoken = spokenWords(query).slice(-MAX_PHRASE);
-        return spoken.length === 0 ? [] : grouped(await findRhymes(spoken, language, crudeRhymes), spoken);
-      },
-      onPick: (rhyme) => insertRhyme(editor, words.place() ?? caretOf(editor), rhyme),
-      onLeave: () => stops.forEach((stop) => stop()),
-    });
-    showEffect();
-  };
-
-  const closeForReading = (): void => {
-    if (editor.isReading()) {
-      panel.close();
-    }
-  };
-
-  return { open, close: panel.close };
+/** Offers rhymes for the words at hand, or for the last one of the line above. */
+export function bindRhymes(editor: WordEditor, panel: WordPanel, settings: Pick<SettingsBinding, "get">): WordHelp {
+  return bindWordHelp(editor, panel, settings, {
+    title: "Reime auf",
+    target: targetIn,
+    load: async (query, language, withCrude) => {
+      const spoken = spokenWords(query).slice(-MAX_PHRASE);
+      const groups = spoken.length === 0 ? [] : grouped(await findRhymes(spoken, language, withCrude), spoken);
+      return { groups, note: groups.length === 0 ? "Keine Reime gefunden" : "" };
+    },
+  });
 }
 
-function headingStarts(editor: RhymeEditor): number[] {
-  return editor.headings().map(({ from }) => from);
-}
-
-function caretOf(editor: RhymeEditor): { from: number; to: number } {
-  const { to } = editor.getSelection();
-  return { from: to, to };
+function targetIn(editor: WordEditor): WordTarget {
+  const headings = editor.headings().map(({ from }) => from);
+  return rhymeTarget(editor.getDocument(), editor.getProse(), editor.getSelection(), headings);
 }
 
 /** "Night-time" is said like two words. */
@@ -94,15 +48,8 @@ function grouped({ language, rhymes }: FoundRhymes, words: readonly string[]): W
       title,
       words: rhymes.filter(({ kind }) => kinds.includes(kind)).map(({ word, syllables }) => ({
         text: word,
-        note: syllables === 1 ? "1 Silbe" : `${syllables} Silben`,
+        hint: syllables === 1 ? "1 Silbe" : `${syllables} Silben`,
       })),
     }))
     .filter(({ words }) => words.length > 0);
-}
-
-function insertRhyme(editor: RhymeEditor, place: { from: number; to: number }, rhyme: string): void {
-  const { change, caret } = rhymeChange(editor.getDocument(), place, rhyme);
-  editor.change([change]);
-  editor.setCaretOffset(caret);
-  editor.revealCaret();
 }

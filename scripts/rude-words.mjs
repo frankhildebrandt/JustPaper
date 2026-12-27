@@ -1,17 +1,18 @@
 /** Words that put people down for their origin, skin, faith, disability, or sexuality; never in the lists. */
 const SLURS = {
   de: [
-    "neger|nigger|kanake|kümmeltürk|polack|schlitzauge|zigeuner|itaker|kameltreiber|untermensch|bimbo(?:s|$)|^mohr(?:en)?$",
+    "neger|negrid|nigger|kanak(?:e|$)|hottentott|botokud|tschusch|kümmeltürk|polack|schlitzauge|zigeuner|itaker|kameltreiber|untermensch|bimbo(?:s|$)|^mohr(?:en)?$",
     "kaffer|rothaut|rothäut|bleichgesicht|eskimo|mulatt|^mischlinge?$|halbblut|^japse$|^krauts$|^russkis?$|franzmann|^piefke",
-    "(?:spaghetti|frosch)fresser|asylant|getürkt|schickse|^pfaffen?$",
+    "(?:spaghetti|frosch|reis)fresser|inselaffe|franzacke|^itaka$|tschingg|tschingili|alpenindianer|schluchtenscheiß|saupreiß|gringo|^tatern?$|^zigan$|"
+    + "^itzig$|^jud$|asylant|getürkt|schickse|^pfaffen?$",
     "liliputaner|taubstumm|debil|hasenscharte|^spack|^tucken?$",
-    "krüppel|^spasti|^mongos?$|missgeburt|schwuchtel|schwanzlutsch|^tunten?$|^transen?$|^homos?$",
+    "krüppel|spast(?:i|$)|mongol(?:o?ismus|oid)|^mongos?$|missgeburt|schwuchtel|schwulette|^schwuppen?$|schwanzlutsch|^tunten?$|^transen?$|^homos?$",
   ],
   en: [
     "^nigger|^negro|^whit(?:ey|ies)|^chinks?$|^coons?$|^dark(?:y|ie)|^gook|^honky|^kike|^paki|^raghead|^spics?$|^wetback|^wops?$|^gyp(?:ped|s(?:y|ies))?$",
-    "^mulatto|^redskin|^sambo|^hebes?$|^goy(?:im)?$|^abos?$|^krauts?$|^gringo|^coloreds$|^mongoloid",
+    "^negroid|^eskimos?$|^mulatto|^redskin|^sambo|^hebes?$|^goy(?:im)?$|^abos?$|^krauts?$|^gringo|^coloreds$|^mongol(?:oid|ism)",
     "^micks?$|^boches?$|^shylock|^orientals$",
-    "^retard|^spa(?:stic|z)|^midget|^cripples?$|^dyke|^fag(?:s?$|got)|^queers$|^homos?$|^trann(?:y|ies)|^siss(?:y|ies)|^ponce|^poofs?$|^nance|^cocksuck",
+    "^retard|^spa(?:stic|z)|^midget|^cripples?$|^dyke|^fag(?:s?$|got)|^queers$|^homos?$|^trann(?:y|ies)|^siss|^ponce|^poofs?$|^nance|^cocksuck",
   ],
 };
 

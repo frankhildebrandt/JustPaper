@@ -1,17 +1,20 @@
 import { button, el } from "./dom";
 import { panelTitle, type TextPanel } from "./textPanel";
 
-/** One word to pick; `note` is told only when asked for. */
-export type WordChoice = { text: string; note: string };
+/** One word to pick; `label` stands beside it, and `hint` is told only when asked for. */
+export type WordChoice = { text: string; label?: string; hint?: string };
 
-export type WordGroup = { title: string; words: readonly WordChoice[] };
+/** A quiet group is set apart by a line and tells its title to screen readers only. */
+export type WordGroup = { title: string; isQuiet?: boolean; words: readonly WordChoice[] };
+
+/** What was found, below a note on it or on why there is nothing. */
+export type WordResults = { groups: readonly WordGroup[]; note: string };
 
 export type WordPanelOptions = {
   title: string;
   /** Words to look up, the likeliest first. */
   queries: readonly string[];
-  emptyText: string;
-  load: (query: string) => Promise<readonly WordGroup[]>;
+  load: (query: string) => Promise<WordResults>;
   onPick: (word: string) => void;
   onLeave: () => void;
 };
@@ -63,10 +66,10 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
       found = [];
       results.replaceChildren();
       others.forEach((other) => other.setAttribute("aria-pressed", String(other.textContent === query)));
-      const groups = await options.load(query);
+      const { groups, note } = await options.load(query);
       if (session === options && input.value === query) {
         found = groups;
-        results.replaceChildren(...(groups.length > 0 ? groups.map((group) => groupOf(group, pick)) : [note(options.emptyText)]));
+        results.replaceChildren(...(note === "" ? [] : [noteOf(note)]), ...groups.map((group) => groupOf(group, pick)));
       }
     };
     const look = (query: string): void => {
@@ -111,15 +114,21 @@ function queryButton(query: string, onClick: () => void): HTMLElement {
   return button(`word-query:${query}`, { className: "word-panel-other", text: query }, onClick);
 }
 
-function groupOf({ title, words }: WordGroup, onPick: (word: string) => void): HTMLElement {
+function groupOf({ title, isQuiet, words }: WordGroup, onPick: (word: string) => void): HTMLElement {
   return el("section", { className: "word-panel-group", attrs: { "aria-label": title } }, [
-    el("h3", { className: "word-panel-group-title", text: title }),
-    ...words.map(({ text, note }) =>
-      button(`word:${text}`, { className: "word-panel-word", text, attrs: { title: note } }, () => onPick(text)),
-    ),
+    ...(isQuiet ? [] : [el("h3", { className: "word-panel-group-title", text: title })]),
+    ...words.map((word) => wordButton(word, () => onPick(word.text))),
   ]);
 }
 
-function note(text: string): HTMLElement {
+function wordButton({ text, label, hint }: WordChoice, onClick: () => void): HTMLElement {
+  const node = button(`word:${text}`, { className: "word-panel-word", text, attrs: hint ? { title: hint } : {} }, onClick);
+  if (label) {
+    node.append(" ", el("small", { className: "word-panel-label", text: label }));
+  }
+  return node;
+}
+
+function noteOf(text: string): HTMLElement {
   return el("p", { className: "word-panel-note", text, attrs: { role: "status" } });
 }

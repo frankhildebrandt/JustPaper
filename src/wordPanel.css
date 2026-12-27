@@ -73,6 +73,16 @@
   gap: 5px;
 }
 
+/* Meanings without a heading are told apart by a thin line. */
+.word-panel-group + .word-panel-group:not(:has(.word-panel-group-title)) {
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.word-panel-results > .word-panel-note:not(:last-child) {
+  margin: 0;
+}
+
 .word-panel-group-title {
   flex: 1 0 100%;
   margin: 0;
@@ -92,4 +102,10 @@
 .text-panel .word-panel-word {
   font-family: var(--prose-font);
   font-size: 15px;
+}
+
+.text-panel .word-panel-label {
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  font-family: var(--ui-font);
+  font-size: 11px;
 }

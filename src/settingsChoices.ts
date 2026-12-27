@@ -78,8 +78,8 @@ export const WRITING_SWITCHES: SettingSwitch[] = [
 ];
 
 /** Rarely changed, so only the settings page shows it. */
-export const RHYME_SWITCHES: SettingSwitch[] = [
-  { key: "crudeRhymes", text: "Derbe Wörter in Reimen anbieten", hint: "Zum Beispiel für Hip-Hop: Vulgäres und Schimpfwörter, auf Deutsch und Englisch." },
+export const WORD_SWITCHES: SettingSwitch[] = [
+  { key: "crudeWords", text: "Derbe Wörter anbieten", hint: "Vulgäres und Schimpfwörter in Reimen und Synonymen, zum Beispiel für Hip-Hop." },
 ];
 
 /** What surrounds the text; quick to reach in the menu as well. */

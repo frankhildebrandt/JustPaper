@@ -22,13 +22,13 @@ it("gives every entry its own id and shortcut", () => {
   expect(new Set(shortcuts).size).toBe(shortcuts.length);
 });
 
-it("offers rhymes everywhere but in source files", () => {
-  const rhymes = (kind: string) =>
+it.each(["writing-rhymes", "writing-synonyms"])("offers %s everywhere but in source files", (id) => {
+  const command = (kind: string) =>
     writingMenuSpec(
       { get: () => DEFAULT_SETTINGS } as Parameters<typeof writingMenuSpec>[0],
       { isDrafting: () => false, kind: () => kind } as Parameters<typeof writingMenuSpec>[1],
-      () => {},
-    ).entries.find((entry) => "id" in entry && entry.id === "writing-rhymes");
-  expect(rhymes("markdown")).toMatchObject({ enabled: true, run: expect.any(Function) });
-  expect(rhymes("code")).toMatchObject({ enabled: false, run: undefined });
+      { openRhymes: () => {}, openSynonyms: () => {} },
+    ).entries.find((entry) => "id" in entry && entry.id === id);
+  expect(command("markdown")).toMatchObject({ enabled: true, run: expect.any(Function) });
+  expect(command("code")).toMatchObject({ enabled: false, run: undefined });
 });

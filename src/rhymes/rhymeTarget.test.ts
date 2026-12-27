@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { rhymeChange, rhymeTarget } from "./rhymeTarget";
+import { rhymeTarget } from "./rhymeTarget";
 
 /** Reads "|" as the caret, or two of them as the selection. */
 function read(marked: string) {
@@ -13,13 +13,6 @@ function target(marked: string) {
   const { text, selection, headings } = read(marked);
   const { queries, from, to } = rhymeTarget(text, text, selection, headings);
   return { queries, range: text.slice(from, to), from };
-}
-
-function after(marked: string, rhyme: string): string {
-  const { text, selection, headings } = read(marked);
-  const { change, caret } = rhymeChange(text, rhymeTarget(text, text, selection, headings), rhyme);
-  const changed = text.slice(0, change.from) + change.insert + text.slice(change.to);
-  return `${changed.slice(0, caret)}|${changed.slice(caret)}`;
 }
 
 it.each([
@@ -59,22 +52,4 @@ it.each([
   ["ein Ma\u0308dchen |", ["Mädchen"]],
 ])("goes on to the words of the same line in %j", (marked, queries) => {
   expect(target(marked).queries).toEqual(queries);
-});
-
-it.each([
-  ["In tiefer Nacht\nDie ganze |", "In tiefer Nacht\nDie ganze Macht|"],
-  ["In tiefer Nacht\nDie ganze,|", "In tiefer Nacht\nDie ganze, Macht|"],
-  ["In tiefer Nacht\n|", "In tiefer Nacht\nMacht|"],
-  ["In tiefer Nacht\n„|“", "In tiefer Nacht\n„Macht|“"],
-  ["In tiefer Na|cht.", "In tiefer Macht|."],
-  ["„Tag“|", "„Tag“ Macht|"],
-  ["**Tag**|", "**Tag** Macht|"],
-  ["#strong[Tag]|", "#strong[Tag] Macht|"],
-  ["(|)", "(Macht|)"],
-  ["**|**", "**Macht|**"],
-  ["die |42 Tage", "die Macht| 42 Tage"],
-  ["die |„42“", "die Macht| „42“"],
-  ["die |, sagt er", "die Macht|, sagt er"],
-])("puts a space only where it is needed in %j", (marked, expected) => {
-  expect(after(marked, "Macht")).toBe(expected);
 });

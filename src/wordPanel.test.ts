@@ -1,24 +1,27 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
 import { bindTextPanel } from "./textPanel";
-import { createWordPanel, type WordGroup } from "./wordPanel";
+import { createWordPanel, type WordResults } from "./wordPanel";
 
 afterEach(() => document.body.replaceChildren());
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-const groups = (query: string): WordGroup[] => [
-  { title: "Erste", words: [`${query}1`, `${query}2`].map((text) => ({ text, note: "leise" })) },
-  { title: "Zweite", words: [{ text: `${query}3`, note: "leise" }] },
-];
+const found = (query: string): WordResults => ({
+  note: "",
+  groups: [
+    { title: "Erste", words: [`${query}1`, `${query}2`].map((text) => ({ text })) },
+    { title: "Zweite", words: [{ text: `${query}3` }] },
+  ],
+});
 
-function mount(load: (query: string) => Promise<WordGroup[]> = async (query) => groups(query)) {
+function mount(load: (query: string) => Promise<WordResults> = async (query) => found(query)) {
   const root = document.createElement("section");
   root.hidden = true;
   document.body.append(root);
   const [onClose, onPick, onLeave] = [vi.fn(), vi.fn(), vi.fn()];
   const textPanel = bindTextPanel(root, onClose);
   const panel = createWordPanel(textPanel, "Wörter");
-  const open = () => panel.open({ title: "Wörter für", queries: ["a", "b"], emptyText: "Nichts", load, onPick, onLeave });
+  const open = () => panel.open({ title: "Wörter für", queries: ["a", "b"], load, onPick, onLeave });
   open();
   const input = root.querySelector("input")!;
   const type = (text: string) => {
@@ -75,7 +78,7 @@ it("leaves the arrow keys to the text in the field until its end", async () => {
 it("waits for the result of the last word before Enter picks", async () => {
   const waiting = new Map<string, () => void>();
   const { type, press, words, onPick } = mount(
-    (query) => new Promise((resolve) => waiting.set(query, () => resolve(groups(query)))),
+    (query) => new Promise((resolve) => waiting.set(query, () => resolve(found(query)))),
   );
   type("neu");
   press("Enter");
@@ -89,7 +92,7 @@ it("waits for the result of the last word before Enter picks", async () => {
 it("offers no words of the last search while the next one runs, and forgets Enter when the word changes", async () => {
   const waiting = new Map<string, () => void>();
   const { type, press, words, onPick, input } = mount((query) =>
-    query === "a" ? Promise.resolve(groups(query)) : new Promise((resolve) => waiting.set(query, () => resolve(groups(query)))),
+    query === "a" ? Promise.resolve(found(query)) : new Promise((resolve) => waiting.set(query, () => resolve(found(query)))),
   );
   await settle();
   expect(words()).toContain("a1");
@@ -112,7 +115,7 @@ it("ties what picking does to the field", () => {
 });
 
 it("says so when nothing is found, and Enter then does nothing", async () => {
-  const { root, press, onPick } = mount(async () => []);
+  const { root, press, onPick } = mount(async () => ({ groups: [], note: "Nichts" }));
   await settle();
   expect(root.textContent).toContain("Nichts");
   press("Enter");
@@ -128,4 +131,20 @@ it("closes with Escape, and leaves once when another helper opens", async () => 
   open();
   textPanel.area("Andere", () => {}).show([], []);
   expect([root.hidden, onLeave.mock.calls.length, onClose.mock.calls.length]).toEqual([false, 2, 1]);
+});
+
+it("shows the note above the groups, a label at its word, and the title of a quiet group to screen readers", async () => {
+  const { root, press, onPick } = mount(async () => ({
+    note: "Gesucht unter „Haus“",
+    groups: [{ title: "Haus, Bedeutung 1", isQuiet: true, words: [{ text: "Hütte", label: "ugs.", hint: "2 Silben" }] }],
+  }));
+  await settle();
+  const [note, group] = root.querySelector(".word-panel-results")!.children;
+  expect([note.textContent, group.getAttribute("aria-label")]).toEqual(["Gesucht unter „Haus“", "Haus, Bedeutung 1"]);
+  expect(group.querySelector("h3")).toBeNull();
+  const word = group.querySelector<HTMLElement>(".word-panel-word")!;
+  expect([word.textContent, word.title]).toEqual(["Hütte ugs.", "2 Silben"]);
+  press("Enter");
+  await settle();
+  expect(onPick).toHaveBeenCalledExactlyOnceWith("Hütte");
 });
