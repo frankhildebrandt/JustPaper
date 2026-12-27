@@ -113,6 +113,7 @@ export function bindDocument(
     saving,
     carets,
     history,
+    noticeMissing: diskSync.noticeMissing,
     onSwitch: () => switchListeners.forEach((listener) => listener()),
   });
   const navigation = bindProjectNavigation({
@@ -157,7 +158,7 @@ export function bindDocument(
   });
   const stopCaret = content.onCaretOrDoc(carets.onCaretMoved);
 
-  const prepareToQuit = createQuitPreparation(carets, saving);
+  const prepareToQuit = createQuitPreparation(carets, saving, diskSync.noticeMissing);
   const quitTasks = new Set<QuitTask>();
   let unlistenClose: (() => void) | undefined;
   void bindCloseGuard(ports.window, prepareToQuit, quitTasks).then((unlisten) => {
@@ -202,6 +203,10 @@ export function bindDocument(
       }
     },
     isDirty: () => isDirty(store.get(), buffer.text()),
+    savesItself: () => {
+      const { path, isMissing, hasSaveFailed } = store.get();
+      return path !== null && !isMissing && !hasSaveFailed;
+    },
     prepareToQuit,
     addQuitTask: (task) => addListener(quitTasks, task),
     goBack: () => history.hop("back", store.get().path, (path) => fileOps.switchTo(path)),

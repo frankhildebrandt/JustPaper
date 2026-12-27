@@ -3,6 +3,7 @@ import { recordSnapshot, isDirty } from "../documentSession";
 import { withLineEnding, type LineEnding } from "../lineEndings";
 import { baseName } from "../projectPath";
 import { writeTextAtomically } from "./atomicWrite";
+import type { Reconciled } from "./diskSync";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
 import type { DialogPort, FileSystemPort } from "./ports";
@@ -38,10 +39,10 @@ type SavingDeps = {
   buffer: EditorBuffer;
   queue: WriteQueue;
   /**
-   * Takes over what changed on disk; undefined when the file may be written,
-   * "unreadable" when it must be left alone.
+   * Takes over what changed on disk; "unreadable" when the file must be left
+   * alone.
    */
-  reconcile: () => Promise<FollowUp | "unreadable" | undefined>;
+  reconcile: () => Promise<Reconciled>;
   openQuestion: () => Promise<boolean> | null;
 };
 
@@ -65,6 +66,9 @@ export function bindSaving(deps: SavingDeps): Saving {
     origin: WriteOrigin,
     message: string,
   ): Promise<false> => {
+    if (store.get().path === path) {
+      store.set({ ...store.get(), hasSaveFailed: true });
+    }
     if (origin === "user" || reportedFailure !== path) {
       reportedFailure = path;
       await dialogs.showError(message);
@@ -162,7 +166,8 @@ export function bindSaving(deps: SavingDeps): Saving {
   };
 
   /**
-   * Asks about unsaved changes; true means nothing would be lost by going on.
+   * Asks about unsaved changes, and about a text whose file is gone; true means
+   * nothing would be lost by going on.
    * Text typed while the save was running is asked about again.
    */
   const confirmProceed = async (): Promise<boolean> => {

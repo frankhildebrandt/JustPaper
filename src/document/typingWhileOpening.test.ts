@@ -215,10 +215,13 @@ it("keeps quiet about a replaced file that cannot be read", async () => {
   const h = await start(B);
   await openFile(h, A);
   let fail = (): void => undefined;
-  vi.spyOn(h.ports.fs, "readText").mockImplementationOnce(
-    () => new Promise((_, reject) => {
-      fail = () => reject(new Error("Permission denied"));
-    }),
+  const { readText } = h.ports.fs;
+  vi.spyOn(h.ports.fs, "readText").mockImplementation((path) =>
+    path !== B
+      ? readText(path)
+      : new Promise((_, reject) => {
+          fail = () => reject(new Error("Permission denied"));
+        }),
   );
   const opening = h.doc.openRecent(B);
   await settle();

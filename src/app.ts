@@ -93,6 +93,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     path: paperDoc.path,
     projectRoot: paperDoc.projectRoot,
     isDirty: paperDoc.isDirty,
+    savesItself: paperDoc.savesItself,
     text: editor.getDocument,
     selectedText: editor.getSelectedText,
     caret: editor.caretPosition,

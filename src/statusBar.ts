@@ -13,6 +13,7 @@ type StatusSource = {
   path: () => string | null;
   projectRoot: () => string | null;
   isDirty: () => boolean;
+  savesItself: () => boolean;
   text: () => string;
   selectedText: () => string;
   caret: () => CaretPosition;
@@ -67,7 +68,7 @@ export function bindStatusBar(root: HTMLElement, source: StatusSource): StatusBa
     }
     const file = source.path();
     path.textContent = location(file, source.projectRoot());
-    saved.textContent = saveState(file, source.isDirty());
+    saved.textContent = saveState(file, source.isDirty(), source.savesItself());
     path.title = file ?? "";
     draft.textContent = source.isDrafting() && source.kind() !== "code" ? "Entwurf" : "";
     const { line, column } = source.caret();
@@ -106,9 +107,9 @@ export function location(path: string | null, root: string | null): string {
   return path?.replace(HOME_FOLDER, "~") ?? (root === null ? "" : baseName(root));
 }
 
-function saveState(path: string | null, dirty: boolean): string {
-  if (path === null) {
-    return dirty ? "Nicht gespeichert" : "Neues Dokument";
+export function saveState(path: string | null, isDirty: boolean, savesItself: boolean): string {
+  if (!isDirty) {
+    return path === null ? "Neues Dokument" : "Gespeichert";
   }
-  return dirty ? "Wird gespeichert …" : "Gespeichert";
+  return savesItself ? "Wird gespeichert …" : "Nicht gespeichert";
 }

@@ -41,6 +41,8 @@ type FileOpsDeps = {
   saving: Saving;
   carets: CaretMemory;
   history: NavigationHistory;
+  /** Takes note of an open file that is gone, so its text counts as unsaved. */
+  noticeMissing: () => Promise<void>;
   /** Runs once another document is in the editor. */
   onSwitch: () => void;
 };
@@ -50,7 +52,7 @@ type FileOpsDeps = {
  * writes and asks about unsaved changes, so no edit is lost on the way.
  */
 export function bindFileOps(deps: FileOpsDeps): FileOps {
-  const { store, fs, dialogs, buffer, queue, saving, carets, history, onSwitch } = deps;
+  const { store, fs, dialogs, buffer, queue, saving, carets, history, noticeMissing, onSwitch } = deps;
   let latestRequest = 0;
 
   /**
@@ -114,6 +116,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
    * Lands pending writes, then asks about unsaved changes; true means go ahead.
    */
   const settle = async (): Promise<boolean> => {
+    await noticeMissing();
     await saving.flushPending();
     return saving.confirmProceed();
   };

@@ -9,9 +9,11 @@ import type { Saving } from "./saving";
 export function createQuitPreparation(
   carets: CaretMemory,
   saving: Saving,
+  noticeMissing: () => Promise<void>,
 ): () => Promise<boolean> {
   return async () => {
     carets.persist();
+    await noticeMissing();
     await saving.flushPending();
     return saving.confirmProceed();
   };
