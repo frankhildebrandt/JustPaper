@@ -61,8 +61,7 @@ The macOS, Windows, and AppImage builds update themselves: JustPaper checks for 
 ### macOS (Homebrew Cask)
 
 ```bash
-brew tap frankhildebrandt/justpaper
-brew install --cask justpaper
+brew install --cask frankhildebrandt/justpaper/justpaper
 ```
 
 Or download the `.dmg` from [Releases](https://github.com/frankhildebrandt/JustPaper/releases). macOS builds are signed with Developer ID and notarized.
@@ -72,7 +71,7 @@ Or download the `.dmg` from [Releases](https://github.com/frankhildebrandt/JustP
 Download the `.deb` from [Releases](https://github.com/frankhildebrandt/JustPaper/releases) and install it:
 
 ```bash
-sudo apt install ./justpaper_*_amd64.deb
+sudo apt install ./JustPaper_*_amd64.deb
 ```
 
 ### Arch Linux

@@ -121,7 +121,7 @@ jobs:
             Binaries for macOS (Apple Silicon), Windows, Ubuntu (.deb), and Linux (AppImage/RPM).
 
             macOS is signed with Developer ID and notarized.
-            Homebrew: `brew tap frankhildebrandt/justpaper && brew install --cask justpaper`
+            Homebrew: `brew install --cask frankhildebrandt/justpaper/justpaper`
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }} --config src-tauri/tauri.ci.conf.json
@@ -148,7 +148,7 @@ jobs:
             Binaries for macOS (Apple Silicon), Windows, Ubuntu (.deb), and Linux (AppImage/RPM).
 
             macOS is signed with Developer ID and notarized.
-            Homebrew: `brew tap frankhildebrandt/justpaper && brew install --cask justpaper`
+            Homebrew: `brew install --cask frankhildebrandt/justpaper/justpaper`
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }} --config src-tauri/tauri.ci.conf.json
