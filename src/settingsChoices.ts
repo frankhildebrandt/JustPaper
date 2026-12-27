@@ -77,6 +77,11 @@ export const WRITING_SWITCHES: SettingSwitch[] = [
   { key: "syllables", text: "Silben je Zeile", hint: "Zählt am Zeilenende mit, für Songtexte und Gedichte." },
 ];
 
+/** Rarely changed, so only the settings page shows it. */
+export const RHYME_SWITCHES: SettingSwitch[] = [
+  { key: "crudeRhymes", text: "Derbe Wörter in Reimen anbieten", hint: "Zum Beispiel für Hip-Hop: Vulgäres und Schimpfwörter, auf Deutsch und Englisch." },
+];
+
 /** What surrounds the text; quick to reach in the menu as well. */
 export const VIEW_SWITCHES: SettingSwitch[] = [
   { key: "formatted", text: "Formatierte Ansicht", hint: "Markdown und Typst gestaltet statt als reinen Quelltext zeigen.", accelerator: "Shift+CmdOrCtrl+M" },

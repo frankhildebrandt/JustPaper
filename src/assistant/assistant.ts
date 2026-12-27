@@ -3,7 +3,7 @@ import type { SettingsBinding } from "../settings";
 import { readClaims, readLesson, readSuggestions, type Source, type Suggestions } from "./answers";
 import { asFailure, failureText, type AssistantAnswer, type AssistantPort, type AssistantRequest } from "./assistantPort";
 import { footnoteChanges } from "./footnote";
-import type { AssistantPanel } from "./panel";
+import type { AssistantPanel, NoticeOptions } from "./panel";
 import { findPassage, partSaying, passageAt, trimmed, type Passage } from "./passage";
 import { checkRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
 import { withDecisions, type Decision } from "./styleProfile";
@@ -39,12 +39,13 @@ export function createAssistant(deps: AssistantDeps): Assistant {
 
   /**
    * Sends one request and hands its answer to `use`, unless another request
-   * replaced it. Failures are shown in the panel.
+   * replaced it or its panel was closed. `use` asks `isCurrent` again after
+   * waiting for something. Failures are shown in the panel.
    */
   const ask = async (
     title: string,
     build: () => Promise<AssistantRequest>,
-    use: (answer: AssistantAnswer) => void | Promise<void>,
+    use: (answer: AssistantAnswer, isCurrent: () => boolean) => void | Promise<void>,
   ): Promise<void> => {
     const access = settings.get().assistant;
     if (access === "off") {
@@ -53,18 +54,30 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     }
     latest += 1;
     const current = latest;
-    panel.showBusy(title, port.cancel);
+    const isCurrent = (): boolean => current === latest;
+    panel.showBusy(title, () => {
+      latest += 1;
+      port.cancel();
+    });
     try {
-      const answer = await port.ask(access, await build());
-      if (current === latest) await use(answer);
+      const request = await build();
+      if (!isCurrent()) return;
+      const answer = await port.ask(access, request);
+      if (isCurrent()) await use(answer, isCurrent);
     } catch (error) {
-      if (current === latest) showFailure(title, error);
+      if (isCurrent()) showFailure(title, error);
     }
   };
 
   const setUp = (): void => {
     panel.close();
     openSettings();
+  };
+
+  /** Shows a notice in place of a running request, which ends with it. */
+  const interrupt = (notice: NoticeOptions): void => {
+    panel.close();
+    panel.showNotice(notice);
   };
 
   const showFailure = (title: string, error: unknown): void => {
@@ -95,7 +108,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     if (text !== "" && text.length <= limit) {
       return true;
     }
-    panel.showNotice({
+    interrupt({
       title,
       text:
         text === ""
@@ -123,7 +136,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     try {
       await port.writeStyle(withDecisions(await port.readStyle(), decisions));
     } catch (error) {
-      panel.showNotice({ title: "Stilprofil", text: `Es konnte nicht gespeichert werden. ${failureText(error)}` });
+      interrupt({ title: "Stilprofil", text: `Es konnte nicht gespeichert werden. ${failureText(error)}` });
     }
   };
 
@@ -196,9 +209,10 @@ export function createAssistant(deps: AssistantDeps): Assistant {
       await ask(
         title,
         async () => learnRequest(text, await port.readStyle()),
-        async (answer) => {
+        async (answer, isCurrent) => {
           const { profile, summary } = readLesson(answer);
           await port.writeStyle(profile);
+          if (!isCurrent()) return;
           panel.showNotice({
             title: "Stilprofil aktualisiert",
             text: summary,

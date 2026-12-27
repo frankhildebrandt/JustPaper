@@ -39,6 +39,8 @@ export type AppSettings = {
   /** Syllable count beside every line, for lyrics and verse. */
   syllables: boolean;
   dailyGoal: DailyGoal;
+  /** Whether the rhyme help offers vulgar words and insults. */
+  crudeRhymes: boolean;
   /** Whether and through which account the AI may be asked. */
   assistant: AssistantMode;
   autoCheckUpdates: boolean;
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   longSentences: false,
   syllables: false,
   dailyGoal: 0,
+  crudeRhymes: false,
   assistant: "off",
   autoCheckUpdates: true,
   autoInstallUpdates: false,
@@ -106,6 +109,7 @@ function loadSettings(): AppSettings {
     longSentences: storedBoolean(saved.longSentences, defaults.longSentences),
     syllables: storedBoolean(saved.syllables, defaults.syllables),
     dailyGoal: storedChoice(saved.dailyGoal, DAILY_GOAL_CHOICES, defaults.dailyGoal),
+    crudeRhymes: storedBoolean(saved.crudeRhymes, defaults.crudeRhymes),
     assistant: storedChoice(saved.assistant, ASSISTANT_CHOICES, defaults.assistant),
     autoCheckUpdates: storedBoolean(saved.autoCheckUpdates, defaults.autoCheckUpdates),
     autoInstallUpdates: storedBoolean(saved.autoInstallUpdates, defaults.autoInstallUpdates),

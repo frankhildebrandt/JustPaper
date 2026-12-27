@@ -2,6 +2,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { bindPaperEditor, type PaperEditor } from "../markdown/editor";
 import { DEFAULT_SETTINGS, type AssistantMode } from "../settings";
+import { bindTextPanel, type TextPanel } from "../textPanel";
 import { createAssistant } from "./assistant";
 import type { AssistantAnswer, AssistantPort, AssistantRequest } from "./assistantPort";
 import { bindAssistantPanel } from "./panel";
@@ -10,6 +11,7 @@ let mode: AssistantMode;
 let style: string;
 let editor: PaperEditor;
 let root: HTMLElement;
+let textPanel: TextPanel;
 let answer: (request: AssistantRequest) => Promise<AssistantAnswer>;
 const cancel = vi.fn();
 const openSettings = vi.fn();
@@ -30,7 +32,7 @@ function assistant() {
     port,
     ...createAssistant({
       editor,
-      panel: bindAssistantPanel(root, () => undefined),
+      panel: bindAssistantPanel(textPanel),
       port: port as unknown as AssistantPort,
       settings: { get: () => ({ ...DEFAULT_SETTINGS, assistant: mode }) },
       openSettings,
@@ -52,6 +54,7 @@ beforeEach(() => {
   root.hidden = true;
   const host = document.createElement("div");
   document.body.append(host, root);
+  textPanel = bindTextPanel(root, () => undefined);
   editor = bindPaperEditor(host);
   editor.setDocument("Anfang.\n\nEin langer Satz.\n\nEnde.");
   editor.setCaretOffset(12);
@@ -120,6 +123,46 @@ it("shows only the answer to the latest request and cancels when closed", async 
   press("Abbrechen");
   expect(cancel).toHaveBeenCalledOnce();
   expect(root.hidden).toBe(true);
+});
+
+it("gives way to another helper for good, whatever the answer brings", async () => {
+  let finish: (value: AssistantAnswer) => void = () => undefined;
+  answer = () => new Promise((resolve) => (finish = resolve));
+  const { improve } = assistant();
+  const asked = improve();
+  await vi.waitFor(() => expect(root.textContent).toContain("Abbrechen"));
+  textPanel.area("Andere", () => undefined).show([], [document.createTextNode("Andere Hilfe")]);
+  expect(cancel).toHaveBeenCalledOnce();
+  finish(await suggestions());
+  await asked;
+  expect(root.textContent).toContain("Andere Hilfe");
+});
+
+it("gives way to another helper while it saves what it learned", async () => {
+  answer = reply({ profile: "# Neu", summary: "Knapp." });
+  const { learn, port } = assistant();
+  let save: (() => void) | undefined;
+  port.writeStyle = () => new Promise((resolve) => (save = resolve));
+  const learning = learn();
+  await vi.waitFor(() => expect(save).toBeDefined());
+  textPanel.area("Andere", () => undefined).show([], [document.createTextNode("Andere Hilfe")]);
+  save!();
+  await learning;
+  expect(root.textContent).toContain("Andere Hilfe");
+});
+
+it("ends a running request when a notice takes its place", async () => {
+  let finish: (value: AssistantAnswer) => void = () => undefined;
+  answer = () => new Promise((resolve) => (finish = resolve));
+  const { improve } = assistant();
+  const asked = improve();
+  await vi.waitFor(() => expect(root.textContent).toContain("Abbrechen"));
+  editor.setDocument("");
+  await improve();
+  expect(cancel).toHaveBeenCalledOnce();
+  finish(await suggestions());
+  await asked;
+  expect(root.textContent).toContain("Hier steht noch nichts");
 });
 
 it("cites a verified source as a footnote in one undo step", async () => {

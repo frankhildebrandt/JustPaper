@@ -1,0 +1,2 @@
+# The app splits these lists at "\n", so they keep it on Windows too.
+src/rhymes/data/*.txt text eol=lf

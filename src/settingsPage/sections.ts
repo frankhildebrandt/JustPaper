@@ -6,6 +6,7 @@ import {
   FONT_CHOICES,
   FORMAT_SWITCHES,
   HIGHLIGHT_CHOICES,
+  RHYME_SWITCHES,
   setSwitch,
   VIEW_CHOICES,
   VIEW_SWITCHES,
@@ -16,7 +17,8 @@ import { choiceField, type SettingsSection, type ToggleField } from "./fields";
 
 /**
  * Describes the Writing section: how the sheet moves, what stays in focus,
- * how much to write per day, and which help is shown in the text.
+ * how much to write per day, which help is shown in the text, and which rhymes
+ * are offered.
  */
 export function writingSection(settings: SettingsBinding): SettingsSection {
   const current = settings.get();
@@ -32,6 +34,7 @@ export function writingSection(settings: SettingsBinding): SettingsSection {
         ],
       },
       { title: "Hilfen im Text", fields: switchFields(settings, WRITING_SWITCHES) },
+      { fields: switchFields(settings, RHYME_SWITCHES) },
     ],
   };
 }

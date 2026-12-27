@@ -1,6 +1,6 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, type ChangeDesc } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import { offsetAtLine } from "../caret";
 import { codeExtensions } from "../code/codeExtensions";
@@ -33,6 +33,7 @@ import {
   type WritingAids,
 } from "./editorFields";
 import { paperTheme } from "./editorTheme";
+import { followRange, type FollowedRange } from "./followedRange";
 import { goalColumnField } from "./goalColumn";
 import { graphicNavKeymap } from "./graphicArrowNav";
 import { applyHeadingCssVars } from "./headingStyle";
@@ -41,6 +42,7 @@ import { linkFollowClick, linkFollowKey, type LinkFollowHandlers } from "./linkF
 import { continueListKey } from "./listContinuation";
 import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
+import { proseText } from "./proseText";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
 import { searchExtensions } from "./search";
 import { systemCorrection } from "./spelling/systemCorrection";
@@ -79,6 +81,10 @@ export type PaperEditor = {
   getSelectedText: () => string;
   select: (from: number, to: number) => void;
   headings: () => SectionHeading[];
+  /** Keeps an eye on the text at `range` while the writer goes on. */
+  follow: (range: SourceRange) => FollowedRange;
+  /** The text with blanks in place of code and markup. */
+  getProse: () => string;
   setDocument: (text: string, caretLine?: number, resetUndo?: boolean) => void;
   getCaretOffset: () => number;
   setCaretOffset: (offset: number) => void;
@@ -139,6 +145,7 @@ export function bindPaperEditor(
   const spellcheck = new Compartment();
   const ownSpelling = spellingPort ? wholeTextSpelling(spellingPort) : [];
   const caretListeners = new Set<() => void>();
+  const editListeners = new Set<(changes: ChangeDesc) => void>();
   const changeListeners = new Set<() => void>();
   const surfaceListeners = new Set<() => void>();
   const typedListeners = new Set<(delta: number) => void>();
@@ -197,6 +204,7 @@ export function bindPaperEditor(
         systemCorrection(),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
+            notify(editListeners, update.changes);
             notify(changeListeners);
           }
           if (update.docChanged || update.selectionSet) {
@@ -259,6 +267,8 @@ export function bindPaperEditor(
       return view.state.sliceDoc(from, to);
     },
     headings: () => backendFor(view.state).headings(view.state),
+    follow: (range) => followRange(view, range, (listener) => subscribe(editListeners, listener)),
+    getProse: () => proseText(view.state),
     setDocument: (text, caretLine, resetUndo) =>
       loadDocument(
         view,
@@ -380,6 +390,7 @@ export function bindPaperEditor(
       view.contentDOM.removeEventListener("keydown", onLinkHelperKeyDown, true);
       selectionLock.destroy();
       caretListeners.clear();
+      editListeners.clear();
       changeListeners.clear();
       surfaceListeners.clear();
       typedListeners.clear();

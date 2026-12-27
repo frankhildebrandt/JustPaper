@@ -71,7 +71,8 @@
     "copyright": "Copyright (C) 2026 Frank Hildebrandt",
     "category": "Productivity",
     "resources": {
-      "HyprTools.json": "HyprTools.json"
+      "HyprTools.json": "HyprTools.json",
+      "../src/rhymes/data/SOURCES.md": "RhymeSources.md"
     },
     "fileAssociations": [
       {

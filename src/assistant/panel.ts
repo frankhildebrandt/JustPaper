@@ -1,9 +1,10 @@
 import { button, el } from "../dom";
+import { panelTitle, type TextPanel } from "../textPanel";
 import type { Claim, Source, Suggestions, Verdict } from "./answers";
 
 type PanelAction = { text: string; run: () => void };
 
-type NoticeOptions = {
+export type NoticeOptions = {
   title: string;
   text: string;
   actions?: PanelAction[];
@@ -24,72 +25,32 @@ const VERDICTS: Record<Verdict, string> = {
   unclear: "Unklar",
 };
 
-/**
- * Shows the assistant below the text instead of over it. The panel takes the
- * focus when it opens and passes it on to new content only while it still has
- * it, so it never interrupts someone who went back to writing. The arrow keys
- * walk through its buttons, which Tab skips on macOS by default. Escape closes it.
- */
-export function bindAssistantPanel(root: HTMLElement, onClose: () => void): AssistantPanel {
+/** Shows what the assistant does and finds in the panel below the text. */
+export function bindAssistantPanel(panel: TextPanel): AssistantPanel {
   let cancelWork: (() => void) | undefined;
 
-  const close = (): void => {
-    if (root.hidden) {
-      return;
-    }
+  const area = panel.area("Lektorat", () => {
     cancelWork?.();
     cancelWork = undefined;
-    root.hidden = true;
-    root.replaceChildren();
-    onClose();
-  };
+  });
 
   const show = (title: string, body: readonly Node[], actions: readonly PanelAction[] = []): void => {
     cancelWork = undefined;
-    const takesFocus = root.hidden || root.contains(document.activeElement);
-    root.hidden = false;
-    root.replaceChildren(
-      el("header", { className: "assistant-header" }, [
-        el("h2", { className: "assistant-title", text: title }),
-        button("assistant-close", { className: "assistant-close", text: "✕", attrs: { "aria-label": "Schließen" } }, close),
-      ]),
-      el("div", { className: "assistant-body", attrs: { "aria-live": "polite" } }, [
-        ...body,
-        ...(actions.length === 0 ? [] : [actionRow(actions)]),
-      ]),
+    area.show(
+      [panelTitle(title)],
+      [
+        el("div", { className: "assistant-body", attrs: { "aria-live": "polite" } }, [
+          ...body,
+          ...(actions.length === 0 ? [] : [actionRow(actions)]),
+        ]),
+      ],
     );
-    if (takesFocus) {
-      (root.querySelector<HTMLElement>(".assistant-body button") ?? root).focus();
-    }
   };
-
-  /** Focuses the button `step` places further, together with what it belongs to. */
-  const moveFocus = (step: number): void => {
-    const buttons = [...root.querySelectorAll<HTMLElement>(".assistant-body button")];
-    const next = buttons[buttons.findIndex((candidate) => candidate === document.activeElement) + step];
-    next?.focus();
-    next?.closest(".assistant-card")?.scrollIntoView({ block: "nearest" });
-  };
-
-  const keys: Record<string, () => void> = {
-    Escape: close,
-    ArrowDown: () => moveFocus(1),
-    ArrowUp: () => moveFocus(-1),
-  };
-
-  root.addEventListener("keydown", (event) => {
-    const run = keys[event.key];
-    if (run) {
-      event.preventDefault();
-      event.stopPropagation();
-      run();
-    }
-  });
 
   return {
     showBusy: (title, cancel) => {
       show(title, [el("div", { className: "assistant-progress", attrs: { role: "progressbar", "aria-label": title } })], [
-        { text: "Abbrechen", run: close },
+        { text: "Abbrechen", run: area.close },
       ]);
       cancelWork = cancel;
     },
@@ -125,7 +86,7 @@ export function bindAssistantPanel(root: HTMLElement, onClose: () => void): Assi
         paragraph("Die KI kann sich irren. Lies die Quelle nach, bevor du dich auf sie verlässt."),
       ]);
     },
-    close,
+    close: area.close,
   };
 }
 

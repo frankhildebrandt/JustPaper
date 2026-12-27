@@ -1,0 +1,95 @@
+.word-panel-queries {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.word-panel-query {
+  flex: 0 1 16em;
+  min-width: 8em;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  caret-color: var(--accent);
+  font: inherit;
+}
+
+.text-panel .word-panel-query:focus-visible {
+  outline-offset: -1px;
+}
+
+.word-panel-others {
+  display: flex;
+  flex: 1 1 12em;
+  gap: 6px;
+  min-width: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.word-panel-others:empty {
+  display: none;
+}
+
+.word-panel-other {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 6px;
+  background: transparent;
+}
+
+.word-panel-other:hover,
+.word-panel-word:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.text-panel .word-panel-other[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
+
+.word-panel-effect,
+.word-panel-note {
+  margin: 0 0 8px;
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
+  font-size: 12px;
+}
+
+.word-panel-results {
+  display: grid;
+  gap: 12px;
+}
+
+.word-panel-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.word-panel-group-title {
+  flex: 1 0 100%;
+  margin: 0;
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.word-panel-word {
+  padding: 2px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.text-panel .word-panel-word {
+  font-family: var(--prose-font);
+  font-size: 15px;
+}

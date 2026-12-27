@@ -1,65 +1,3 @@
-.assistant {
-  max-height: min(46vh, 440px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding: 40px 0 14px;
-  padding: 0 max(16px, calc((100% - 720px) / 2)) 14px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  background: var(--palette);
-  font-family: var(--ui-font);
-  font-size: 13px;
-  line-height: 1.45;
-  user-select: text;
-}
-
-.assistant[hidden] {
-  display: none;
-}
-
-.assistant:focus {
-  outline: none;
-}
-
-.assistant :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-:where(.assistant) button {
-  font: inherit;
-  color: inherit;
-  cursor: default;
-}
-
-.assistant-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 0 8px;
-  background: var(--palette);
-}
-
-.assistant-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.assistant-close {
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-muted);
-}
-
-.assistant-close:hover {
-  color: var(--ink);
-}
-
 .assistant-body {
   display: grid;
   gap: 10px;
@@ -129,7 +67,7 @@
   text-align: left;
 }
 
-.assistant .assistant-link {
+.text-panel .assistant-link {
   color: var(--accent);
 }
 
@@ -151,7 +89,7 @@
   font-size: 12px;
 }
 
-.assistant .assistant-button {
+.text-panel .assistant-button {
   color: var(--accent);
 }
 

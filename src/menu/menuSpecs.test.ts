@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
 import { menuSpecs } from "./menuSpecs";
 import { DEFAULT_SETTINGS } from "../settings";
+import { writingMenuSpec } from "./writingMenu";
 
 it("gives every entry its own id and shortcut", () => {
   const deps = {
     windows: false,
-    editor: { isReading: () => false, isDrafting: () => false },
+    editor: { isReading: () => false, isDrafting: () => false, kind: () => "markdown" },
     paperDoc: { recents: () => ["/a.md", "/b.md"] },
     project: {},
     assistant: {},
@@ -19,4 +20,15 @@ it("gives every entry its own id and shortcut", () => {
   );
   expect(new Set(ids).size).toBe(ids.length);
   expect(new Set(shortcuts).size).toBe(shortcuts.length);
+});
+
+it("offers rhymes everywhere but in source files", () => {
+  const rhymes = (kind: string) =>
+    writingMenuSpec(
+      { get: () => DEFAULT_SETTINGS } as Parameters<typeof writingMenuSpec>[0],
+      { isDrafting: () => false, kind: () => kind } as Parameters<typeof writingMenuSpec>[1],
+      () => {},
+    ).entries.find((entry) => "id" in entry && entry.id === "writing-rhymes");
+  expect(rhymes("markdown")).toMatchObject({ enabled: true, run: expect.any(Function) });
+  expect(rhymes("code")).toMatchObject({ enabled: false, run: undefined });
 });
