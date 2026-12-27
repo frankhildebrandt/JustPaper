@@ -6,6 +6,7 @@ import { writeTextAtomically } from "./atomicWrite";
 import type { Reconciled } from "./diskSync";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
+import type { MissingFile } from "./missingFile";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
 import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
@@ -29,7 +30,11 @@ export type Saving = {
   saveAs: (defaultPath?: string) => Promise<boolean>;
   autosave: Debounced;
   flushPending: () => Promise<void>;
-  confirmProceed: () => Promise<boolean>;
+  /**
+   * Lands pending writes, then asks about unsaved changes; true means nothing
+   * would be lost by leaving the document at once.
+   */
+  settle: () => Promise<boolean>;
 };
 
 type SavingDeps = {
@@ -44,6 +49,7 @@ type SavingDeps = {
    */
   reconcile: () => Promise<Reconciled>;
   openQuestion: () => Promise<boolean> | null;
+  missingFile: MissingFile;
 };
 
 /**
@@ -52,9 +58,10 @@ type SavingDeps = {
  * comparing to recording. Saving the open document to its own file never
  * overwrites a change made on disk since the last save, nor a file that cannot
  * be read; `reconcile` takes care of it instead. Only `writeTo` and Save As overwrite.
+ * An autosave does not bring back a file that was just deleted.
  */
 export function bindSaving(deps: SavingDeps): Saving {
-  const { store, fs, dialogs, buffer, queue } = deps;
+  const { store, fs, dialogs, buffer, queue, missingFile } = deps;
   let reportedFailure: string | null = null;
 
   /**
@@ -127,9 +134,13 @@ export function bindSaving(deps: SavingDeps): Saving {
     if (path === null) {
       return () => false;
     }
-    return settled === "unreadable"
-      ? () => reportUnreadable(path, origin)
-      : write(path, origin, takeDraft());
+    if (settled === "unreadable") {
+      return () => reportUnreadable(path, origin);
+    }
+    if (settled === "missing" && origin === "autosave" && !store.get().isMissing) {
+      return autosaveOnceBack;
+    }
+    return write(path, origin, takeDraft());
   };
 
   const saveAs = async (defaultPath?: string): Promise<boolean> => {
@@ -146,6 +157,9 @@ export function bindSaving(deps: SavingDeps): Saving {
    */
   const autosaveStep = async (): Promise<FollowUp> =>
     isDirty(store.get(), buffer.text()) ? writeBack("autosave") : () => true;
+
+  const autosaveOnceBack = async (): Promise<boolean> =>
+    (await missingFile.suspect()) && runStep(queue, autosaveStep);
 
   const autosave = bindDebounce(async () => {
     await runStep(queue, autosaveStep);
@@ -181,5 +195,12 @@ export function bindSaving(deps: SavingDeps): Saving {
     return choice === "discard";
   };
 
-  return { writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
+  /** Asks last, so that nothing can happen between the answer and what follows. */
+  const settle = async (): Promise<boolean> => {
+    await flushPending();
+    await missingFile.notice();
+    return confirmProceed();
+  };
+
+  return { writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, settle };
 }

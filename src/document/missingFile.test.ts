@@ -59,6 +59,111 @@ it.each([
   expect(diskText(h)).toBe("base");
 });
 
+it("asks about a file that is deleted while the next one is read", async () => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("cancel");
+  const reading = h.ports.fs.gateRead(OTHER);
+  const opening = h.doc.openRecent(OTHER);
+  await settle();
+  deleteFile(h);
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  reading.release();
+  await patiently(opening);
+  expect(ask).toHaveBeenCalledOnce();
+  expect([h.doc.path(), h.content.getText()]).toEqual([PATH, "base"]);
+});
+
+it("asks about a file that is deleted right before the next one is there", async () => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("cancel");
+  const reading = h.ports.fs.gateRead(OTHER);
+  const opening = h.doc.openRecent(OTHER);
+  await settle();
+  h.ports.fs.files.delete(PATH);
+  reading.release();
+  await patiently(opening);
+  expect(ask).toHaveBeenCalledOnce();
+  expect([h.doc.path(), h.content.getText()]).toEqual([PATH, "base"]);
+});
+
+it("does not create the file again with an autosave from before", async () => {
+  const h = await opened();
+  h.content.type("base and more");
+  await vi.advanceTimersByTimeAsync(600);
+  deleteFile(h);
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  expect([diskText(h), h.doc.isDirty(), h.doc.savesItself()]).toEqual([undefined, true, false]);
+  h.content.type("base and even more");
+  await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+  expect(diskText(h)).toBe("base and even more");
+});
+
+it("makes up for an autosave once the deleted file is back", async () => {
+  const h = await opened();
+  h.content.type("base and more");
+  await vi.advanceTimersByTimeAsync(600);
+  deleteFile(h);
+  await vi.advanceTimersByTimeAsync(400);
+  writeFile(h, "base");
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  expect([diskText(h), h.doc.isDirty()]).toEqual(["base and more", false]);
+});
+
+it("creates the file at once when the writer saves", async () => {
+  const h = await opened();
+  deleteFile(h);
+  await settle();
+  expect(await h.doc.save()).toBe(true);
+  expect(diskText(h)).toBe("base");
+});
+
+it("takes two short absences for what they are", async () => {
+  const h = await opened();
+  const onStateChange = vi.fn();
+  h.doc.onStateChange(onStateChange);
+  deleteFile(h);
+  await vi.advanceTimersByTimeAsync(400);
+  writeFile(h, "base");
+  await vi.advanceTimersByTimeAsync(500);
+  deleteFile(h);
+  await vi.advanceTimersByTimeAsync(200);
+  writeFile(h, "base");
+  await vi.advanceTimersByTimeAsync(LONG_MS);
+  expect([h.doc.isDirty(), onStateChange.mock.calls.length]).toEqual([false, 0]);
+});
+
+it("looks again when the file was back only for a moment", async () => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("cancel");
+  deleteFile(h);
+  await settle();
+  const leaving = h.doc.newDocument();
+  await settle();
+  const reading = h.ports.fs.gateRead(PATH);
+  writeFile(h, "base");
+  await settle();
+  h.ports.fs.files.delete(PATH);
+  reading.release();
+  await patiently(leaving);
+  expect(ask).toHaveBeenCalledOnce();
+  expect([h.doc.path(), h.content.getText()]).toEqual([PATH, "base"]);
+});
+
+it("does not read the open file again to leave it", async () => {
+  const h = await opened();
+  const read = vi.spyOn(h.ports.fs, "readText");
+  await h.doc.openRecent(OTHER);
+  expect(read.mock.calls).toEqual([[OTHER]]);
+});
+
+it("does not take a file for missing when nobody can tell", async () => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges");
+  vi.spyOn(h.ports.fs, "exists").mockRejectedValue(new Error("Permission denied"));
+  await patiently(h.doc.openRecent(OTHER));
+  expect([ask.mock.calls.length, h.doc.path()]).toEqual([0, OTHER]);
+});
+
 it("lets go of the text when the writer says so", async () => {
   const h = await opened();
   deleteFile(h);

@@ -5,12 +5,10 @@ import { baseName, dirName } from "../projectPath";
 import { readDisk, type DiskSnapshot } from "./diskText";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
+import type { MissingFile } from "./missingFile";
 import type { ConflictChoice, DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
 import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
-
-/** Some programs delete a file and put the new one in its place when they save. */
-const REPLACING_MS = 1000;
 
 type Question = { path: string; settled: Promise<boolean> };
 
@@ -25,8 +23,6 @@ type DiskSync = {
    * new. In the last two cases it may be written.
    */
   reconcile: () => Promise<Reconciled>;
-  /** Takes note of an open file that is gone, so its text counts as unsaved. */
-  noticeMissing: () => Promise<void>;
   /** The result of the open conflict question, or null when none is open. */
   openQuestion: () => Promise<boolean> | null;
   disconnect: () => void;
@@ -38,6 +34,7 @@ type DiskSyncDeps = {
   dialogs: DialogPort;
   buffer: EditorBuffer;
   queue: WriteQueue;
+  missingFile: MissingFile;
   /** Writes the buffer to `path`, as a queue step. */
   overwrite: (path: string) => Promise<FollowUp>;
   /** Tells the user that `path` cannot be read and was left alone. */
@@ -53,7 +50,7 @@ type DiskSyncDeps = {
  * most one is open.
  */
 export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
-  const { store, fs, dialogs, buffer, queue } = deps;
+  const { store, fs, dialogs, buffer, queue, missingFile } = deps;
   let question: Question | null = null;
   const unwatchable = new Set<string>();
 
@@ -146,7 +143,12 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     if (buffer.generation() !== generation) {
       return () => false;
     }
-    if (typeof disk === "string") {
+    if (disk === "missing") {
+      void missingFile.suspect();
+      return disk;
+    }
+    missingFile.dismiss(true);
+    if (disk === "unreadable") {
       return disk;
     }
     const session = store.get();
@@ -165,34 +167,9 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     return undefined;
   };
 
-  const isGone = async (path: string): Promise<boolean> =>
-    (await readDisk(fs, path)) === "missing" && store.get().path === path;
-
-  /** Looks for a missing file once more, as it may only be about to be replaced. */
-  const confirmMissing = async (path: string): Promise<void> => {
-    await new Promise((resolve) => setTimeout(resolve, REPLACING_MS));
-    await queue.run(async () => {
-      if (await isGone(path)) {
-        store.set({ ...store.get(), isMissing: true });
-      }
-    });
-  };
-
-  const noticeMissing = async (): Promise<void> => {
-    const session = store.get();
-    const { path } = session;
-    if (path !== null && !isDirty(session, buffer.text()) && (await queue.run(() => isGone(path)))) {
-      await confirmMissing(path);
-    }
-  };
-
   const onFileChanged = (): Promise<boolean> =>
     runStep(queue, async () => {
       const settled = await reconcile();
-      const { path } = store.get();
-      if (settled === "missing" && path !== null) {
-        return () => confirmMissing(path).then(() => true);
-      }
       return typeof settled === "function" ? settled : () => true;
     });
 
@@ -217,7 +194,6 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   return {
     follow: watch.follow,
     reconcile,
-    noticeMissing,
     openQuestion: () => question?.settled ?? null,
     disconnect: watch.disconnect,
   };

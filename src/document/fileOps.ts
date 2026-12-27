@@ -11,6 +11,7 @@ import type { CaretMemory } from "./caretMemory";
 import type { EditorBuffer } from "./editorBuffer";
 import { DocumentTooLargeError } from "./errors";
 import { messages } from "./messages";
+import type { MissingFile } from "./missingFile";
 import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
@@ -41,8 +42,7 @@ type FileOpsDeps = {
   saving: Saving;
   carets: CaretMemory;
   history: NavigationHistory;
-  /** Takes note of an open file that is gone, so its text counts as unsaved. */
-  noticeMissing: () => Promise<void>;
+  missingFile: MissingFile;
   /** Runs once another document is in the editor. */
   onSwitch: () => void;
 };
@@ -52,7 +52,7 @@ type FileOpsDeps = {
  * writes and asks about unsaved changes, so no edit is lost on the way.
  */
 export function bindFileOps(deps: FileOpsDeps): FileOps {
-  const { store, fs, dialogs, buffer, queue, saving, carets, history, noticeMissing, onSwitch } = deps;
+  const { store, fs, dialogs, buffer, queue, saving, carets, history, missingFile, onSwitch } = deps;
   let latestRequest = 0;
 
   /**
@@ -113,47 +113,43 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   /**
-   * Lands pending writes, then asks about unsaved changes; true means go ahead.
-   */
-  const settle = async (): Promise<boolean> => {
-    await noticeMissing();
-    await saving.flushPending();
-    return saving.confirmProceed();
-  };
-
-  /**
    * Takes note of the open document; the returned check says whether it was
-   * neither edited, saved nor replaced since.
+   * neither edited, saved, replaced nor found missing since.
    */
   const watchForChanges = (): (() => boolean) => {
     const revision = buffer.revision();
-    const { path, lastSaved } = store.get();
+    const { path, lastSaved, isMissing } = store.get();
     return () => {
       const session = store.get();
       return (
-        buffer.revision() === revision && session.path === path && session.lastSaved === lastSaved
+        buffer.revision() === revision &&
+        session.path === path &&
+        session.lastSaved === lastSaved &&
+        session.isMissing === isMissing
       );
     };
   };
 
   /**
    * Replaces the open document with the file at `path`. When the open one
-   * changed during the read, it is settled and the file read again. The
-   * exchange is a queue step, so that no write is under way when it happens.
+   * changed or went missing during the read, it is settled and the file read
+   * again. The exchange is a queue step, so that no write is under way when it
+   * happens.
    */
   const adopt = async (
     path: string,
     isLatest: () => boolean,
     options?: ShowOptions,
   ): Promise<boolean> => {
-    while (isLatest() && (await settle())) {
+    while (isLatest() && (await saving.settle())) {
       const isUnchanged = watchForChanges();
       const raw = await readForOpening(path, isLatest);
       if (raw === undefined) {
         return false;
       }
       const shown = await queue.run(async () => {
-        const current = isLatest() && isUnchanged();
+        const isOverlooked = await missingFile.isOverlooked();
+        const current = !isOverlooked && isLatest() && isUnchanged();
         if (current) {
           show(path, raw, options);
         }
@@ -193,7 +189,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
 
   const newDocument = async (): Promise<void> => {
     const isLatest = startRequest();
-    if (!(await settle()) || !isLatest()) {
+    if (!(await saving.settle()) || !isLatest()) {
       return;
     }
     resetToUntitled();
@@ -209,7 +205,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
 
   const openRoot = async (root: string): Promise<void> => {
     const isLatest = startRequest();
-    if (!(await settle()) || !isLatest()) {
+    if (!(await saving.settle()) || !isLatest()) {
       return;
     }
     store.set(applyOpenFolder(store.get(), root));

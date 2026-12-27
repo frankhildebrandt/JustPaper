@@ -11,6 +11,7 @@ import { createDefaultPorts } from "./defaultPorts";
 import { bindDiskSync } from "./diskSync";
 import { createEditorBuffer } from "./editorBuffer";
 import { bindFileOps } from "./fileOps";
+import { bindMissingFile } from "./missingFile";
 import { bindNavigationHistory } from "./navigationHistory";
 import { loadRecents, loadStoredSession, saveRecents } from "./persistence";
 import type { DocumentPorts } from "./ports";
@@ -84,12 +85,14 @@ export function bindDocument(
   const stateListeners = new Set<() => void>();
 
   const queue = createWriteQueue();
+  const missingFile = bindMissingFile({ store, fs, buffer, queue });
   const diskSync = bindDiskSync({
     store,
     fs,
     dialogs,
     buffer,
     queue,
+    missingFile,
     overwrite: (path) => saving.overwrite(path),
     reportUnreadable: (path) => saving.reportUnreadable(path),
   });
@@ -101,6 +104,7 @@ export function bindDocument(
     queue,
     reconcile: diskSync.reconcile,
     openQuestion: diskSync.openQuestion,
+    missingFile,
   });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
@@ -113,7 +117,7 @@ export function bindDocument(
     saving,
     carets,
     history,
-    noticeMissing: diskSync.noticeMissing,
+    missingFile,
     onSwitch: () => switchListeners.forEach((listener) => listener()),
   });
   const navigation = bindProjectNavigation({
@@ -138,6 +142,9 @@ export function bindDocument(
       return;
     }
     sessionListeners.forEach((listener) => listener());
+    if (previous.path !== current.path) {
+      missingFile.dismiss(false);
+    }
     diskSync.follow(current.path);
     if (sameProject(previous, current)) {
       tags.indexOpenFile();
@@ -158,7 +165,7 @@ export function bindDocument(
   });
   const stopCaret = content.onCaretOrDoc(carets.onCaretMoved);
 
-  const prepareToQuit = createQuitPreparation(carets, saving, diskSync.noticeMissing);
+  const prepareToQuit = createQuitPreparation(carets, saving);
   const quitTasks = new Set<QuitTask>();
   let unlistenClose: (() => void) | undefined;
   void bindCloseGuard(ports.window, prepareToQuit, quitTasks).then((unlisten) => {
@@ -218,6 +225,7 @@ export function bindDocument(
     disconnect: (): void => {
       carets.persist();
       saving.autosave.cancel();
+      missingFile.dismiss(false);
       diskSync.disconnect();
       tags.disconnect();
       stopStore();
