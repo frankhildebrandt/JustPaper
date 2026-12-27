@@ -64,8 +64,9 @@ it("leaves a document alone that was opened while another one is being renamed",
   const renaming = h.doc.rename("c");
   await settle();
   slowOpen.release();
-  await opening;
+  await settle();
   finishMove();
+  await opening;
   expect(await renaming).toBe(true);
   expect(h.doc.path()).toBe("/p/b.md");
   expect(h.ports.fs.files.get("/p/b.md")?.text).toBe("b");
@@ -392,10 +393,11 @@ describe("bindDocument: saving over a file changed outside the app", () => {
   it("keeps saving another file while the question about the previous one is open", async () => {
     const h = await harness({ [PATH]: "base", "/p/b.md": "other" });
     await openFile(h, PATH);
+    h.content.type("mine");
+    vi.spyOn(h.ports.fs, "writeText").mockRejectedValueOnce(new Error("disk full"));
     const slowPick = h.ports.fs.gateRead("/p/b.md");
     const switching = h.doc.openRecent("/p/b.md");
     await settle();
-    h.content.type("mine");
     h.ports.fs.files.get(PATH)!.text = "external";
     holdQuestion(h);
     h.ports.fs.emit(PATH);

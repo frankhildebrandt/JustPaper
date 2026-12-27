@@ -103,7 +103,7 @@ export function bindDocument(
   });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
-  const fileOps = bindFileOps({ store, fs, dialogs, buffer, saving, carets, history });
+  const fileOps = bindFileOps({ store, fs, dialogs, buffer, queue, saving, carets, history });
   const navigation = bindProjectNavigation({
     store,
     fs,

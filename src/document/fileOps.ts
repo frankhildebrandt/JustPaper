@@ -1,6 +1,7 @@
 import {
   applyForgetRecent,
   applyNew,
+  isDirty,
   recordSnapshot,
   applyOpenFolder,
   applyOpenTypstDocument,
@@ -15,6 +16,7 @@ import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
 import type { SessionStore } from "./sessionStore";
+import type { WriteQueue } from "./writeQueue";
 
 const DOCUMENT_START_LINE = 1;
 
@@ -34,6 +36,7 @@ type FileOpsDeps = {
   fs: FileSystemPort;
   dialogs: DialogPort;
   buffer: EditorBuffer;
+  queue: WriteQueue;
   saving: Saving;
   carets: CaretMemory;
   history: NavigationHistory;
@@ -44,7 +47,18 @@ type FileOpsDeps = {
  * writes and asks about unsaved changes, so no edit is lost on the way.
  */
 export function bindFileOps(deps: FileOpsDeps): FileOps {
-  const { store, fs, dialogs, buffer, saving, carets, history } = deps;
+  const { store, fs, dialogs, buffer, queue, saving, carets, history } = deps;
+  let latestRequest = 0;
+
+  /**
+   * Starts a request to open a file; the returned check says whether no later
+   * one has replaced it.
+   */
+  const startRequest = (): (() => boolean) => {
+    latestRequest += 1;
+    const request = latestRequest;
+    return () => request === latestRequest;
+  };
 
   /**
    * Reads a file to open, forgetting it from recents unless it was merely too large.
@@ -76,15 +90,6 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     buffer.content.revealCaret();
   };
 
-  const adopt = async (path: string, caretLine?: number): Promise<boolean> => {
-    const raw = await readForOpening(path);
-    if (raw === undefined) {
-      return false;
-    }
-    show(path, raw, caretLine);
-    return true;
-  };
-
   const resetToUntitled = (): void => {
     const previous = store.get();
     buffer.load("", { lineEnding: "\n" });
@@ -100,7 +105,42 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     return saving.confirmProceed();
   };
 
+  const unsavedText = (): string | null =>
+    isDirty(store.get(), buffer.text()) ? buffer.text() : null;
+
+  /**
+   * Replaces the open document with the file at `path`. Text typed while that
+   * file was being read is settled like any other, and the file read again. The
+   * exchange is a queue step, so that no write is under way when it happens.
+   */
+  const adopt = async (
+    path: string,
+    isLatest: () => boolean,
+    caretLine?: number,
+  ): Promise<boolean> => {
+    while (isLatest() && (await settle())) {
+      const discarded = unsavedText();
+      const raw = await readForOpening(path);
+      if (raw === undefined) {
+        return false;
+      }
+      const shown = await queue.run(async () => {
+        const unsaved = unsavedText();
+        if (!isLatest() || (unsaved !== null && unsaved !== discarded)) {
+          return false;
+        }
+        show(path, raw, caretLine);
+        return true;
+      });
+      if (shown) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const switchTo = async (path: string, caretLine?: number): Promise<boolean> => {
+    const isLatest = startRequest();
     await saving.flushPending();
     if (store.get().path === path) {
       if (caretLine !== undefined) {
@@ -110,10 +150,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       buffer.content.focus();
       return true;
     }
-    if (!(await saving.confirmProceed())) {
-      return false;
-    }
-    return adopt(path, caretLine);
+    return adopt(path, isLatest, caretLine);
   };
 
   /**
@@ -135,12 +172,9 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   const openDocument = async (): Promise<void> => {
-    if (!(await settle())) {
-      return;
-    }
     const path = await dialogs.pickFile("document");
     if (path !== null) {
-      await adopt(path, DOCUMENT_START_LINE);
+      await adopt(path, startRequest(), DOCUMENT_START_LINE);
     }
   };
 
@@ -165,15 +199,9 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
 
   const openTypstDocument = async (): Promise<void> => {
     const path = await dialogs.pickFile("typst");
-    if (path === null || !(await settle())) {
-      return;
+    if (path !== null && (await adopt(path, startRequest(), DOCUMENT_START_LINE))) {
+      store.set(applyOpenTypstDocument(store.get(), path));
     }
-    const raw = await readForOpening(path);
-    if (raw === undefined) {
-      return;
-    }
-    store.set(applyOpenTypstDocument(store.get(), path));
-    show(path, raw, DOCUMENT_START_LINE);
   };
 
   const ensureEmptyFile = async (path: string): Promise<boolean> => {
