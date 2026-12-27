@@ -1,6 +1,6 @@
 import { bindDebounce } from "../debounce";
 import type { EditorBuffer } from "./editorBuffer";
-import { saveStoredSession } from "./persistence";
+import { loadRecents, loadStoredSession, saveStoredSession } from "./persistence";
 import type { KeyValueStore } from "./ports";
 import type { SessionStore } from "./sessionStore";
 
@@ -16,17 +16,21 @@ type CaretMemoryDeps = {
   store: SessionStore;
   storage: KeyValueStore;
   buffer: EditorBuffer;
-  initial: Record<string, number>;
 };
 
-/** Track movements immediately so a fast file switch cannot lose the previous caret. */
+/**
+ * Track movements immediately so a fast file switch cannot lose the previous
+ * caret. Storage is shared by all windows, so a save only overrides the carets
+ * this window has moved.
+ */
 export function bindCaretMemory({
   store,
   storage,
   buffer,
-  initial,
 }: CaretMemoryDeps): CaretMemory {
-  const carets = new Map(Object.entries(initial));
+  const carets = new Map<string, number>();
+
+  const storedCarets = () => loadStoredSession(storage)?.carets ?? {};
 
   function capture(): boolean {
     const { path } = store.get();
@@ -37,20 +41,19 @@ export function bindCaretMemory({
 
   function save(): void {
     const { path, recents, projectRoot, typstMain } = store.get();
-    for (const file of carets.keys()) {
-      if (file !== path && !recents.includes(file)) carets.delete(file);
-    }
+    const kept = new Set([path, ...recents, ...loadRecents(storage)]);
+    const merged = Object.entries({ ...storedCarets(), ...Object.fromEntries(carets) });
     saveStoredSession(storage, {
       root: projectRoot,
       lastFile: path,
-      carets: Object.fromEntries(carets),
+      carets: Object.fromEntries(merged.filter(([file]) => kept.has(file))),
       typstMain,
     });
   }
 
   const debounced = bindDebounce(save, CARET_PERSIST_DELAY_MS);
   return {
-    offsetFor: (path) => carets.get(path) ?? 0,
+    offsetFor: (path) => carets.get(path) ?? storedCarets()[path] ?? 0,
     onCaretMoved() {
       if (capture()) debounced.schedule();
     },

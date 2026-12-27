@@ -13,6 +13,7 @@ type CheckEntry = {
   kind: "check";
   id: string;
   text: string;
+  accelerator?: string;
   checked: boolean;
   run: () => void;
 };
@@ -46,17 +47,29 @@ export type Choice<T> = {
 export const separator: SeparatorEntry = { kind: "separator" };
 
 /**
- * Returns the keyboard shortcuts of every action that has an accelerator,
+ * Returns the keyboard shortcuts of every entry that has an accelerator,
  * used where the native menu bar does not dispatch them (Windows popup).
  */
 export function shortcutsOf(submenus: readonly SubmenuSpec[]): MenuShortcut[] {
   return submenus.flatMap((submenu) =>
     submenu.entries.flatMap((entry) =>
-      entry.kind === "action" && entry.accelerator !== undefined && entry.run !== undefined
+      (entry.kind === "action" || entry.kind === "check") && entry.accelerator !== undefined && entry.run !== undefined
         ? [{ accelerator: entry.accelerator, run: entry.run }]
         : [],
     ),
   );
+}
+
+/**
+ * Runs the entry with this `id`, if it still exists.
+ */
+export function runEntry(submenus: readonly SubmenuSpec[], id: string): void {
+  for (const entry of submenus.flatMap((submenu) => submenu.entries)) {
+    if ((entry.kind === "action" || entry.kind === "check") && entry.id === id) {
+      entry.run?.();
+      return;
+    }
+  }
 }
 
 /**

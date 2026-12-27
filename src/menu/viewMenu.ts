@@ -1,68 +1,94 @@
-import type { HighlightModeBinding } from "../highlightMode";
-import type { ParagraphNavBinding } from "../paragraphNav";
-import type { ParserModeBinding } from "../parserMode";
-import type { SettingsBinding } from "../settings";
+import type { PaperEditor } from "../markdown/editor";
+import { DEFAULT_SETTINGS, type SettingsBinding } from "../settings";
 import {
   APPEARANCE_CHOICES,
   COLOR_CHOICES,
   FONT_CHOICES,
   HIGHLIGHT_CHOICES,
-  PARSER_CHOICES,
   VIEW_CHOICES,
 } from "../settingsChoices";
-import type { ViewModeBinding } from "../viewMode";
 import { toggleNativeFullscreen } from "../windowChrome";
 import { radioEntries, separator, type SubmenuSpec } from "./spec";
 
 type ViewMenuDeps = {
-  view: ViewModeBinding;
-  parser: ParserModeBinding;
-  highlight: HighlightModeBinding;
-  paragraphNav: ParagraphNavBinding;
   settings: SettingsBinding;
+  editor: Pick<PaperEditor, "isReading" | "setReading">;
   windows: boolean;
-  refresh: () => void;
 };
 
+/** Picks the neighbouring font size and stops at both ends. */
+function stepFontSize(settings: SettingsBinding, step: 1 | -1): void {
+  const index = FONT_CHOICES.findIndex(({ value }) => value === settings.get().fontSize);
+  const next = FONT_CHOICES[index + step];
+  if (next !== undefined) {
+    settings.update({ fontSize: next.value });
+  }
+}
+
 /**
- * Describes the View menu. Each pick goes through `settings`, which applies,
- * persists, and announces it; `refresh` re-syncs check marks for the
- * paragraph-nav toggle, which lives outside the settings.
+ * Describes the View menu. Reading mode belongs to the open window; every
+ * other pick goes through `settings`, which applies, persists, and announces it.
  */
-export function viewMenuSpec(deps: ViewMenuDeps): SubmenuSpec {
-  const { settings } = deps;
+export function viewMenuSpec({ settings, editor, windows }: ViewMenuDeps): SubmenuSpec {
   const current = settings.get();
   return {
     text: "Darstellung",
     entries: [
-      ...radioEntries(VIEW_CHOICES, deps.view.getViewMode(), settings.setViewMode),
+      {
+        kind: "check",
+        id: "view-reading",
+        text: "Lesemodus",
+        accelerator: "Shift+CmdOrCtrl+R",
+        checked: editor.isReading(),
+        run: () => editor.setReading(!editor.isReading()),
+      },
+      {
+        kind: "check",
+        id: "view-formatted",
+        text: "Formatierte Ansicht",
+        accelerator: "Shift+CmdOrCtrl+M",
+        checked: current.formatted,
+        run: () => settings.update({ formatted: !settings.get().formatted }),
+      },
       separator,
-      ...radioEntries(PARSER_CHOICES, deps.parser.getParserMode(), settings.setParserMode),
+      ...radioEntries(VIEW_CHOICES, current.viewMode, (viewMode) => settings.update({ viewMode })),
       separator,
-      ...radioEntries(HIGHLIGHT_CHOICES, deps.highlight.getHighlightMode(), settings.setHighlightMode),
+      ...radioEntries(HIGHLIGHT_CHOICES, current.highlightMode, (highlightMode) =>
+        settings.update({ highlightMode }),
+      ),
       separator,
       {
         kind: "check",
         id: "view-paragraph-nav",
         text: "Absatzmarkierungen",
-        checked: deps.paragraphNav.isEnabled(),
-        run: () => {
-          deps.paragraphNav.setEnabled(!deps.paragraphNav.isEnabled());
-          deps.refresh();
-        },
+        checked: current.paragraphNav,
+        run: () => settings.update({ paragraphNav: !settings.get().paragraphNav }),
+      },
+      {
+        kind: "check",
+        id: "view-status-bar",
+        text: "Statuszeile",
+        checked: current.statusBar,
+        run: () => settings.update({ statusBar: !settings.get().statusBar }),
       },
       separator,
-      ...radioEntries(FONT_CHOICES, current.fontSize, settings.setFontSize),
+      { kind: "action", id: "font-bigger", text: "Schrift vergrößern", accelerator: "CmdOrCtrl+NumpadAdd", run: () => stepFontSize(settings, 1) },
+      { kind: "action", id: "font-smaller", text: "Schrift verkleinern", accelerator: "CmdOrCtrl+-", run: () => stepFontSize(settings, -1) },
+      { kind: "action", id: "font-reset", text: "Standardgröße", accelerator: "CmdOrCtrl+0", run: () => settings.update({ fontSize: DEFAULT_SETTINGS.fontSize }) },
       separator,
-      ...radioEntries(COLOR_CHOICES, current.highlightColor, settings.setHighlightColor),
+      ...radioEntries(COLOR_CHOICES, current.highlightColor, (highlightColor) =>
+        settings.update({ highlightColor }),
+      ),
       separator,
-      ...radioEntries(APPEARANCE_CHOICES, current.appearance, settings.setAppearance),
+      ...radioEntries(APPEARANCE_CHOICES, current.appearance, (appearance) =>
+        settings.update({ appearance }),
+      ),
       separator,
       {
         kind: "action",
         id: "view-fullscreen",
         text: "Vollbild",
-        accelerator: deps.windows ? "F11" : "Ctrl+Cmd+F",
+        accelerator: windows ? "F11" : "Ctrl+Cmd+F",
         run: () => void toggleNativeFullscreen(),
       },
     ],

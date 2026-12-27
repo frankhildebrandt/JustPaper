@@ -2,6 +2,7 @@ import {
   applyOpenFolder,
   applyOpenTypstDocument,
   createDocumentSession,
+  isDirty,
   type DocumentSession,
 } from "../documentSession";
 import { bindCaretMemory } from "./caretMemory";
@@ -56,6 +57,11 @@ function addListener<T>(listeners: Set<T>, listener: T): () => void {
   };
 }
 
+type BindOptions = {
+  /** Reopen the last file; off when the window was asked to show another one. */
+  restore?: boolean;
+};
+
 /**
  * Binds New / Open / Save / Save As / rename / recents / project navigation to
  * the editor content. `ports` default to the Tauri runtime, or to inert
@@ -64,15 +70,17 @@ function addListener<T>(listeners: Set<T>, listener: T): () => void {
 export function bindDocument(
   content: DocumentContent,
   ports: DocumentPorts = createDefaultPorts(),
+  { restore = true }: BindOptions = {},
 ): DocumentBinding {
   const { fs, dialogs, storage } = ports;
   const stored = loadStoredSession(storage);
   const store = createSessionStore(initialSession(loadRecents(storage), stored));
   const buffer = createEditorBuffer(content);
   const history = bindNavigationHistory();
-  const carets = bindCaretMemory({ store, storage, buffer, initial: stored?.carets ?? {} });
+  const carets = bindCaretMemory({ store, storage, buffer });
   const recentsListeners = new Set<() => void>();
   const sessionListeners = new Set<() => void>();
+  const stateListeners = new Set<() => void>();
 
   const diskSync = bindDiskSync({
     store,
@@ -110,6 +118,7 @@ export function bindDocument(
       saveRecents(storage, current.recents);
       recentsListeners.forEach((listener) => listener());
     }
+    stateListeners.forEach((listener) => listener());
     if (sameLocation(previous, current)) {
       return;
     }
@@ -140,7 +149,7 @@ export function bindDocument(
   void bindCloseGuard(ports.window, prepareToQuit, quitTasks).then((unlisten) => {
     unlistenClose = unlisten;
   });
-  if (stored?.lastFile) {
+  if (restore && stored?.lastFile) {
     void fileOps.restore(stored.lastFile);
   }
 
@@ -155,6 +164,10 @@ export function bindDocument(
     openRecent: async (path) => {
       await fileOps.switchTo(path);
     },
+    openFile: async (path, caretLine) => {
+      await fileOps.switchTo(path, caretLine);
+    },
+    openRoot: fileOps.openRoot,
     openProjectFile: navigation.openProjectFile,
     followWiki: navigation.followWiki,
     followTypstInclude: navigation.followTypstInclude,
@@ -167,12 +180,21 @@ export function bindDocument(
     projectRoot: () => store.get().projectRoot,
     typstMain: () => store.get().typstMain,
     recents: () => store.get().recents,
+    reloadRecents: () => {
+      const session = store.get();
+      const next = { ...session, recents: loadRecents(storage) };
+      if (!sameRecents(session, next)) {
+        store.set(next);
+      }
+    },
+    isDirty: () => isDirty(store.get(), buffer.text()),
     prepareToQuit,
     addQuitTask: (task) => addListener(quitTasks, task),
     goBack: () => history.hop("back", store.get().path, (path) => fileOps.switchTo(path)),
     goForward: () => history.hop("forward", store.get().path, (path) => fileOps.switchTo(path)),
     onRecentsChange: (listener) => addListener(recentsListeners, listener),
     onSessionChange: (listener) => addListener(sessionListeners, listener),
+    onStateChange: (listener) => addListener(stateListeners, listener),
     disconnect: (): void => {
       carets.persist();
       saving.autosave.cancel();
@@ -184,6 +206,7 @@ export function bindDocument(
       unlistenClose?.();
       recentsListeners.clear();
       sessionListeners.clear();
+      stateListeners.clear();
     },
   };
 }

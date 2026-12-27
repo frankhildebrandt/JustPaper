@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
 import { trackDownload } from "./downloadProgress";
@@ -8,7 +8,10 @@ import type { UpdatePorts } from "./updateController";
 /**
  * Wires the update controller to the Tauri updater, dialog, and process plugins.
  */
-export function createTauriUpdatePorts(prepareToQuit: () => Promise<boolean>): UpdatePorts {
+export function createTauriUpdatePorts(
+  prepareToQuit: () => Promise<boolean>,
+  isOnlyWindow: () => Promise<boolean>,
+): UpdatePorts {
   return {
     canSelfUpdate: () => invoke<boolean>("can_self_update"),
     check: async () => {
@@ -28,7 +31,16 @@ export function createTauriUpdatePorts(prepareToQuit: () => Promise<boolean>): U
         okLabel: "Aktualisieren",
         cancelLabel: "Später",
       }),
-    prepareToQuit,
+    prepareToQuit: async () => {
+      if (await isOnlyWindow()) {
+        return prepareToQuit();
+      }
+      await message("Bitte zuerst die anderen JustPaper-Fenster schließen.", {
+        title: "JustPaper",
+        kind: "info",
+      });
+      return false;
+    },
     relaunch,
     now: () => new Date(),
   };

@@ -1,0 +1,9 @@
+[[permission]]
+identifier = "allow-windows"
+description = "Open, describe, and close JustPaper windows."
+commands.allow = ["take_opening", "report_document", "open_window", "is_only_window", "quit_app"]
+
+[[permission]]
+identifier = "allow-grant-document-access"
+description = "Save and watch a document the user picked in a file dialog."
+commands.allow = ["grant_document_access"]

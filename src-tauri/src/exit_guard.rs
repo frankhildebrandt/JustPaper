@@ -1,10 +1,10 @@
 use tauri::{AppHandle, Manager, RunEvent, Runtime};
 
-const MAIN_WINDOW: &str = "main";
+use crate::windows;
 
 /**
- * Routes app-level quits (Dock, Cmd+Q, logout) through the main window's close
- * request, so the frontend can land autosaves and ask about unsaved changes.
+ * Routes app-level quits (Dock, Cmd+Q, logout) through every window's close
+ * request, so each frontend can land autosaves and ask about unsaved changes.
  */
 pub fn handle<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
     // Explicit exit codes (including an updater restart) must pass through.
@@ -14,8 +14,8 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
     else {
         return;
     };
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+    if !app.webview_windows().is_empty() {
         api.prevent_exit();
-        let _ = window.close();
+        windows::close_all(app);
     }
 }

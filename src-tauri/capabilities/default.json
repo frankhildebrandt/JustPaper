@@ -1,9 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
+  "description": "Capability for all editor windows",
   "windows": [
-    "main"
+    "main",
+    "paper-*"
   ],
   "permissions": [
     "core:default",
@@ -31,6 +32,8 @@
     "allow-search-project",
     "allow-read-project-notes",
     "allow-can-self-update",
+    "allow-windows",
+    "allow-grant-document-access",
     "updater:default",
     "process:allow-restart",
     {

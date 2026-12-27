@@ -10,7 +10,11 @@ export type PaletteItem = {
   title: string;
   detail?: string;
   tags?: readonly string[];
+  shortcut?: string;
 };
+
+/** How an item was picked: Mod-Enter and Mod-click ask for a new window. */
+export type PickMode = { newWindow: boolean };
 
 export type PaletteBinding = {
   open: (options: PaletteOpenOptions) => void;
@@ -21,7 +25,7 @@ export type PaletteBinding = {
 export type PaletteOpenOptions = {
   placeholder: string;
   load: (query: string) => Promise<PaletteItem[]> | PaletteItem[];
-  onPick: (item: PaletteItem) => void;
+  onPick: (item: PaletteItem, mode: PickMode) => void;
   /** Shown in the results area when `load` returns no items. */
   emptyText?: string;
 };
@@ -41,7 +45,10 @@ function resultsPageSize(results: HTMLElement): number {
 /**
  * Builds one result row; `onPick` runs on mouse down so focus stays put.
  */
-function itemRow(item: PaletteItem, onPick: (item: PaletteItem) => void): HTMLLIElement {
+function itemRow(
+  item: PaletteItem,
+  onPick: (item: PaletteItem, mode: PickMode) => void,
+): HTMLLIElement {
   const li = document.createElement("li");
   li.className = "palette-item";
   const title = document.createElement("span");
@@ -54,6 +61,12 @@ function itemRow(item: PaletteItem, onPick: (item: PaletteItem) => void): HTMLLI
     renderTagBadges(badges, item.tags);
     li.append(badges);
   }
+  if (item.shortcut) {
+    const shortcut = document.createElement("span");
+    shortcut.className = "palette-item-shortcut";
+    shortcut.textContent = item.shortcut;
+    li.append(shortcut);
+  }
   if (item.detail) {
     const detail = document.createElement("span");
     detail.className = "palette-item-detail";
@@ -62,9 +75,13 @@ function itemRow(item: PaletteItem, onPick: (item: PaletteItem) => void): HTMLLI
   }
   li.addEventListener("mousedown", (event) => {
     event.preventDefault();
-    onPick(item);
+    onPick(item, pickMode(event));
   });
   return li;
+}
+
+function pickMode(event: MouseEvent | KeyboardEvent): PickMode {
+  return { newWindow: event.metaKey || event.ctrlKey };
 }
 
 /**
@@ -119,11 +136,11 @@ export function bindPalette(
     }
   };
 
-  const pick = (item: PaletteItem): void => {
+  const pick = (item: PaletteItem, mode: PickMode): void => {
     if (!session || loadedQuery !== queryInput.value) return;
     const { onPick } = session;
     close();
-    onPick(item);
+    onPick(item, mode);
   };
 
   const moveActive = (next: number): void => {
@@ -156,12 +173,12 @@ export function bindPalette(
     moveActive(active);
   }
 
-  const pickActive = async (): Promise<void> => {
+  const pickActive = async (mode: PickMode): Promise<void> => {
     const id = revision;
     await typing.flush();
     if (id !== revision) return;
     await pending;
-    if (id === revision && items[active]) pick(items[active]);
+    if (id === revision && items[active]) pick(items[active], mode);
   };
 
   const onWheel = (event: WheelEvent): void => {
@@ -197,7 +214,7 @@ export function bindPalette(
         return;
       case "Enter":
         event.preventDefault();
-        void pickActive();
+        void pickActive(pickMode(event));
     }
   };
 

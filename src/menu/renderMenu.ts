@@ -26,7 +26,12 @@ async function renderEntry(
     case "native":
       return PredefinedMenuItem.new({ item: entry.item, text: entry.text });
     case "check": {
-      const item = await CheckMenuItem.new({ id: entry.id, text: entry.text, checked: entry.checked, action: entry.run });
+      const item = await CheckMenuItem.new({
+        id: entry.id,
+        text: entry.text,
+        accelerator: entry.accelerator,
+        checked: entry.checked,
+      });
       checkItems.set(entry.id, item);
       return item;
     }
@@ -36,13 +41,13 @@ async function renderEntry(
         text: entry.text,
         accelerator: entry.accelerator,
         enabled: entry.enabled,
-        action: entry.run,
       });
   }
 }
 
 /**
- * Creates native menu resources for `submenus`. `close` frees every resource
+ * Creates native menu resources for `submenus`. The items carry only their
+ * ids; the native side sends a chosen id to the focused window. `close` frees every resource
  * of this build so replaced menus do not pile up in the Tauri resource table.
  */
 export async function renderMenu(submenus: readonly SubmenuSpec[]): Promise<RenderedMenu> {

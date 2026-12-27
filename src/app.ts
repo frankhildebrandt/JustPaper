@@ -1,0 +1,338 @@
+import { bindAppMenu } from "./appMenu";
+import { bindDocument, type DocumentBinding } from "./document";
+import { documentLabel } from "./documentKind";
+import { coalesceToFrame } from "./editorEvents";
+import { bindFilenameBar } from "./filenameBar";
+import { extractFrontmatterTags } from "./frontmatterTags";
+import { filterByQuery } from "./fuzzyMatch";
+import { bindHighlightMode } from "./highlightMode";
+import { bindLinkHelper, type LinkHelperAnchor } from "./linkHelper";
+import { bindLinkHelperController } from "./linkHelperController";
+import { bindPaperEditor, type PaperEditor } from "./markdown/editor";
+import { documentDir } from "./markdown/imageSrc";
+import { menuCommands } from "./menu/commandItems";
+import { menuSpecs } from "./menu/menuSpecs";
+import { shortcutLabel } from "./menu/shortcutLabel";
+import type { SubmenuSpec } from "./menu/spec";
+import { bindPalette, type PaletteBinding } from "./palette";
+import { bindParagraphNav } from "./paragraphNav";
+import { bindProjectCommands, type ProjectCommands } from "./projectCommands";
+import { baseName } from "./projectPath";
+import { bindSettings } from "./settings";
+import { installSettingsPage } from "./settingsPage";
+import { bindStartHint } from "./startHint";
+import { bindStatusBar } from "./statusBar";
+import { bindTheme } from "./theme";
+import { bindUpdates } from "./updates/bindUpdates";
+import { bindViewMode } from "./viewMode";
+import {
+  applyChromePlatform,
+  bindFullscreenClass,
+  bindMaximizeClass,
+  bindTitleDoubleClick,
+  bindTrafficLights,
+  bindWindowChrome,
+  isWindowsChrome,
+} from "./windowChrome";
+import type { AppWindows, Opening } from "./windows/appWindows";
+
+const CARET_GAP_PX = 4;
+const FALLBACK_MIN_PX = 12;
+const FALLBACK_LEFT_PX = 24;
+const FALLBACK_TOP_PX = 48;
+
+function requiredElement<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) {
+    throw new Error(`Missing required element #${id}`);
+  }
+  return element as T;
+}
+
+/**
+ * Wires one window: editor, document, palettes, settings, menu, and chrome.
+ * `opening` replaces the restored session when the window was asked to show
+ * a particular file or folder.
+ */
+export function startApp(appWindows: AppWindows, opening: Opening | null): void {
+  const windows = isWindowsChrome();
+  const paper = requiredElement("paper");
+  const host = requiredElement("markdown");
+  const editor = bindPaperEditor(host);
+  const paragraphNav = bindParagraphNav(requiredElement("paragraph-nav"), editor);
+  const paperDoc = bindDocument(
+    {
+      getText: editor.getDocument,
+      setText: editor.setDocument,
+      getCaretOffset: editor.getCaretOffset,
+      setCaretOffset: editor.setCaretOffset,
+      revealCaret: editor.revealCaret,
+      focus: editor.focus,
+      onChange: editor.onChange,
+      onCaretOrDoc: editor.onCaretOrDoc,
+    },
+    undefined,
+    { restore: appWindows.isMain && opening === null },
+  );
+  const status = bindStatusBar(requiredElement("status-bar"), {
+    path: paperDoc.path,
+    projectRoot: paperDoc.projectRoot,
+    isDirty: paperDoc.isDirty,
+    text: editor.getDocument,
+    caret: editor.caretPosition,
+    kind: editor.kind,
+    label: () => documentLabel(paperDoc.path()),
+    isReading: editor.isReading,
+  });
+  const settings = bindSettings(bindTheme(document.documentElement), {
+    viewMode: bindViewMode(host, editor).setViewMode,
+    formatted: editor.setFormatted,
+    highlightMode: bindHighlightMode(editor).setHighlightMode,
+    paragraphNav: paragraphNav.setEnabled,
+    statusBar: status.setVisible,
+    markdownFeatures: editor.setMarkdownFeatures,
+    markdownGraphic: editor.setMarkdownGraphic,
+    typstFeatures: editor.setTypstFeatures,
+  });
+  editor.setWikiFollow((target) => void paperDoc.followWiki(target));
+  editor.setIncludeFollow((target) => void paperDoc.followTypstInclude(target));
+
+  const filename = installFilenameBar(editor, paperDoc);
+  const syncLinkHelper = installLinkHelper(paper, host, editor, paperDoc);
+  const palette = bindPalette(
+    requiredElement("palette"),
+    requiredElement("palette-query"),
+    requiredElement("palette-results"),
+  );
+  const project = bindProjectCommands(paperDoc, editor, palette, appWindows.open);
+  const updates = bindUpdates(settings, paperDoc, appWindows);
+  const settingsPage = installSettingsPage({
+    root: requiredElement("settings"),
+    background: [requiredElement("sheet"), requiredElement("link-helper")],
+    settings,
+    updates,
+    onClose: editor.focus,
+  });
+  const specs = (): SubmenuSpec[] =>
+    menuSpecs({
+      windows,
+      editor,
+      paperDoc,
+      project,
+      settings,
+      appWindows,
+      openSettings: settingsPage.open,
+      openCommands: () => openCommands(palette, specs, windows),
+    });
+  const menu = bindAppMenu(specs, appWindows);
+  const refreshStartHint = installStartHint(editor, paperDoc, project, windows);
+
+  const showDocumentKind = (): void => {
+    paper.dataset.kind = editor.kind();
+  };
+  const reportDocument = coalesceToFrame(() => {
+    appWindows.report({
+      path: paperDoc.path(),
+      title: windowTitle(paperDoc),
+      blank: isBlank(paperDoc),
+    });
+  }).schedule;
+  const syncDocument = (): void => {
+    editor.setPath(paperDoc.path());
+    editor.setAssetBase(documentDir(paperDoc.path()), paperDoc.projectRoot());
+    showDocumentKind();
+    filename.sync();
+    refreshStartHint();
+    status.refresh();
+    reportDocument();
+  };
+
+  paperDoc.onSessionChange(() => {
+    syncDocument();
+    syncLinkHelper.forgetFiles();
+    menu.rebuild();
+  });
+  paperDoc.onRecentsChange(() => {
+    refreshStartHint();
+    menu.rebuild();
+  });
+  paperDoc.onStateChange(status.refresh);
+  editor.onCaretOrDoc(status.refresh);
+  editor.onChange(() => {
+    filename.syncTags();
+    refreshStartHint();
+    reportDocument();
+  });
+  editor.onSurfaceChange(() => {
+    status.refresh();
+    menu.refreshChecks();
+  });
+  settings.onChange(menu.refreshChecks);
+  syncDocument();
+
+  const adoptSharedState = (): void => {
+    settings.reload();
+    paperDoc.reloadRecents();
+  };
+  window.addEventListener("storage", adoptSharedState);
+  appWindows.onFocus(() => {
+    adoptSharedState();
+    menu.rebuild();
+  });
+
+  const show = (next: Opening): void => {
+    void (next.isFolder
+      ? paperDoc.openRoot(next.path)
+      : paperDoc.openFile(next.path, next.line ?? undefined));
+  };
+  appWindows.onOpening(show);
+  if (opening) {
+    show(opening);
+  }
+
+  installWindowChrome(paper, filename.layout);
+  editor.focus();
+}
+
+/** Whether the window still shows an untouched, untitled document. */
+function isBlank(paperDoc: DocumentBinding): boolean {
+  return paperDoc.path() === null && !paperDoc.isDirty();
+}
+
+/** "file — project", so window lists can tell the windows apart. */
+function windowTitle(paperDoc: DocumentBinding): string {
+  const path = paperDoc.path();
+  const root = paperDoc.projectRoot();
+  const file = path === null ? "Neues Dokument" : baseName(path);
+  return root === null ? file : `${file} — ${baseName(root)}`;
+}
+
+/**
+ * Opens the command palette with every menu command.
+ */
+function openCommands(palette: PaletteBinding, specs: () => SubmenuSpec[], windows: boolean): void {
+  const commands = menuCommands(specs(), windows);
+  palette.open({
+    placeholder: "Befehl suchen",
+    emptyText: "Kein passender Befehl",
+    load: (query) => filterByQuery(commands.map(({ item }) => item), query, ({ title }) => title),
+    onPick: (picked) => commands.find(({ item }) => item.id === picked.id)?.run(),
+  });
+}
+
+/**
+ * Shows the file name and its tags above the text and at the top edge.
+ */
+function installFilenameBar(editor: PaperEditor, paperDoc: DocumentBinding) {
+  const targets = (row: string, input: string, tags: string) => ({
+    row: requiredElement(row),
+    input: requiredElement<HTMLInputElement>(input),
+    tags: requiredElement(tags),
+  });
+  const bar = bindFilenameBar(
+    targets("filename-flow-row", "filename", "filename-tags"),
+    (name) => paperDoc.rename(name),
+    targets("filename-peek-row", "filename-peek", "filename-peek-tags"),
+    (heightPx) => {
+      requiredElement("paper").style.setProperty("--filename-height", `${heightPx}px`);
+    },
+  );
+  bar.setScroller(editor.scrollElement);
+  const syncTags = (): void => {
+    bar.setTags(editor.kind() === "code" ? [] : extractFrontmatterTags(editor.getDocument()));
+  };
+  return {
+    sync: (): void => {
+      bar.setPath(paperDoc.path());
+      syncTags();
+    },
+    syncTags,
+    layout: bar.sync,
+  };
+}
+
+/**
+ * Offers project notes while a `[[` link is being typed.
+ */
+function installLinkHelper(
+  paper: HTMLElement,
+  host: HTMLElement,
+  editor: PaperEditor,
+  paperDoc: DocumentBinding,
+): { forgetFiles: () => void } {
+  const controller = bindLinkHelperController({
+    editor,
+    hasProject: () => paperDoc.projectRoot() !== null,
+    listFiles: paperDoc.listFiles,
+    anchor: caretAnchor(paper, host, editor),
+    createView: (onPick) =>
+      bindLinkHelper(requiredElement("link-helper"), requiredElement("link-helper-results"), onPick),
+  });
+  const sync = coalesceToFrame(controller.sync).schedule;
+  editor.setLinkHelperKeys(controller.handleKey);
+  editor.onCaretOrDoc(sync);
+  editor.onSurfaceChange(sync);
+  editor.onScroll(sync);
+  return controller;
+}
+
+/**
+ * Returns a function that places the link helper just below the caret,
+ * relative to the paper, or near the editor's top-left without a caret box.
+ */
+function caretAnchor(
+  paper: HTMLElement,
+  host: HTMLElement,
+  editor: Pick<PaperEditor, "caretScreenBox">,
+): () => LinkHelperAnchor {
+  return () => {
+    const paperBox = paper.getBoundingClientRect();
+    const box = editor.caretScreenBox();
+    if (box) {
+      return { left: box.left - paperBox.left, top: box.bottom - paperBox.top + CARET_GAP_PX };
+    }
+    const hostBox = host.getBoundingClientRect();
+    return {
+      left: Math.max(FALLBACK_MIN_PX, hostBox.left - paperBox.left + FALLBACK_LEFT_PX),
+      top: Math.max(FALLBACK_MIN_PX, hostBox.top - paperBox.top + FALLBACK_TOP_PX),
+    };
+  };
+}
+
+/**
+ * Shows recent files and the main commands while the sheet is empty.
+ */
+function installStartHint(
+  editor: PaperEditor,
+  paperDoc: DocumentBinding,
+  project: ProjectCommands,
+  windows: boolean,
+): () => void {
+  const label = (accelerator: string) => shortcutLabel(accelerator, windows);
+  return bindStartHint(requiredElement("start-hint"), {
+    isBlank: () => isBlank(paperDoc) && editor.getDocument() === "",
+    recents: paperDoc.recents,
+    openRecent: (path) => void paperDoc.openRecent(path),
+    commands: [
+      { text: "Datei öffnen", shortcut: label("CmdOrCtrl+O"), run: () => void paperDoc.open() },
+      { text: "Ordner öffnen", shortcut: label("Shift+CmdOrCtrl+O"), run: () => void paperDoc.openFolder() },
+      { text: "Datei im Projekt suchen", shortcut: label("CmdOrCtrl+P"), run: project.quickOpen },
+    ],
+  });
+}
+
+function installWindowChrome(paper: HTMLElement, onChange: () => void): void {
+  applyChromePlatform();
+  bindWindowChrome(document.documentElement, requiredElement("window-chrome"), {
+    reveal: [requiredElement("filename-peek-row")],
+    onChange,
+  });
+  bindTrafficLights({
+    close: requiredElement("window-close"),
+    minimize: requiredElement("window-minimize"),
+    zoom: requiredElement("window-zoom"),
+  });
+  bindMaximizeClass(requiredElement("window-zoom"));
+  bindTitleDoubleClick(requiredElement("title-drag"));
+  bindFullscreenClass(paper);
+}

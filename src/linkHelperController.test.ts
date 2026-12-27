@@ -87,11 +87,11 @@ it("retries after a read error and keeps Escape effective across pending refresh
   expect(helper.items()).toEqual(["A.md"]);
 });
 
-it("cannot insert a stale suggestion after switching to plain text before the next frame", async () => {
+it("cannot insert a stale suggestion after switching to a source file before the next frame", async () => {
   const helper = setup(async () => ["A.md"]);
   helper.sync();
   await flush();
-  helper.editor.setParserMode("plain");
+  helper.editor.setPath("main.lua");
   helper.results.firstElementChild!.dispatchEvent(new MouseEvent("mousedown"));
   expect(helper.editor.getDocument()).toBe("See [[");
   expect(helper.items()).toEqual([]);

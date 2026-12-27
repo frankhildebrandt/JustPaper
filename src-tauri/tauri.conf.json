@@ -70,8 +70,35 @@
     "targets": "all",
     "copyright": "Copyright (C) 2026 Frank Hildebrandt",
     "category": "Productivity",
-    "shortDescription": "A frameless typewriter on a sheet of paper",
-    "longDescription": "JustPaper is a quiet writing app: one sheet of paper, local markdown and Typst files, and an optional project folder with palettes and wikilinks.",
+    "resources": {
+      "HyprTools.json": "HyprTools.json"
+    },
+    "fileAssociations": [
+      {
+        "name": "Markdown",
+        "ext": ["md", "markdown"],
+        "contentTypes": ["net.daringfireball.markdown"],
+        "mimeType": "text/markdown",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "name": "Typst",
+        "ext": ["typ"],
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "name": "Text",
+        "ext": ["txt", "lua", "json", "toml", "yaml", "yml", "sh", "zsh", "conf", "ini", "log"],
+        "contentTypes": ["public.plain-text", "public.source-code", "public.script"],
+        "mimeType": "text/plain",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ],
+    "shortDescription": "A text editor on a sheet of paper",
+    "longDescription": "JustPaper is a quiet text editor: one sheet of paper per window for Markdown, Typst, configuration, and source files, with project search, palettes, and wikilinks.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

@@ -1,6 +1,10 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { Compartment, EditorState } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
+import { offsetAtLine } from "../caret";
+import { codeExtensions } from "../code/codeExtensions";
+import { documentKind, type DocumentKind } from "../documentKind";
 import type { HighlightMode } from "../highlightMode";
 import { revealCaretLine, type TypewriterTarget } from "../typewriter";
 import type { TypstFeatures } from "../typst/features";
@@ -8,20 +12,21 @@ import { loadDocument } from "./documentLoad";
 import {
   assetBaseField,
   featuresField,
+  formattedField,
   graphicField,
   highlightModeField,
-  languageField,
+  kindField,
   pointerSelectingField,
   setAssetBaseEffect,
   setFeaturesEffect,
+  setFormattedEffect,
   setGraphicEffect,
   setHighlightModeEffect,
-  setLanguageEffect,
+  setKindEffect,
   setShowMarks,
   setTypstFeaturesEffect,
   showMarksField,
   typstFeaturesField,
-  type PaperLanguage,
 } from "./editorFields";
 import { paperTheme } from "./editorTheme";
 import type { MarkdownFeatures } from "./features";
@@ -30,58 +35,83 @@ import { graphicNavKeymap } from "./graphicArrowNav";
 import { applyHeadingCssVars } from "./headingStyle";
 import { highlightDecorations } from "./highlightDecorations";
 import { linkFollowClick, linkFollowKey, type LinkFollowHandlers } from "./linkFollow";
+import { continueListKey } from "./listContinuation";
 import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
+import { searchExtensions } from "./search";
 import { syntaxDecorations } from "./syntaxDecorations";
 import { headingKeymap, toggleTodoKey } from "./syntaxKeymap";
-
-type PaperSurface = "edit" | "view";
+import { tabKey } from "./tabKey";
 
 type CaretScreenBox = {
   left: number;
   bottom: number;
 };
 
-type MarkdownEditor = {
+type LinkHelperKeys = (key: string) => boolean;
+type FollowLink = (target: string) => void;
+
+export type CaretPosition = {
+  line: number;
+  column: number;
+};
+
+export type PaperEditor = {
+  /** Adapts syntax, layout, and helpers to the file at `path`. */
+  setPath: (path: string | null) => void;
+  kind: () => DocumentKind;
   getDocument: () => string;
-  setDocument: (text: string, caret?: number, resetUndo?: boolean) => void;
+  setDocument: (text: string, caretLine?: number, resetUndo?: boolean) => void;
   getCaretOffset: () => number;
   setCaretOffset: (offset: number) => void;
+  caretPosition: () => CaretPosition;
   isSelectionEmpty: () => boolean;
   caretScreenBox: () => CaretScreenBox | null;
   replaceRange: (from: number, to: number, text: string) => void;
   offsetAtClientPoint: (clientX: number, clientY: number) => number | undefined;
   revealCaret: () => void;
-  setSurface: (language: PaperLanguage, surface: PaperSurface) => void;
+  isReading: () => boolean;
+  setReading: (reading: boolean) => void;
+  setFormatted: (formatted: boolean) => void;
   setHighlightMode: (mode: HighlightMode) => void;
-  setFeatures: (features: MarkdownFeatures) => void;
+  setMarkdownFeatures: (features: MarkdownFeatures) => void;
+  setMarkdownGraphic: (enabled: boolean) => void;
   setTypstFeatures: (features: TypstFeatures) => void;
   setAssetBase: (dir: string | null, projectRoot?: string | null) => void;
-  setGraphic: (enabled: boolean) => void;
-  setLinkHelperKeys: (handler: ((key: string) => boolean) | undefined) => void;
-  layoutElement: HTMLElement;
+  setLinkHelperKeys: (handler: LinkHelperKeys | undefined) => void;
+  setWikiFollow: (handler: FollowLink | undefined) => void;
+  setIncludeFollow: (handler: FollowLink | undefined) => void;
+  openSearch: () => void;
+  openGotoLine: () => void;
+  scrollElement: HTMLElement;
   typewriterTarget: TypewriterTarget;
   onChange: (listener: () => void) => () => void;
-  setWikiFollow: (handler: ((target: string) => void) | undefined) => void;
-  setIncludeFollow: (handler: ((target: string) => void) | undefined) => void;
+  onCaretOrDoc: (listener: () => void) => () => void;
+  /** Reports a new document kind or a switch between editing and reading. */
+  onSurfaceChange: (listener: () => void) => () => void;
+  onScroll: (listener: () => void) => () => void;
+  onWheel: (listener: () => void) => () => void;
   focus: () => void;
   destroy: () => void;
 };
 
 /**
- * Mounts the paper editor: CodeMirror with markdown or Typst syntax
- * decorations from the language backend, graphic widgets, typewriter
- * scrolling hooks and link following.
+ * Mounts the paper editor: one CodeMirror view for Markdown, Typst, plain
+ * text, and source code. The language backend supplies decorations and links;
+ * source files add line numbers and highlighting.
  */
-export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
+export function bindPaperEditor(parent: HTMLElement): PaperEditor {
   applyHeadingCssVars(parent);
   const editable = new Compartment();
   const undoHistory = new Compartment();
+  const codeSupport = new Compartment();
   const caretListeners = new Set<() => void>();
   const changeListeners = new Set<() => void>();
+  const surfaceListeners = new Set<() => void>();
   const linkHandlers: LinkFollowHandlers = {};
-  let linkHelperKeys: ((key: string) => boolean) | undefined;
+  let linkHelperKeys: LinkHelperKeys | undefined;
+  let reading = false;
 
   const view = new EditorView({
     parent,
@@ -94,7 +124,8 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
         typstFeaturesField,
         assetBaseField,
         graphicField,
-        languageField,
+        kindField,
+        formattedField,
         goalColumnField,
         syntaxDecorations,
         highlightModeField,
@@ -105,27 +136,27 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
         keymap.of([
           linkFollowKey(linkHandlers),
           toggleTodoKey,
+          continueListKey,
+          tabKey,
           ...defaultKeymap,
           ...historyKeymap,
         ]),
+        searchExtensions(),
         drawSelection({ cursorBlinkRate: 2000 }),
         EditorView.lineWrapping,
         EditorState.tabSize.of(4),
-        EditorView.contentAttributes.of({ spellcheck: "false" }),
-        editable.of(surfaceEditability(true)),
+        EditorView.contentAttributes.of({ spellcheck: "false", "aria-label": "Text" }),
+        codeSupport.of([]),
+        editable.of(editability(true)),
         paperTheme,
         EditorView.mouseSelectionStyle.of(paperMouseSelectionStyle),
         linkFollowClick(linkHandlers),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
-            for (const listener of changeListeners) {
-              listener();
-            }
+            notify(changeListeners);
           }
           if (update.docChanged || update.selectionSet) {
-            for (const listener of caretListeners) {
-              listener();
-            }
+            notify(caretListeners);
           }
         }),
       ],
@@ -151,37 +182,53 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
   };
   view.contentDOM.addEventListener("keydown", onLinkHelperKeyDown, true);
 
-  const typewriterTarget: TypewriterTarget = {
-    scrollElement: view.scrollDOM,
-    isFocused: () => view.hasFocus,
-    measureCaretTopPx: () => measureMarkdownCaretTopPx(view),
-    onCaretMoved: (handler: () => void): (() => void) => {
-      caretListeners.add(handler);
-      return () => {
-        caretListeners.delete(handler);
-      };
-    },
-  };
+  const onCaretOrDoc = (listener: () => void): (() => void) => subscribe(caretListeners, listener);
 
   return {
+    setPath: (path) => {
+      const kind = documentKind(path);
+      view.dispatch({
+        effects: [
+          setKindEffect.of(kind),
+          codeSupport.reconfigure(
+            kind === "code" && path !== null ? codeExtensions(path, docSource(view.state.doc)) : [],
+          ),
+        ],
+      });
+      notify(surfaceListeners);
+    },
+    kind: () => view.state.field(kindField),
     getDocument: () => docSource(view.state.doc),
-    setDocument: (text, caret, resetUndo) =>
-      loadDocument(view, text, caret, resetUndo ? undoHistory : undefined),
+    setDocument: (text, caretLine, resetUndo) =>
+      loadDocument(
+        view,
+        text,
+        caretLine === undefined ? undefined : offsetAtLine(text, caretLine),
+        resetUndo ? undoHistory : undefined,
+      ),
     getCaretOffset: () => view.state.selection.main.head,
-    setCaretOffset: (offset: number): void => {
+    setCaretOffset: (offset) => {
       const caret = Math.min(Math.max(offset, 0), view.state.doc.length);
       view.dispatch({ selection: { anchor: caret } });
     },
-    isSelectionEmpty: (): boolean => view.state.selection.main.empty,
-    caretScreenBox: (): CaretScreenBox | null => {
-      const caret = view.state.selection.main.head;
-      const box = view.coordsAtPos(caret) ?? view.coordsAtPos(Math.max(0, caret - 1));
-      if (!box) {
+    caretPosition: () => {
+      const { head } = view.state.selection.main;
+      const line = view.state.doc.lineAt(head);
+      return { line: line.number, column: head - line.from + 1 };
+    },
+    isSelectionEmpty: () => view.state.selection.main.empty,
+    caretScreenBox: () => {
+      if (reading) {
         return null;
       }
-      return { left: box.left, bottom: box.bottom };
+      const caret = view.state.selection.main.head;
+      const box = view.coordsAtPos(caret) ?? view.coordsAtPos(Math.max(0, caret - 1));
+      return box && { left: box.left, bottom: box.bottom };
     },
-    replaceRange: (from: number, to: number, text: string): void => {
+    replaceRange: (from, to, text) => {
+      if (reading) {
+        return;
+      }
       const insertFrom = Math.max(0, Math.min(from, view.state.doc.length));
       const insertTo = Math.max(insertFrom, Math.min(to, view.state.doc.length));
       view.dispatch({
@@ -189,54 +236,66 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
         selection: { anchor: insertFrom + text.length },
       });
     },
-    offsetAtClientPoint: (clientX: number, clientY: number): number | undefined => {
-      return view.posAtCoords({ x: clientX, y: clientY }) ?? undefined;
+    offsetAtClientPoint: (clientX, clientY) =>
+      view.posAtCoords({ x: clientX, y: clientY }) ?? undefined,
+    revealCaret: () => {
+      revealCaretLine(view.scrollDOM, measureEditorCaretTopPx(view));
     },
-    revealCaret: (): void => {
-      revealCaretLine(view.scrollDOM, measureMarkdownCaretTopPx(view));
-    },
-    setSurface: (language, surface): void => {
-      const showMarks = surface === "edit";
+    isReading: () => reading,
+    setReading: (next) => {
+      reading = next;
+      parent.classList.toggle("is-reading", reading);
       view.dispatch({
-        effects: [
-          editable.reconfigure(surfaceEditability(showMarks)),
-          setLanguageEffect.of(language),
-          setShowMarks.of(showMarks),
-        ],
+        effects: [editable.reconfigure(editability(!reading)), setShowMarks.of(!reading)],
       });
+      notify(surfaceListeners);
     },
-    setHighlightMode: (mode: HighlightMode): void => {
+    setFormatted: (formatted) => {
+      view.dispatch({ effects: setFormattedEffect.of(formatted) });
+    },
+    setHighlightMode: (mode) => {
       view.dispatch({ effects: setHighlightModeEffect.of(mode) });
     },
-    setFeatures: (features: MarkdownFeatures): void => {
+    setMarkdownFeatures: (features) => {
       view.dispatch({ effects: setFeaturesEffect.of(features) });
     },
-    setTypstFeatures: (features: TypstFeatures): void => {
-      view.dispatch({ effects: setTypstFeaturesEffect.of(features) });
-    },
-    setAssetBase: (dir: string | null, projectRoot: string | null = null): void => {
-      view.dispatch({ effects: setAssetBaseEffect.of({ dir, projectRoot }) });
-    },
-    setGraphic: (enabled: boolean): void => {
+    setMarkdownGraphic: (enabled) => {
       view.dispatch({ effects: setGraphicEffect.of(enabled) });
     },
-    layoutElement: view.scrollDOM,
-    typewriterTarget,
-    onChange: (listener: () => void): (() => void) => {
-      changeListeners.add(listener);
-      return () => {
-        changeListeners.delete(listener);
-      };
+    setTypstFeatures: (features) => {
+      view.dispatch({ effects: setTypstFeaturesEffect.of(features) });
     },
-    setWikiFollow: (handler): void => {
-      linkHandlers.wiki = handler;
+    setAssetBase: (dir, projectRoot = null) => {
+      view.dispatch({ effects: setAssetBaseEffect.of({ dir, projectRoot }) });
     },
-    setIncludeFollow: (handler): void => {
-      linkHandlers.include = handler;
-    },
-    setLinkHelperKeys: (handler): void => {
+    setLinkHelperKeys: (handler) => {
       linkHelperKeys = handler;
     },
+    setWikiFollow: (handler) => {
+      linkHandlers.wiki = handler;
+    },
+    setIncludeFollow: (handler) => {
+      linkHandlers.include = handler;
+    },
+    openSearch: () => {
+      openSearchPanel(view);
+    },
+    openGotoLine: () => {
+      gotoLine(view);
+    },
+    scrollElement: view.scrollDOM,
+    typewriterTarget: {
+      scrollElement: view.scrollDOM,
+      isFocused: () => view.hasFocus,
+      measureCaretTopPx: () => measureEditorCaretTopPx(view),
+      onCaretMoved: onCaretOrDoc,
+    },
+    onChange: (listener) => subscribe(changeListeners, listener),
+    onCaretOrDoc,
+    onSurfaceChange: (listener) => subscribe(surfaceListeners, listener),
+    onScroll: (listener) => listen(view.scrollDOM, "scroll", listener),
+    onWheel: (listener) =>
+      listen(view.scrollDOM, "wheel", listener, { passive: true, capture: true }),
     focus: () => {
       view.focus();
     },
@@ -245,23 +304,55 @@ export function bindMarkdownEditor(parent: HTMLElement): MarkdownEditor {
       selectionLock.destroy();
       caretListeners.clear();
       changeListeners.clear();
+      surfaceListeners.clear();
       view.destroy();
     },
   };
 }
 
+function notify(listeners: ReadonlySet<() => void>): void {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+/** Adds `listener` and returns the matching removal. */
+function subscribe(listeners: Set<() => void>, listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Adds a DOM listener and returns the matching removal. */
+function listen(
+  element: HTMLElement,
+  event: "scroll" | "wheel",
+  listener: () => void,
+  options?: AddEventListenerOptions,
+): () => void {
+  element.addEventListener(event, listener, options);
+  return () => {
+    element.removeEventListener(event, listener, options);
+  };
+}
+
 /**
- * Edit surface is editable; View is read-only, so neither input nor commands
- * (keymaps, widget clicks) mutate the document there.
+ * While reading, neither input nor commands (keymaps, widget clicks) mutate
+ * the document. The text stays focusable, so keys still scroll and search.
  */
-function surfaceEditability(editable: boolean) {
-  return [EditorView.editable.of(editable), EditorState.readOnly.of(!editable)];
+function editability(enabled: boolean) {
+  return [
+    EditorView.editable.of(enabled),
+    EditorState.readOnly.of(!enabled),
+    EditorView.contentAttributes.of(enabled ? {} : { tabindex: "0" }),
+  ];
 }
 
 /**
  * Measures the caret line's Y offset inside the CodeMirror scroller.
  */
-function measureMarkdownCaretTopPx(view: EditorView): number {
+function measureEditorCaretTopPx(view: EditorView): number {
   const coords = view.coordsAtPos(view.state.selection.main.head);
   if (!coords) {
     return parseFloat(getComputedStyle(view.scrollDOM).paddingTop) || 0;

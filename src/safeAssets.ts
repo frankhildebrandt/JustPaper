@@ -1,4 +1,4 @@
-import { baseName } from "./projectPath";
+import { extensionOf } from "./projectPath";
 
 /**
  * Asset types that the OS hands to a viewer, never to an interpreter or installer.
@@ -37,15 +37,6 @@ export const VIEWABLE_ASSET_EXTENSIONS: readonly string[] = [
 ];
 
 const VIEWABLE = new Set(VIEWABLE_ASSET_EXTENSIONS);
-
-/**
- * Returns the lowercase extension of the last path segment, or "" without one.
- */
-function extensionOf(path: string): string {
-  const base = baseName(path);
-  const dot = base.lastIndexOf(".");
-  return dot <= 0 ? "" : base.slice(dot + 1).toLowerCase();
-}
 
 /**
  * Returns whether `path` may be opened with the system default application.

@@ -1,7 +1,5 @@
 import { indexAtCaret, type SourceRange, paragraphRanges } from "./highlightRange";
 
-const DEFAULT_PARAGRAPH_NAV = true;
-
 const TICK_HEIGHT_PX = 2;
 const TICK_GAP_PX = 8;
 const TICK_INSET_PX = 12;
@@ -39,15 +37,14 @@ type ParagraphNavSurface = {
   getCaretOffset: () => number;
   setCaretOffset: (offset: number) => void;
   offsetAtClientPoint: (clientX: number, clientY: number) => number | undefined;
-  scrollElement: () => HTMLElement;
+  scrollElement: HTMLElement;
   onScroll: (listener: () => void) => () => void;
   revealCaret: () => void;
   focus: () => void;
   onCaretOrDoc: (listener: () => void) => () => void;
 };
 
-export type ParagraphNavBinding = {
-  isEnabled: () => boolean;
+type ParagraphNavBinding = {
   setEnabled: (enabled: boolean) => void;
   disconnect: () => void;
 };
@@ -61,7 +58,7 @@ export function bindParagraphNav(
   host: HTMLElement,
   surface: ParagraphNavSurface,
 ): ParagraphNavBinding {
-  let enabled = DEFAULT_PARAGRAPH_NAV;
+  let enabled = false;
   let pointerY: number | undefined;
   let pointerOffset: number | undefined;
   let followPointer = false;
@@ -90,6 +87,7 @@ export function bindParagraphNav(
 
     host.hidden = false;
     const spans = paragraphs();
+    host.classList.toggle("is-single", spans.length < 2);
     const active = indexAtCaret(spans, pointerOffset ?? surface.getCaretOffset());
     const height = host.clientHeight;
     if (paintedHeight === height && host.childElementCount === spans.length) {
@@ -122,7 +120,7 @@ export function bindParagraphNav(
     if (pointerY === undefined) {
       return;
     }
-    const scroller = surface.scrollElement();
+    const scroller = surface.scrollElement;
     const rect = scroller.getBoundingClientRect();
     const paddingLeftPx = parseFloat(getComputedStyle(scroller).paddingLeft);
     const x = rect.left + paddingLeftPx + 4;
@@ -159,7 +157,7 @@ export function bindParagraphNav(
   };
 
   const onPointerDown = (event: PointerEvent): void => {
-    const scroller = surface.scrollElement();
+    const scroller = surface.scrollElement;
     const rect = scroller.getBoundingClientRect();
     if (
       event.clientX - rect.left >= scroller.clientWidth ||
@@ -193,7 +191,6 @@ export function bindParagraphNav(
   paint();
 
   return {
-    isEnabled: () => enabled,
     setEnabled: (next: boolean): void => {
       enabled = next;
       paint();

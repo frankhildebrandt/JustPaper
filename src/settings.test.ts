@@ -1,26 +1,17 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
 import { bindSettings } from "./settings";
+import { bindTheme } from "./theme";
 import type { SettingsSection } from "./settingsPage/fields";
 import { renderSettings } from "./settingsPage/renderSettings";
 import { markdownSection } from "./settingsPage/sections";
 import { updatesSection } from "./settingsPage/updatesSection";
 import type { UpdateStatus } from "./updates/updateStatus";
 
-const effects = {
-  fontSize: () => {},
-  viewMode: () => {},
-  parserMode: () => {},
-  highlightMode: () => {},
-  markdownFeatures: () => {},
-  markdownGraphic: () => {},
-  typstFeatures: () => {},
-};
-
 function page() {
   const root = document.createElement("div");
   document.body.append(root);
-  const settings = bindSettings(root, effects);
+  const settings = bindSettings(() => {}, {});
   const check = vi.fn(async () => {});
   const installNow = vi.fn(async () => {});
   function render(section: SettingsSection) {
@@ -58,6 +49,7 @@ it("keeps valid preferences from earlier versions and rejects malformed flags", 
   localStorage.setItem(
     "justpaper.settings",
     JSON.stringify({
+      formatted: false,
       parserMode: "typstView",
       fontSize: "huge",
       autoInstallUpdates: "false",
@@ -65,14 +57,15 @@ it("keeps valid preferences from earlier versions and rejects malformed flags", 
       typstFeatures: { math: false },
     }),
   );
-  const saved = bindSettings(document.body, effects).get();
+  const saved = bindSettings(() => {}, {}).get();
   expect(saved).toMatchObject({
-    parserMode: "typstView",
-    fontSize: "l",
+    formatted: false,
+    fontSize: "m",
     autoInstallUpdates: false,
     markdownFeatures: { externalImage: false, table: false, heading: true },
     typstFeatures: { math: false, heading: true },
   });
+  expect(saved).not.toHaveProperty("parserMode");
   expect(saved.markdownFeatures).not.toHaveProperty("removed");
 });
 
@@ -84,11 +77,10 @@ it("recovers from corrupt storage and restores changes made in the settings UI",
   updates({ kind: "idle" });
   toggle("auto-check").click();
   toggle("auto-install").click();
-  settings.setAppearance("dark");
+  settings.update({ appearance: "dark" });
 
   const markdownFeatures = vi.fn();
-  const restored = bindSettings(document.body, {
-    ...effects,
+  const restored = bindSettings(bindTheme(document.body), {
     markdownFeatures,
   });
   expect(document.body.dataset.theme).toBe("dark");
@@ -123,14 +115,27 @@ it("applies changes before notifying listeners even when storage is unavailable"
   };
   vi.stubGlobal("localStorage", { getItem: unavailable, setItem: unavailable });
   const log: string[] = [];
-  const settings = bindSettings(document.body, {
-    ...effects,
+  const settings = bindSettings(() => {}, {
     viewMode: (mode) => log.push(`apply ${mode}`),
   });
   log.length = 0;
   const stop = settings.onChange((next) => log.push(`notify ${next.viewMode}`));
-  settings.setViewMode("normal");
+  settings.update({ viewMode: "typewriter" });
   stop();
-  settings.setViewMode("typewriter");
-  expect(log).toEqual(["apply normal", "notify normal", "apply typewriter"]);
+  settings.update({ viewMode: "normal" });
+  expect(log).toEqual(["apply typewriter", "notify typewriter", "apply normal"]);
+});
+
+it("adopts another window's settings and only applies what changed", () => {
+  const log: string[] = [];
+  const settings = bindSettings(() => {}, {
+    viewMode: (mode) => log.push(mode),
+    formatted: (formatted) => log.push(String(formatted)),
+  });
+  log.length = 0;
+  bindSettings(() => {}, {}).update({ viewMode: "typewriter" });
+  settings.reload();
+  settings.reload();
+  expect(log).toEqual(["typewriter"]);
+  expect(settings.get().viewMode).toBe("typewriter");
 });

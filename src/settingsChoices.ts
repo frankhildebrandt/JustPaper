@@ -1,20 +1,11 @@
 import type { HighlightMode } from "./highlightMode";
 import type { Choice } from "./menu/spec";
-import type { ParserMode } from "./parserMode";
 import type { Appearance, FontSize, HighlightColor } from "./settings";
 import type { ViewMode } from "./viewMode";
 
 export const VIEW_CHOICES: Choice<ViewMode>[] = [
   { value: "normal", id: "view-normal", text: "Normal" },
   { value: "typewriter", id: "view-typewriter", text: "Schreibmaschine" },
-];
-
-export const PARSER_CHOICES: Choice<ParserMode>[] = [
-  { value: "plain", id: "parser-plain", text: "Nur Text" },
-  { value: "markdownEdit", id: "parser-markdown-edit", text: "Markdown Edit" },
-  { value: "markdownView", id: "parser-markdown-view", text: "Markdown View" },
-  { value: "typstEdit", id: "parser-typst-edit", text: "Typst Edit" },
-  { value: "typstView", id: "parser-typst-view", text: "Typst View" },
 ];
 
 export const HIGHLIGHT_CHOICES: Choice<HighlightMode>[] = [
@@ -41,6 +32,7 @@ export const COLOR_CHOICES: Choice<HighlightColor>[] = [
 ];
 
 export const APPEARANCE_CHOICES: Choice<Appearance>[] = [
+  { value: "system", id: "appearance-system", text: "Automatisch" },
   { value: "light", id: "appearance-light", text: "Hell" },
   { value: "dark", id: "appearance-dark", text: "Dunkel" },
 ];

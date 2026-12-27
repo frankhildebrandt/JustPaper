@@ -5,7 +5,6 @@ import {
   COLOR_CHOICES,
   FONT_CHOICES,
   HIGHLIGHT_CHOICES,
-  PARSER_CHOICES,
   VIEW_CHOICES,
 } from "../settingsChoices";
 import { TYPST_FEATURE_LABELS, TYPST_SEPARATOR_BEFORE } from "../typst/menu";
@@ -24,16 +23,16 @@ export function appearanceSection(settings: SettingsBinding): SettingsSection {
     groups: [
       {
         fields: [
-          choiceField("appearance", "Erscheinungsbild", APPEARANCE_CHOICES, current.appearance, settings.setAppearance),
+          choiceField("appearance", "Erscheinungsbild", APPEARANCE_CHOICES, current.appearance, (appearance) => settings.update({ appearance })),
           choiceField(
             "accent",
             "Akzentfarbe",
             COLOR_CHOICES,
             current.highlightColor,
-            settings.setHighlightColor,
+            (highlightColor) => settings.update({ highlightColor }),
             (color) => `var(--accent-${color})`,
           ),
-          choiceField("font-size", "Schriftgröße", FONT_CHOICES, current.fontSize, settings.setFontSize),
+          choiceField("font-size", "Schriftgröße", FONT_CHOICES, current.fontSize, (fontSize) => settings.update({ fontSize })),
         ],
       },
     ],
@@ -41,7 +40,7 @@ export function appearanceSection(settings: SettingsBinding): SettingsSection {
 }
 
 /**
- * Describes the Editor section: layout, parser mode, and focus highlight.
+ * Describes the Editor section: layout, focus highlight, and helpers around the text.
  */
 export function editorSection(settings: SettingsBinding): SettingsSection {
   const current = settings.get();
@@ -51,9 +50,35 @@ export function editorSection(settings: SettingsBinding): SettingsSection {
     groups: [
       {
         fields: [
-          choiceField("view-mode", "Ansicht", VIEW_CHOICES, current.viewMode, settings.setViewMode),
-          choiceField("parser-mode", "Modus", PARSER_CHOICES, current.parserMode, settings.setParserMode),
-          choiceField("highlight-mode", "Hervorhebung", HIGHLIGHT_CHOICES, current.highlightMode, settings.setHighlightMode),
+          choiceField("view-mode", "Ansicht", VIEW_CHOICES, current.viewMode, (viewMode) => settings.update({ viewMode })),
+          choiceField("highlight-mode", "Hervorhebung", HIGHLIGHT_CHOICES, current.highlightMode, (highlightMode) => settings.update({ highlightMode })),
+        ],
+      },
+      {
+        fields: [
+          {
+            kind: "toggle",
+            id: "formatted",
+            label: "Formatierte Ansicht",
+            hint: "Markdown und Typst gestaltet statt als reinen Quelltext zeigen.",
+            checked: current.formatted,
+            set: (formatted) => settings.update({ formatted }),
+          },
+          {
+            kind: "toggle",
+            id: "paragraph-nav",
+            label: "Absatzmarkierungen",
+            hint: "Striche am rechten Rand springen zu Absätzen.",
+            checked: current.paragraphNav,
+            set: (paragraphNav) => settings.update({ paragraphNav }),
+          },
+          {
+            kind: "toggle",
+            id: "status-bar",
+            label: "Statuszeile",
+            checked: current.statusBar,
+            set: (statusBar) => settings.update({ statusBar }),
+          },
         ],
       },
     ],
@@ -71,7 +96,7 @@ export function markdownSection(settings: SettingsBinding): SettingsSection {
     label: "Grafisch",
     hint: "Tabellen und Codeblöcke als Grafik darstellen.",
     checked: current.markdownGraphic,
-    set: settings.setMarkdownGraphic,
+    set: (markdownGraphic) => settings.update({ markdownGraphic }),
   };
   return {
     id: "markdown",
@@ -84,7 +109,8 @@ export function markdownSection(settings: SettingsBinding): SettingsSection {
         MARKDOWN_SEPARATOR_BEFORE,
         ["Auszeichnung", "Blöcke & Medien"],
         current.markdownFeatures,
-        settings.setMarkdownFeature,
+        (id, enabled) =>
+          settings.update({ markdownFeatures: { ...settings.get().markdownFeatures, [id]: enabled } }),
       ),
     ],
   };
@@ -103,7 +129,8 @@ export function typstSection(settings: SettingsBinding): SettingsSection {
       TYPST_SEPARATOR_BEFORE,
       ["Auszeichnung", "Struktur & Code"],
       settings.get().typstFeatures,
-      settings.setTypstFeature,
+      (id, enabled) =>
+        settings.update({ typstFeatures: { ...settings.get().typstFeatures, [id]: enabled } }),
     ),
   };
 }

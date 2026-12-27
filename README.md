@@ -1,8 +1,33 @@
 # JustPaper
 
-A frameless typewriter on a sheet of paper. One quiet window, local markdown and Typst files, no cloud and no file tree.
+A text editor on a sheet of paper. Frameless windows for Markdown, Typst, configuration, and source files. No cloud and no file tree.
 
-Open a single note, or a folder as a project. Then jump with **⌘P** / **Ctrl+P**, search with **⇧⌘P** / **Ctrl+Shift+P**, and follow `[[wikilinks]]`. Autosave keeps the current file on disk.
+Open a single file, or a folder as a project. The text keeps its size and a readable width in every window, from a quarter tile to full screen. Autosave keeps the current file on disk.
+
+| macOS | Windows, Linux | |
+| --- | --- | --- |
+| **⇧⌘P** | **Ctrl+Shift+P** | every command |
+| **⌘P** / **⇧⌘F** | **Ctrl+P** / **Ctrl+Shift+F** | find a file / search the project; **⌘↩** opens the hit in a new window |
+| **⌘F** | **Ctrl+F** | find and replace |
+| **⇧⌘N** | **Ctrl+Shift+N** | new window |
+| **⇧⌘R** / **⇧⌘M** | **Ctrl+Shift+R** / **Ctrl+Shift+M** | reading mode / raw source |
+
+Markdown and Typst are styled while you write, and `[[wikilinks]]` are followed with **⌘↩**. Source files get line numbers and highlighting.
+
+## Terminal and other apps
+
+```bash
+justpaper ~/.config/hyprmac/config.lua:12   # file, optionally with a line
+justpaper ~/notes                           # folder as a project
+```
+
+Homebrew links the command. With another install on macOS, link it yourself:
+
+```bash
+ln -s /Applications/JustPaper.app/Contents/MacOS/justpaper /usr/local/bin/justpaper
+```
+
+On macOS and Linux a running JustPaper also answers newline-delimited JSON-RPC on the private socket `~/.justpaper/control.sock`, the protocol of the HyprMac tools. [`HyprTools.json`](src-tauri/HyprTools.json) lists the commands: `paper.status`, `paper.open`, `paper.new`, and `paper.show`.
 
 ## Install
 

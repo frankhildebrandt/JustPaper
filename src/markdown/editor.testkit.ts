@@ -1,13 +1,11 @@
 import { EditorView } from "@codemirror/view";
 import { onTestFinished } from "vitest";
-import { bindParserMode } from "../parserMode";
+import { bindPaperEditor } from "./editor";
 
 export function mountEditor() {
-  const textarea = document.createElement("textarea");
   const parent = document.createElement("div");
-  const editor = bindParserMode(textarea, parent, { setHost: () => {} });
-  onTestFinished(editor.disconnect);
-  editor.setParserMode("markdownEdit");
+  const editor = bindPaperEditor(parent);
+  onTestFinished(editor.destroy);
   editor.setMarkdownGraphic(true);
   const view = EditorView.findFromDOM(parent.querySelector(".cm-content")!)!;
   return { editor, view, parent };

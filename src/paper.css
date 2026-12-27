@@ -20,7 +20,10 @@
   );
   --palette: color-mix(in srgb, var(--paper) 92%, #fff);
   --shadow: 0 8px 28px color-mix(in srgb, var(--ink) 18%, transparent);
-  --margin-x: 11%;
+  --prose-font: "Courier Prime", ui-monospace, "Courier New", monospace;
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --code-font: ui-monospace, "SF Mono", "Cascadia Mono", "Courier New", monospace;
+  --editor-font-size: 16px;
   --scrollbar-hit: 14px;
   --window-radius: 16px;
 }
@@ -66,6 +69,22 @@
   --accent: var(--accent-blue);
 }
 
+[data-font-size="xs"] {
+  --editor-font-size: 12px;
+}
+
+[data-font-size="s"] {
+  --editor-font-size: 14px;
+}
+
+[data-font-size="l"] {
+  --editor-font-size: 19px;
+}
+
+[data-font-size="xl"] {
+  --editor-font-size: 23px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -78,8 +97,15 @@ body {
   background: transparent;
 }
 
+/* The text column keeps a readable width and centers itself in wide windows. */
 .paper {
+  --glyph: calc(0.6 * var(--editor-font-size));
+  --measure: calc(72 * var(--glyph));
+  --gutter: clamp(28px, 8%, 72px);
+  --margin-x: max(var(--gutter), calc((100% - var(--measure)) / 2));
   position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
   overflow: hidden;
   border-radius: var(--window-radius);
@@ -93,13 +119,17 @@ body {
   user-select: none;
 }
 
+.paper[data-kind="code"] {
+  --measure: calc(110 * var(--glyph));
+}
+
 .paper.is-fullscreen {
   border-radius: 0;
 }
 
 .sheet {
   position: relative;
-  height: 100%;
+  min-height: 0;
 }
 
 .margin-left,
@@ -112,9 +142,9 @@ body {
 
 .margin-left {
   left: 0;
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-  font-size: var(--editor-font-size, 16px);
-  width: calc(var(--margin-x) - 7ch);
+  font-family: var(--prose-font);
+  font-size: var(--editor-font-size);
+  width: max(0px, calc(var(--margin-x) - 7ch));
 }
 
 .margin-right {
@@ -130,6 +160,10 @@ body {
   z-index: 2;
   width: calc(var(--margin-x) - var(--scrollbar-hit));
   pointer-events: none;
+}
+
+.paragraph-nav.is-single {
+  visibility: hidden;
 }
 
 .paragraph-tick {
@@ -187,8 +221,8 @@ body {
   background: transparent;
   color: var(--accent);
   caret-color: var(--accent);
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-  font-size: var(--editor-font-size, 16px);
+  font-family: var(--prose-font);
+  font-size: var(--editor-font-size);
   font-weight: 400;
   line-height: 1.55;
   white-space: nowrap;
@@ -204,7 +238,7 @@ body {
 
 .filename-peek {
   top: 0;
-  left: var(--margin-x);
+  left: max(var(--margin-x), 84px);
   right: calc(var(--margin-x) + var(--scrollbar-hit));
   z-index: 2;
   padding-inline: 0;
@@ -243,68 +277,10 @@ body {
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: 999px;
   color: color-mix(in srgb, var(--accent) 82%, var(--ink));
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-  font-size: calc(var(--editor-font-size, 16px) * 0.72);
+  font-family: var(--prose-font);
+  font-size: calc(var(--editor-font-size) * 0.72);
   line-height: 1.45;
   white-space: nowrap;
-}
-
-#editor {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding-inline: var(--margin-x);
-  padding-block: 0;
-  border: 0;
-  outline: none;
-  resize: none;
-  background: transparent;
-  color: var(--ink);
-  caret-color: var(--accent);
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-  font-weight: 400;
-  line-height: 1.55;
-  overflow-x: hidden;
-  overflow-y: auto;
-  white-space: pre-wrap;
-  tab-size: 4;
-  cursor: text;
-  user-select: text;
-}
-
-#editor.is-highlight {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-
-#editor::selection {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.highlight-layer {
-  position: absolute;
-  inset: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-  pointer-events: none;
-  color: var(--ink-muted);
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-  font-weight: 400;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  tab-size: 4;
-}
-
-.highlight-layer::-webkit-scrollbar {
-  display: none;
-}
-
-.highlight-focus {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .highlight-dim {
@@ -316,7 +292,9 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
+  container-type: size;
+  font-family: var(--prose-font);
+  font-size: var(--editor-font-size);
   font-weight: 400;
   line-height: 1.55;
   color: var(--ink);
@@ -324,102 +302,24 @@ body {
   user-select: text;
 }
 
-.markdown-host.is-view {
+.markdown-host.is-reading {
   cursor: default;
 }
 
+/* Text starts below the file name and can scroll past its end. */
 .markdown-host .cm-scroller {
   font-family: inherit;
+  padding-top: calc(var(--filename-height, 1.55em) + 1.55em);
+  padding-bottom: 40cqh;
 }
 
-.palette {
-  position: absolute;
-  top: 12%;
-  bottom: 12%;
-  left: var(--margin-x);
-  right: var(--scrollbar-hit);
-  z-index: 4;
-  display: none;
-  flex-direction: column;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--palette);
-  box-shadow: var(--shadow);
-  user-select: text;
-  overscroll-behavior: contain;
+.markdown-host.is-typewriter .cm-scroller {
+  padding-block: calc(50cqh - 0.775em);
 }
 
-.palette:not([hidden]) {
-  display: flex;
-}
-
-.palette-query {
-  flex: none;
-  width: 100%;
-  margin: 0 0 8px;
-  padding: 4px 0;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  outline: none;
-  background: transparent;
-  color: var(--ink);
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-  font-size: var(--editor-font-size, 16px);
-  line-height: 1.55;
-}
-
-.palette-results {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-}
-
-.sheet:has(.palette:not([hidden])) .paragraph-tick {
-  pointer-events: none;
-}
-
-.palette-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 10px;
-  padding: 4px 0;
-  color: var(--ink);
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-  font-size: calc(var(--editor-font-size, 16px) * 0.92);
-  line-height: 1.45;
-  cursor: pointer;
-}
-
-.palette-item.is-active {
-  color: var(--accent);
-}
-
-.palette-status {
-  padding: 10px 14px;
-  color: var(--ink-muted);
-  font-style: italic;
-  list-style: none;
-}
-
-.palette-item-title {
-  flex: 1 1 8ch;
-  min-width: 8ch;
-}
-
-.palette-item-detail {
-  flex: 1 0 100%;
-  color: var(--ink-muted);
-}
-
-.palette-item .tag-badges {
-  flex: 0 1 auto;
+.paper[data-kind="code"] .markdown-host {
+  font-family: var(--code-font);
+  font-size: calc(var(--editor-font-size) * 0.875);
 }
 
 .link-helper {
@@ -451,8 +351,8 @@ body {
   gap: 1px;
   padding: 5px 10px;
   color: var(--ink);
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-  font-size: calc(var(--editor-font-size, 16px) * 0.92);
+  font-family: var(--prose-font);
+  font-size: calc(var(--editor-font-size) * 0.92);
   line-height: 1.35;
   cursor: pointer;
   overflow: hidden;
@@ -469,7 +369,7 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-muted);
-  font-size: calc(var(--editor-font-size, 16px) * 0.72);
+  font-size: calc(var(--editor-font-size) * 0.72);
   line-height: 1.3;
 }
 

@@ -92,7 +92,7 @@ fn walk_project_files_with_limits(
 }
 
 /**
- * Searches note contents under `root` for a case-insensitive substring.
+ * Searches notes and source files under `root` for a case-insensitive substring.
  */
 #[tauri::command(async)]
 pub fn search_project(root: String, query: String) -> Result<Vec<SearchHit>, String> {
@@ -101,7 +101,7 @@ pub fn search_project(root: String, query: String) -> Result<Vec<SearchHit>, Str
     }
     let needle = query.to_lowercase();
     let mut hits = Vec::new();
-    for note in project_notes(Path::new(&root), MAX_PROJECT_BYTES)? {
+    for note in text_files(Path::new(&root), |_| true, MAX_PROJECT_BYTES)? {
         let ProjectNote { path, content } = note?;
         for (index, line) in content.lines().enumerate() {
             if line.to_lowercase().contains(&needle) {
@@ -119,29 +119,30 @@ pub fn search_project(root: String, query: String) -> Result<Vec<SearchHit>, Str
     Ok(hits)
 }
 
-/// Read the same files in the same order as the search command.
+/// Read the notes that links and tags are built from.
 #[tauri::command(async)]
 pub fn read_project_notes(root: String) -> Result<Vec<ProjectNote>, String> {
-    project_notes(Path::new(&root), MAX_PROJECT_BYTES)?.collect()
+    text_files(Path::new(&root), is_note, MAX_PROJECT_BYTES)?.collect()
 }
 
 /// Load contents lazily so reaching the search limit stops disk reads.
-/// Skip unreadable, binary and oversized notes. Exceeding the total budget
+/// Skip unreadable, binary and oversized files. Exceeding the total budget
 /// fails the operation, so callers never mistake a partial index for a full one.
-fn project_notes(
+fn text_files(
     root: &Path,
+    keep: impl Fn(&Path) -> bool,
     max_bytes: usize,
 ) -> Result<impl Iterator<Item = Result<ProjectNote, String>> + '_, String> {
-    let files = walk_project_files(root, is_note)?;
+    let files = walk_project_files(root, keep)?;
     let mut bytes_read = 0;
     Ok(files.into_iter().filter_map(move |path| {
-        let content = read_note(&root.join(&path))?;
-        let budget = account_bytes(&mut bytes_read, content.len(), max_bytes, "project notes");
+        let content = read_text(&root.join(&path))?;
+        let budget = account_bytes(&mut bytes_read, content.len(), max_bytes, "project text");
         Some(budget.map(|()| ProjectNote { path, content }))
     }))
 }
 
-fn read_note(path: &Path) -> Option<String> {
+fn read_text(path: &Path) -> Option<String> {
     let file = File::open(path).ok()?;
     if file.metadata().ok()?.len() > MAX_FILE_BYTES as u64 {
         return None;
@@ -151,7 +152,7 @@ fn read_note(path: &Path) -> Option<String> {
     file.take(MAX_FILE_BYTES as u64 + 1)
         .read_to_string(&mut content)
         .ok()?;
-    (content.len() <= MAX_FILE_BYTES).then_some(content)
+    (content.len() <= MAX_FILE_BYTES && !content.contains('\0')).then_some(content)
 }
 
 fn account_bytes(
@@ -197,7 +198,7 @@ mod tests {
         fs::write(root.join("Hello.MD"), "hello world\r\nsecond").unwrap();
         fs::write(root.join("Paper.typ"), "= Title\n").unwrap();
         fs::write(root.join("sub/Note.txt"), "needle here").unwrap();
-        fs::write(root.join("scan.pdf"), "needle here").unwrap();
+        fs::write(root.join("scan.pdf"), "needle\0here").unwrap();
         dir
     }
 
@@ -225,6 +226,17 @@ mod tests {
         assert_eq!(hits[0].text, "Needle here");
         assert_eq!(hits[1].path, "sub/Note.txt");
         assert_eq!(hits.last().unwrap().line as usize, SEARCH_LIMIT - 2);
+    }
+
+    #[test]
+    fn searches_source_files_but_indexes_only_notes() {
+        let dir = vault();
+        fs::write(dir.path().join("config.lua"), "local needle = 1").unwrap();
+        let root = dir.path().to_str().unwrap();
+        let hits = search_project(root.into(), "needle".into()).unwrap();
+        let paths: Vec<_> = hits.iter().map(|hit| hit.path.as_str()).collect();
+        assert_eq!(paths, ["config.lua", "sub/Note.txt"]);
+        assert_eq!(read_project_notes(root.into()).unwrap().len(), 3);
     }
 
     #[test]
@@ -259,7 +271,7 @@ mod tests {
     #[test]
     fn accepts_the_exact_content_budget_then_fails_on_the_next_note() {
         let dir = vault();
-        let mut notes = project_notes(dir.path(), "hello world\r\nsecond".len()).unwrap();
+        let mut notes = text_files(dir.path(), is_note, "hello world\r\nsecond".len()).unwrap();
         assert_eq!(notes.next().unwrap().unwrap().path, "Hello.MD");
         assert!(notes.next().unwrap().is_err());
     }

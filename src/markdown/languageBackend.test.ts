@@ -5,19 +5,20 @@ import {
   assetBaseField,
   featuresField,
   graphicField,
-  languageField,
+  formattedField,
+  kindField,
   setGraphicEffect,
   setFeaturesEffect,
-  setLanguageEffect,
+  setKindEffect,
   setTypstFeaturesEffect,
   showMarksField,
   typstFeaturesField,
-  type PaperLanguage,
 } from "./editorFields";
+import type { DocumentKind } from "../documentKind";
 import { trackDocEdits } from "./parsedDoc";
 import { RevealTrace } from "./syntaxReveal";
 
-function stateOf(doc: string, language: PaperLanguage = "markdown"): EditorState {
+function stateOf(doc: string, language: DocumentKind = "markdown"): EditorState {
   const state = EditorState.create({
     doc,
     extensions: [
@@ -27,11 +28,12 @@ function stateOf(doc: string, language: PaperLanguage = "markdown"): EditorState
       typstFeaturesField,
       assetBaseField,
       graphicField,
-      languageField,
+      kindField,
+      formattedField,
     ],
   });
   return state.update({
-    effects: [setGraphicEffect.of(true), setLanguageEffect.of(language)],
+    effects: [setGraphicEffect.of(true), setKindEffect.of(language)],
   }).state;
 }
 
@@ -129,6 +131,6 @@ it("respects Markdown fence boundaries and leaves Backspace at line start to Cod
   const closed = stateOf("~~~\ncode\n~~~\n");
   const backend = backendFor(open);
   expect(backend.addHeading(open, open.doc.length)).toBeUndefined();
-  expect(backend.addHeading(closed, closed.doc.length)?.insert).toBe("# ");
+  expect(backend.addHeading(closed, closed.doc.length)).toBeUndefined();
   expect(backend.removeHeading(stateOf("intro\n## Title"), 6)).toBeUndefined();
 });

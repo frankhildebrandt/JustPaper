@@ -25,11 +25,12 @@ it("tracks the paragraph under the pointer without moving the caret and jumps to
   const host = document.createElement("nav");
   Object.defineProperty(host, "clientHeight", { value: 100 });
   editor.setDocument("one\n\ntwo\n\nthree", 1, true);
-  const scroll = editor.scrollElement();
+  const scroll = editor.scrollElement;
   vi.spyOn(editor, "offsetAtClientPoint").mockReturnValue(6);
   const reveal = vi.spyOn(editor, "revealCaret").mockImplementation(() => {});
   const nav = bindParagraphNav(host, editor);
   onTestFinished(nav.disconnect);
+  nav.setEnabled(true);
   const active = () =>
     host.querySelector(".is-active")?.getAttribute("aria-label");
   expect(active()).toBe("Absatz 1");

@@ -1,8 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest";
-import { bindTypewriterScroll, textareaTypewriterTarget } from "./typewriter";
-
-afterEach(() => vi.useRealTimers());
+import { expect, it } from "vitest";
+import { bindTypewriterScroll } from "./typewriter";
 
 it("lets the reader scroll until typing resumes and ignores programmatic scrolling", () => {
   const scrollElement = document.createElement("div");
@@ -36,19 +34,4 @@ it("lets the reader scroll until typing resumes and ignores programmatic scrolli
   expect(scrollElement.scrollTop).toBe(100);
   disconnect();
   scrollElement.remove();
-});
-
-it("measures once per frame and cancels pending measurements on a surface switch", () => {
-  vi.useFakeTimers();
-  const textarea = document.createElement("textarea");
-  const measure = vi.fn();
-  const stop = textareaTypewriterTarget(textarea).onCaretMoved(measure);
-  textarea.dispatchEvent(new Event("input"));
-  textarea.dispatchEvent(new Event("keyup"));
-  vi.advanceTimersToNextFrame();
-  expect(measure).toHaveBeenCalledOnce();
-  textarea.dispatchEvent(new Event("input"));
-  stop();
-  vi.advanceTimersToNextFrame();
-  expect(measure).toHaveBeenCalledOnce();
 });

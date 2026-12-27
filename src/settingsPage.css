@@ -8,7 +8,7 @@
   background-color: var(--paper);
   background-image: var(--paper-sheen), var(--paper-wash);
   color: var(--ink);
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
+  font-family: var(--ui-font);
   user-select: none;
 }
 

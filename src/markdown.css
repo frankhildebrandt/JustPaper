@@ -70,7 +70,7 @@
 }
 
 .md-code {
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
+  font-family: var(--prose-font);
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
@@ -82,7 +82,7 @@
 }
 
 .md-codeblock {
-  font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
+  font-family: var(--prose-font);
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
@@ -179,6 +179,10 @@
 
 .md-syn-keyword {
   font-weight: 700;
+}
+
+.md-syn-property {
+  color: color-mix(in srgb, var(--accent) 55%, var(--ink));
 }
 
 .md-syn-ident {

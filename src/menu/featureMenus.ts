@@ -35,12 +35,13 @@ export function markdownMenuSpec(settings: SettingsBinding): SubmenuSpec {
         text: "Grafisch",
         checked: current.markdownGraphic,
         run: () => {
-          settings.setMarkdownGraphic(!settings.get().markdownGraphic);
+          settings.update({ markdownGraphic: !settings.get().markdownGraphic });
         },
       },
       separator,
       ...featureEntries("markdown", MARKDOWN_FEATURE_LABELS, MARKDOWN_SEPARATOR_BEFORE, current.markdownFeatures, (id) => {
-        settings.setMarkdownFeature(id, !settings.get().markdownFeatures[id]);
+        const features = settings.get().markdownFeatures;
+        settings.update({ markdownFeatures: { ...features, [id]: !features[id] } });
       }),
     ],
   };
@@ -53,7 +54,8 @@ export function typstMenuSpec(settings: SettingsBinding): SubmenuSpec {
   return {
     text: "Typst",
     entries: featureEntries("typst", TYPST_FEATURE_LABELS, TYPST_SEPARATOR_BEFORE, settings.get().typstFeatures, (id) => {
-      settings.setTypstFeature(id, !settings.get().typstFeatures[id]);
+      const features = settings.get().typstFeatures;
+        settings.update({ typstFeatures: { ...features, [id]: !features[id] } });
     }),
   };
 }

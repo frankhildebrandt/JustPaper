@@ -24,6 +24,7 @@ export type FileOps = {
   newDocument: () => Promise<void>;
   openDocument: () => Promise<void>;
   openFolder: () => Promise<void>;
+  openRoot: (root: string) => Promise<void>;
   openTypstDocument: () => Promise<void>;
   ensureEmptyFile: (path: string) => Promise<boolean>;
 };
@@ -104,6 +105,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     if (store.get().path === path) {
       if (caretLine !== undefined) {
         buffer.content.setText(buffer.text(), caretLine);
+        buffer.content.revealCaret();
       }
       buffer.content.focus();
       return true;
@@ -142,9 +144,8 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     }
   };
 
-  const openFolder = async (): Promise<void> => {
-    const root = await dialogs.pickFolder();
-    if (root === null || !(await settle())) {
+  const openRoot = async (root: string): Promise<void> => {
+    if (!(await settle())) {
       return;
     }
     store.set(applyOpenFolder(store.get(), root));
@@ -153,6 +154,13 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       resetToUntitled();
     }
     buffer.content.focus();
+  };
+
+  const openFolder = async (): Promise<void> => {
+    const root = await dialogs.pickFolder();
+    if (root !== null) {
+      await openRoot(root);
+    }
   };
 
   const openTypstDocument = async (): Promise<void> => {
@@ -191,6 +199,7 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
     newDocument,
     openDocument,
     openFolder,
+    openRoot,
     openTypstDocument,
     ensureEmptyFile,
   };
