@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { popUpMenu, type MenuPoint } from "../menu/popUpMenu";
-import type { MenuEntry } from "../menu/spec";
+import { popUpMenu, type MenuPoint, type PopUpEntry } from "../menu/popUpMenu";
 import { isTauriRuntime } from "../runtime";
 
 /** A passage the system marks, with positions inside the checked text. */
@@ -21,7 +20,7 @@ export type SpellingPort = {
   guesses: (text: string, from: number, to: number) => Promise<string[]>;
   /** Adds `word` to the user's dictionary for all apps. */
   learn: (word: string) => Promise<void>;
-  showMenu: (entries: MenuEntry[], at: MenuPoint) => Promise<void>;
+  showMenu: (entries: PopUpEntry[], at: MenuPoint) => Promise<void>;
 };
 
 const macPort: SpellingPort = {

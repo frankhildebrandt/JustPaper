@@ -4,6 +4,7 @@ import {
   type Extension,
   type Text,
 } from "@codemirror/state";
+import { touches, type SourceRange } from "../highlightRange";
 import { parseTypst, type Block as TypstBlock } from "../typst/parse";
 import type { Block } from "./parse";
 import {
@@ -38,6 +39,17 @@ export function docSource(doc: Text): string {
  */
 export function markdownBlocks(doc: Text): Block[] {
   return markdownParse(doc).blocks;
+}
+
+/**
+ * Returns the blocks of the top-level nodes around `range`. The others stay
+ * untouched, so the cost does not grow with the document. A block may reach
+ * one character beyond its node, the line break.
+ */
+export function markdownBlocksAt(doc: Text, range: SourceRange): Block[] {
+  return markdownParse(doc)
+    .regions.filter(({ from, to }) => touches({ from, to: to + 1 }, range))
+    .flatMap((region) => region.blocks);
 }
 
 /**

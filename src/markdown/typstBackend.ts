@@ -1,5 +1,5 @@
 import type { EditorState } from "@codemirror/state";
-import { sectionHeadings } from "../highlightRange";
+import { sectionHeadings, touches, type SourceRange } from "../highlightRange";
 import { typstDecorationSpecs } from "../typst/decorationSpecs";
 import { typstMarkup } from "../typst/markup";
 import { headingPrefixRanges } from "./blockDecorations";
@@ -27,6 +27,11 @@ const ATOMIC_KINDS = new Set<DecorationKind>([
 /** The cached Typst blocks of `state`. */
 function blocksOf(state: EditorState): TypstBlock[] {
   return typstBlocks(state.doc);
+}
+
+/** The blocks around `range`, or all without one. */
+function blocksAt(state: EditorState, range?: SourceRange): TypstBlock[] {
+  return range ? blocksOf(state).filter((block) => touches(block, range)) : blocksOf(state);
 }
 
 /**
@@ -65,11 +70,11 @@ export const typstBackend: LanguageBackend = {
 
   linkAt: (state, offset) => linkAt(blocksOf(state), offset),
 
-  headings: (state) => sectionHeadings(blocksOf(state)),
+  headings: (state, range) => sectionHeadings(blocksAt(state, range)),
 
-  nonProse: (state) => blocksOf(state).filter((block) => block.kind === "codeblock"),
+  nonProse: (state, range) => blocksAt(state, range).filter((block) => block.kind === "codeblock"),
 
-  inlineMarkup: (state, range) => typstMarkup(blocksOf(state), range),
+  inlineMarkup: (state, range) => typstMarkup(blocksAt(state, range)),
 
   graphicBlocks: () => [],
 

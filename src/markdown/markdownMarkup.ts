@@ -1,7 +1,7 @@
 import type { Text } from "@codemirror/state";
 import type { SyntaxNodeRef } from "@lezer/common";
-import type { SourceRange } from "../highlightRange";
-import { markdownBlocks, markdownParse } from "./parsedDoc";
+import { touches, type SourceRange } from "../highlightRange";
+import { markdownBlocksAt, markdownParse } from "./parsedDoc";
 
 const MARKUP = new Set([
   "InlineCode",
@@ -12,6 +12,23 @@ const MARKUP = new Set([
   "ProcessingInstruction",
   "Entity",
 ]);
+
+const NON_PROSE = new Set(["FencedCode", "Table"]);
+
+/** Frontmatter, code blocks, and tables around `range`, also those in quotes and lists. */
+export function markdownNonProse(doc: Text, range: SourceRange): SourceRange[] {
+  const { tree, frontmatterEnd } = markdownParse(doc);
+  const blocks = frontmatterEnd === undefined ? [] : [{ from: 0, to: frontmatterEnd }];
+  tree.iterate({
+    ...range,
+    enter({ name, from, to }) {
+      if (NON_PROSE.has(name)) {
+        blocks.push({ from, to });
+      }
+    },
+  });
+  return blocks;
+}
 
 /**
  * Code, addresses, HTML, wiki targets, and callout types that start or end
@@ -39,9 +56,9 @@ function wikiTarget(doc: Text, { from, to }: SyntaxNodeRef): SourceRange {
 }
 
 /** The `[!note]` marks of callouts, whose types are English words. */
-function calloutTypes(doc: Text, { from, to }: SourceRange): SourceRange[] {
-  return markdownBlocks(doc).flatMap((block) =>
-    block.kind === "blockquote" && block.callout && block.from <= to && block.to >= from
+function calloutTypes(doc: Text, range: SourceRange): SourceRange[] {
+  return markdownBlocksAt(doc, range).flatMap((block) =>
+    block.kind === "blockquote" && block.callout && touches(block, range)
       ? [block.callout.marker]
       : [],
   );

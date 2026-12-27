@@ -79,6 +79,10 @@ function syllableCount(lineFrom: number, count: number): Range<Decoration> {
 
 /** Lines that are sung: everything but headings. */
 function verses(state: EditorState, lines: readonly SourceRange[]): SourceRange[] {
-  const headings = new Set(backendFor(state).headings(state).map((heading) => heading.from));
+  if (lines.length === 0) {
+    return [];
+  }
+  const range = { from: lines[0].from, to: lines[lines.length - 1].to };
+  const headings = new Set(backendFor(state).headings(state, range).map((heading) => heading.from));
   return lines.filter((line) => !headings.has(line.from));
 }

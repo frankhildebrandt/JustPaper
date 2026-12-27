@@ -3,12 +3,16 @@ import type { SpellingIssue, SpellingPort } from "./spellingPort";
 /** Plenty for the paragraphs of a long book. */
 const MAX_TEXTS = 5000;
 
+type Answers = Map<string, SpellingIssue[]>;
+
 /**
  * Remembers what the system found in each paragraph. The text itself is the
  * key, so an answer that arrives after an edit never reaches the new text.
  */
 export class IssueCache {
-  private answers = new Map<string, SpellingIssue[] | undefined>();
+  private answers: Answers = new Map();
+  /** Requests still on their way; each resolves to whether its answer came. */
+  private pending = new Map<string, Promise<boolean>>();
 
   constructor(private readonly check: SpellingPort["check"]) {}
 
@@ -20,30 +24,44 @@ export class IssueCache {
   /** Forgets every answer, those still on their way included. */
   clear(): void {
     this.answers = new Map();
+    this.pending = new Map();
   }
 
-  /** Asks for the texts nobody asked for yet. Resolves to whether answers came. */
+  /**
+   * Waits until the system has answered for all `texts`, and asks only for
+   * those that nobody asked for yet. Resolves to whether answers came.
+   */
   async request(texts: readonly string[]): Promise<boolean> {
-    const { answers } = this;
-    const missing = [...new Set(texts)].filter((text) => !answers.has(text));
-    if (missing.length === 0) {
-      return false;
+    const { answers, pending } = this;
+    const unknown = [...new Set(texts)].filter((text) => !answers.has(text));
+    const missing = unknown.filter((text) => !pending.has(text));
+    if (missing.length > 0) {
+      const answer = this.ask(missing, answers).finally(() => {
+        missing.forEach((text) => pending.delete(text));
+      });
+      missing.forEach((text) => pending.set(text, answer));
     }
-    missing.forEach((text) => answers.set(text, undefined));
+    const came = await Promise.all(new Set(unknown.map((text) => pending.get(text))));
+    return came.includes(true);
+  }
+
+  private async ask(texts: string[], answers: Answers): Promise<boolean> {
     try {
-      const found = await this.check(missing);
-      missing.forEach((text, index) => answers.set(text, found[index]));
+      const found = await this.check(texts);
+      texts.forEach((text, index) => answers.set(text, found[index]));
     } catch {
-      missing.forEach((text) => answers.delete(text));
       return false;
     }
-    dropOldest(answers, answers.size - MAX_TEXTS);
+    dropOldest(answers);
     return true;
   }
 }
 
-function dropOldest(answers: Map<string, unknown>, count: number): void {
-  for (const text of [...answers.keys()].slice(0, Math.max(0, count))) {
+function dropOldest(answers: Answers): void {
+  for (const text of answers.keys()) {
+    if (answers.size <= MAX_TEXTS) {
+      return;
+    }
     answers.delete(text);
   }
 }

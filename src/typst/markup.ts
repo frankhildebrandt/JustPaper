@@ -1,11 +1,9 @@
 import type { SourceRange } from "../highlightRange";
 import type { Block, InlineSpan } from "./parse";
 
-/** Code, math, comments, addresses, labels, and commands of the blocks that touch `range`. */
-export function typstMarkup(blocks: readonly Block[], range: SourceRange): SourceRange[] {
-  return blocks
-    .filter((block) => block.from <= range.to && block.to >= range.from)
-    .flatMap((block) => ("children" in block ? block.children.flatMap(spanMarkup) : []));
+/** Code, math, comments, addresses, labels, and commands within `blocks`. */
+export function typstMarkup(blocks: readonly Block[]): SourceRange[] {
+  return blocks.flatMap((block) => ("children" in block ? block.children.flatMap(spanMarkup) : []));
 }
 
 /** What `span` holds besides prose; only the `[content]` of a command is prose. */

@@ -4,7 +4,8 @@ import { backendFor } from "./backendFor";
 
 /** The non-empty lines between `from` and `to` outside code, tables, and frontmatter. */
 export function proseLines(state: EditorState, from: number, to: number): SourceRange[] {
-  const skipped = backendFor(state).nonProse(state);
+  const range = { from: state.doc.lineAt(from).from, to: state.doc.lineAt(to).to };
+  const skipped = backendFor(state).nonProse(state, range);
   const lines: SourceRange[] = [];
   for (let pos = from; pos <= to; ) {
     const line = state.doc.lineAt(pos);

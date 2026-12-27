@@ -1,5 +1,4 @@
 use std::{
-    ops::Range,
     ptr::{null_mut, NonNull},
     sync::Mutex,
 };
@@ -36,41 +35,47 @@ pub struct Issue {
 }
 
 impl Issue {
-    fn spelling(range: NSRange) -> Self {
-        let Range { start, end } = range.into();
-        Self {
-            kind: Kind::Spelling,
-            from: start,
-            to: end,
+    /** An issue without explanation, or nothing if `range` is empty or leaves the text. */
+    fn at(kind: Kind, from: usize, length: usize, text_length: usize) -> Option<Self> {
+        let to = from.checked_add(length)?;
+        (from < to && to <= text_length).then_some(Self {
+            kind,
+            from,
+            to,
             message: None,
             corrections: Vec::new(),
-        }
+        })
     }
 
-    /** Reads one grammar detail, whose range counts from the start of its sentence. */
-    fn grammar(sentence: NSRange, detail: &NSDictionary<NSString, AnyObject>) -> Option<Self> {
+    /**
+     * Reads one grammar detail. Its range counts from the start of the
+     * sentence; without a range it concerns the whole sentence.
+     */
+    fn grammar(
+        sentence: NSRange,
+        detail: &NSDictionary<NSString, AnyObject>,
+        text_length: usize,
+    ) -> Option<Self> {
         // SAFETY: the system defines the keys and stores a range value under the first one.
         let (range, message, corrections) = unsafe {
             (
                 detail
-                    .objectForKey(NSGrammarRange)?
-                    .downcast_ref::<NSValue>()?
-                    .rangeValue(),
+                    .objectForKey(NSGrammarRange)
+                    .and_then(|value| Some(value.downcast_ref::<NSValue>()?.rangeValue())),
                 detail.objectForKey(NSGrammarUserDescription),
                 detail.objectForKey(NSGrammarCorrections),
             )
         };
-        let from = sentence.location + range.location;
+        let range = range.unwrap_or(NSRange::new(0, sentence.length));
+        let from = sentence.location.checked_add(range.location)?;
         Some(Self {
-            kind: Kind::Grammar,
-            from,
-            to: from + range.length,
             message: message.as_deref().and_then(string),
             corrections: corrections
                 .as_deref()
                 .and_then(|list| list.downcast_ref::<NSArray>())
                 .map(|list| list.iter().filter_map(|item| string(&item)).collect())
                 .unwrap_or_default(),
+            ..Self::at(Kind::Grammar, from, range.length, text_length)?
         })
     }
 }
@@ -80,26 +85,27 @@ impl Issue {
  * detects. The answer arrives on a thread that the system picks.
  */
 pub fn request(text: &str) -> oneshot::Receiver<Vec<Issue>> {
+    let text = NSString::from_str(text);
+    let length = text.length();
     let (sender, receiver) = oneshot::channel();
     let sender = Mutex::new(Some(sender));
     let answer = RcBlock::new(
         move |_, results: NonNull<NSArray<NSTextCheckingResult>>, _: NonNull<NSOrthography>, _| {
             if let Some(sender) = sender.lock().unwrap().take() {
                 // SAFETY: the system passes a valid array for the duration of the call.
-                let _ = sender.send(issues(unsafe { results.as_ref() }));
+                let _ = sender.send(issues(unsafe { results.as_ref() }, length));
             }
         },
     );
     let types = NSTextCheckingType::Orthography
         | NSTextCheckingType::Spelling
         | NSTextCheckingType::Grammar;
-    let text = NSString::from_str(text);
     // SAFETY: the range covers exactly the text, and the block may run on any thread.
     unsafe {
         NSSpellChecker::sharedSpellChecker()
             .requestCheckingOfString_range_types_options_inSpellDocumentWithTag_completionHandler(
                 &text,
-                NSRange::new(0, text.length()),
+                NSRange::new(0, length),
                 types.0,
                 None,
                 NO_DOCUMENT,
@@ -131,24 +137,30 @@ pub fn language(text: &NSString, word: NSRange) -> Option<Retained<NSString>> {
     checker.languageForWordRange_inString_orthography(word, text, orthography.as_deref())
 }
 
-fn issues(results: &NSArray<NSTextCheckingResult>) -> Vec<Issue> {
+/** Turns the system's findings about a text of `text_length` units into issues. */
+pub fn issues(results: &NSArray<NSTextCheckingResult>, text_length: usize) -> Vec<Issue> {
     results
         .iter()
         .flat_map(|result| match result.resultType() {
-            NSTextCheckingType::Spelling => vec![Issue::spelling(result.range())],
-            NSTextCheckingType::Grammar => grammar_issues(&result),
+            NSTextCheckingType::Spelling => {
+                let range = result.range();
+                Issue::at(Kind::Spelling, range.location, range.length, text_length)
+                    .into_iter()
+                    .collect()
+            }
+            NSTextCheckingType::Grammar => grammar_issues(&result, text_length),
             _ => Vec::new(),
         })
         .collect()
 }
 
-fn grammar_issues(result: &NSTextCheckingResult) -> Vec<Issue> {
+fn grammar_issues(result: &NSTextCheckingResult, text_length: usize) -> Vec<Issue> {
     let Some(details) = result.grammarDetails() else {
         return Vec::new();
     };
     details
         .iter()
-        .filter_map(|detail| Issue::grammar(result.range(), &detail))
+        .filter_map(|detail| Issue::grammar(result.range(), &detail, text_length))
         .collect()
 }
 

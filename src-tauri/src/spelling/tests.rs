@@ -1,5 +1,8 @@
 use std::time::Instant;
 
+use objc2::{rc::Retained, runtime::AnyObject};
+use objc2_foundation::{NSGrammarRange, NSGrammarUserDescription, NSTextCheckingResult, NSValue};
+
 use super::*;
 use check::Kind;
 
@@ -115,4 +118,57 @@ fn measures_a_long_document() {
         );
     }
     println!("{words} words");
+}
+
+/** A grammar finding of the system for `sentence`, with or without its own range. */
+fn grammar_result(sentence: NSRange, range: Option<NSRange>) -> Retained<NSTextCheckingResult> {
+    let message = NSString::from_str("Unvollständig.");
+    // SAFETY: a range is a plain value.
+    let range = range.map(|range| unsafe { NSValue::valueWithRange(range) });
+    // SAFETY: both constants are defined by the system and never change.
+    let (range_key, message_key) = unsafe { (NSGrammarRange, NSGrammarUserDescription) };
+    let detail: Retained<NSDictionary<NSString, AnyObject>> = match &range {
+        Some(range) => NSDictionary::from_slices(
+            &[message_key, range_key],
+            &[message.as_ref(), range.as_ref()],
+        ),
+        None => NSDictionary::from_slices(&[message_key], &[message.as_ref()]),
+    };
+    // SAFETY: the details hold the values that the system documents for their keys.
+    unsafe {
+        NSTextCheckingResult::grammarCheckingResultWithRange_details(
+            sentence,
+            &NSArray::from_retained_slice(&[detail]),
+        )
+    }
+}
+
+fn places(results: &[Retained<NSTextCheckingResult>], text_length: usize) -> Vec<(usize, usize)> {
+    check::issues(&NSArray::from_retained_slice(results), text_length)
+        .iter()
+        .map(|issue| (issue.from, issue.to))
+        .collect()
+}
+
+#[test]
+fn blames_the_whole_sentence_without_a_grammar_range() {
+    let result = grammar_result(NSRange::new(4, 10), None);
+    assert_eq!(places(&[result], 20), [(4, 14)]);
+}
+
+#[test]
+fn drops_empty_and_impossible_ranges() {
+    let word = |from, length| {
+        NSTextCheckingResult::spellCheckingResultWithRange(NSRange::new(from, length))
+    };
+    let not_found = isize::MAX as usize;
+    let results = [
+        word(3, 0),
+        word(18, 5),
+        word(not_found, 1),
+        grammar_result(NSRange::new(4, 10), Some(NSRange::new(0, 0))),
+        grammar_result(NSRange::new(4, 10), Some(NSRange::new(not_found, 2))),
+        word(15, 5),
+    ];
+    assert_eq!(places(&results, 20), [(15, 20)]);
 }

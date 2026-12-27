@@ -1,63 +1,64 @@
 import { isolateHistory } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
-import { separator, type ActionEntry, type MenuEntry } from "../../menu/spec";
-import type { SpellingIssue, SpellingPort } from "../../spelling/spellingPort";
-import type { SpellingMarks } from "./spellingMarks";
+import type { PopUpEntry } from "../../menu/popUpMenu";
+import { separator, type ActionEntry } from "../../menu/spec";
+import type { SpellingPort } from "../../spelling/spellingPort";
+import type { MarkedIssue, SpellingMarks } from "./spellingMarks";
 
 /**
  * Lists what the writer can do about `issue`: replace it, teach the system a
- * word, or ignore it.
+ * word, or ignore it. A choice does nothing once its paragraph has changed.
  */
 export async function correctionEntries(
   view: EditorView,
   marks: SpellingMarks,
   port: SpellingPort,
-  issue: SpellingIssue,
-): Promise<MenuEntry[]> {
-  const passage = view.state.sliceDoc(issue.from, issue.to);
-  const corrections = await correctionsOf(view, port, issue);
+  issue: MarkedIssue,
+): Promise<PopUpEntry[]> {
+  const choice = (id: string, text: string, act: () => void): ActionEntry => ({
+    kind: "action",
+    id,
+    text,
+    run: () => {
+      if (marks.isCurrent(issue.line)) {
+        act();
+      }
+    },
+  });
+  const corrections = await correctionsOf(port, issue);
   const replacements = corrections.map((correction, index) =>
-    entry(`spelling-correction-${index}`, correction, () => correct(view, issue, passage, correction)),
+    choice(`spelling-correction-${index}`, correction, () => correct(view, issue, correction)),
   );
+  const word = issue.line.text.slice(issue.from - issue.line.from, issue.to - issue.line.from);
   return [
     ...(issue.message === null ? [] : [note("spelling-message", issue.message)]),
     ...(replacements.length > 0 ? replacements : [note("spelling-none", "Keine Vorschläge")]),
     separator,
     ...(issue.kind === "spelling"
-      ? [entry("spelling-learn", "Lernen", () => void marks.learn(passage))]
+      ? [choice("spelling-learn", "Lernen", () => void marks.learn(word))]
       : []),
-    entry("spelling-ignore", "Ignorieren", () => marks.ignore(issue)),
+    choice("spelling-ignore", "Ignorieren", () => marks.ignore(issue)),
   ];
 }
 
 /** Grammar brings its corrections along; for a word the system is asked now. */
 async function correctionsOf(
-  { state }: EditorView,
   port: SpellingPort,
-  { kind, from, to, corrections }: SpellingIssue,
+  { kind, from, to, line, corrections }: MarkedIssue,
 ): Promise<string[]> {
-  if (kind === "grammar") {
-    return corrections;
-  }
-  const line = state.doc.lineAt(from);
-  return port.guesses(line.text, from - line.from, to - line.from).catch(() => []);
+  return kind === "grammar"
+    ? corrections
+    : port.guesses(line.text, from - line.from, to - line.from).catch(() => []);
 }
 
-/** Replaces the passage as one step of the undo history, unless it changed meanwhile. */
-function correct(view: EditorView, { from, to }: SpellingIssue, passage: string, correction: string): void {
-  if (view.state.sliceDoc(from, to) !== passage) {
-    return;
-  }
+/** Replaces the passage as one step of the undo history. */
+function correct(view: EditorView, { from, to }: MarkedIssue, correction: string): void {
   view.dispatch({
     changes: { from, to, insert: correction },
     selection: { anchor: from + correction.length },
     annotations: isolateHistory.of("full"),
     userEvent: "input.spelling",
   });
-}
-
-function entry(id: string, text: string, run: () => void): ActionEntry {
-  return { kind: "action", id, text, run };
 }
 
 /** A line that only informs. */

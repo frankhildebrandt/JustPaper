@@ -24,7 +24,7 @@ type NativeEntry = {
   text?: string;
 };
 
-type SeparatorEntry = { kind: "separator" };
+export type SeparatorEntry = { kind: "separator" };
 
 export type MenuEntry = ActionEntry | CheckEntry | NativeEntry | SeparatorEntry;
 

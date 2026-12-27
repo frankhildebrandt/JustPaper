@@ -9,9 +9,9 @@ it("asks for each paragraph once, also while the answer is out", async () => {
   const cache = new IssueCache(check);
   const first = cache.request(["Eins", "Zwei", "Eins"]);
   expect(cache.get("Eins")).toBeUndefined();
-  expect(await cache.request(["Zwei"])).toBe(false);
-  expect(await first).toBe(true);
+  expect(await cache.request(["Zwei"])).toBe(true);
   expect(cache.get("Zwei")).toEqual([issue]);
+  expect(await first).toBe(true);
   await cache.request(["Zwei", "Drei"]);
   expect(check.mock.calls).toEqual([[["Eins", "Zwei"]], [["Drei"]]]);
 });
