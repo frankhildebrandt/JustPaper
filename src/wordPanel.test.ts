@@ -1,0 +1,106 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from "vitest";
+import { bindTextPanel } from "./textPanel";
+import { createWordPanel, type WordGroup } from "./wordPanel";
+
+afterEach(() => document.body.replaceChildren());
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const groups = (query: string): WordGroup[] => [
+  { title: "Erste", words: [`${query}1`, `${query}2`].map((text) => ({ text, note: "leise" })) },
+  { title: "Zweite", words: [{ text: `${query}3`, note: "leise" }] },
+];
+
+function mount(load: (query: string) => Promise<WordGroup[]> = async (query) => groups(query)) {
+  const root = document.createElement("section");
+  root.hidden = true;
+  document.body.append(root);
+  const [onClose, onPick, onLeave] = [vi.fn(), vi.fn(), vi.fn()];
+  const textPanel = bindTextPanel(root, onClose);
+  const panel = createWordPanel(textPanel, "Wörter");
+  const open = () => panel.open({ title: "Wörter für", queries: ["a", "b"], emptyText: "Nichts", load, onPick, onLeave });
+  open();
+  const input = root.querySelector("input")!;
+  const type = (text: string) => {
+    input.value = text;
+    input.dispatchEvent(new Event("input"));
+  };
+  const press = (key: string) =>
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  const words = () => [...root.querySelectorAll(".word-panel-word")].map(({ textContent }) => textContent);
+  return { root, textPanel, open, input, type, press, words, onClose, onPick, onLeave };
+}
+
+it("starts in the field with the first word and lists the groups", async () => {
+  const { root, input, words } = mount();
+  await settle();
+  expect(document.activeElement).toBe(input);
+  expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(["a", 0, 1]);
+  expect(words()).toEqual(["a1", "a2", "a3"]);
+  expect(root.getAttribute("aria-label")).toBe("Wörter");
+});
+
+it("looks up another word on offer and goes back to the field", async () => {
+  const { root, input, words } = mount();
+  const [first, second] = root.querySelectorAll<HTMLElement>(".word-panel-other");
+  second.click();
+  await settle();
+  expect([input.value, words()[0]]).toEqual(["b", "b1"]);
+  expect([first, second].map((other) => other.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+  expect(document.activeElement).toBe(input);
+});
+
+it("walks from the field through the words and picks one", async () => {
+  const { root, press, onPick, onClose, onLeave } = mount();
+  await settle();
+  press("ArrowDown");
+  expect(document.activeElement!.textContent).toBe("a1");
+  press("ArrowRight");
+  press("ArrowRight");
+  press("ArrowLeft");
+  (document.activeElement as HTMLElement).click();
+  expect(onPick).toHaveBeenCalledExactlyOnceWith("a2");
+  expect([root.hidden, onClose.mock.calls.length, onLeave.mock.calls.length]).toEqual([true, 1, 1]);
+});
+
+it("leaves the arrow keys to the text in the field until its end", async () => {
+  const { input, press } = mount();
+  await settle();
+  expect(press("ArrowRight")).toBe(true);
+  input.setSelectionRange(1, 1);
+  expect(press("ArrowRight")).toBe(false);
+  expect(document.activeElement).not.toBe(input);
+});
+
+it("waits for the result of the last word before Enter picks", async () => {
+  const waiting = new Map<string, () => void>();
+  const { type, press, words, onPick } = mount(
+    (query) => new Promise((resolve) => waiting.set(query, () => resolve(groups(query)))),
+  );
+  type("neu");
+  press("Enter");
+  waiting.get("neu")!();
+  waiting.get("a")!();
+  await settle();
+  expect(onPick).toHaveBeenCalledExactlyOnceWith("neu1");
+  expect(words()).not.toContain("a1");
+});
+
+it("says so when nothing is found, and Enter then does nothing", async () => {
+  const { root, press, onPick } = mount(async () => []);
+  await settle();
+  expect(root.textContent).toContain("Nichts");
+  press("Enter");
+  await settle();
+  expect(onPick).not.toHaveBeenCalled();
+  expect(root.hidden).toBe(false);
+});
+
+it("closes with Escape, and leaves once when another helper opens", async () => {
+  const { root, textPanel, open, press, onLeave, onClose } = mount();
+  press("Escape");
+  expect([root.hidden, onLeave.mock.calls.length, onClose.mock.calls.length]).toEqual([true, 1, 1]);
+  open();
+  textPanel.area("Andere", () => {}).show([], []);
+  expect([root.hidden, onLeave.mock.calls.length, onClose.mock.calls.length]).toEqual([false, 2, 1]);
+});

@@ -3,7 +3,6 @@ import { linesPerPage } from "./caret";
 import { renderTagBadges } from "./tagBadge";
 
 const PALETTE_QUERY_DELAY_MS = 150;
-const QUERIES_HINT = "⇥ nächstes Suchwort   ⇧⇥ zurück";
 const LOAD_ERROR_TEXT = "Ergebnisse konnten nicht geladen werden.";
 
 export type PaletteItem = {
@@ -25,8 +24,6 @@ export type PaletteBinding = {
 
 export type PaletteOpenOptions = {
   placeholder: string;
-  /** The first stands in the input, selected for typing over; Tab goes on to the next. */
-  queries?: readonly string[];
   load: (query: string) => Promise<PaletteItem[]> | PaletteItem[];
   onPick: (item: PaletteItem, mode: PickMode) => void;
   /** Shown in the results area when `load` returns no items. */
@@ -146,21 +143,6 @@ export function bindPalette(
     onPick(item, mode);
   };
 
-  const showQuery = (query: string): void => {
-    typing.cancel();
-    revision++;
-    queryInput.value = query;
-    queryInput.select();
-    refresh();
-  };
-
-  /** Goes on from the query in the input; a typed one leads to the first or last. */
-  const stepQuery = (queries: readonly string[], isBack: boolean): void => {
-    const at = queries.indexOf(queryInput.value);
-    const next = isBack ? Math.max(at, 0) - 1 : at + 1;
-    showQuery(queries.at(next % queries.length) ?? "");
-  };
-
   const moveActive = (next: number): void => {
     if (items.length === 0) return;
     results.children[active]?.classList.remove("is-active");
@@ -230,12 +212,6 @@ export function bindPalette(
         event.preventDefault();
         moveActive(active + (event.key === "PageDown" ? 1 : -1) * resultsPageSize(results));
         return;
-      case "Tab":
-        if (session?.queries?.length) {
-          event.preventDefault();
-          stepQuery(session.queries, event.shiftKey);
-        }
-        return;
       case "Enter":
         event.preventDefault();
         void pickActive(pickMode(event));
@@ -282,16 +258,18 @@ export function bindPalette(
       if (root.hidden) {
         returnFocus = focusedElement();
       }
+      typing.cancel();
+      revision++;
       session = options;
       items = [];
       results.replaceChildren();
       active = 0;
       loadedQuery = "";
       queryInput.placeholder = options.placeholder;
-      root.dataset.hint = (options.queries?.length ?? 0) > 1 ? QUERIES_HINT : "";
+      queryInput.value = "";
       root.hidden = false;
       queryInput.focus();
-      showQuery(options.queries?.[0] ?? "");
+      refresh();
     },
     close: (): void => close(),
     disconnect: (): void => {

@@ -39,7 +39,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
 
   /**
    * Sends one request and hands its answer to `use`, unless another request
-   * replaced it. Failures are shown in the panel.
+   * replaced it or its panel was closed. Failures are shown in the panel.
    */
   const ask = async (
     title: string,
@@ -53,9 +53,14 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     }
     latest += 1;
     const current = latest;
-    panel.showBusy(title, port.cancel);
+    panel.showBusy(title, () => {
+      latest += 1;
+      port.cancel();
+    });
     try {
-      const answer = await port.ask(access, await build());
+      const request = await build();
+      if (current !== latest) return;
+      const answer = await port.ask(access, request);
       if (current === latest) await use(answer);
     } catch (error) {
       if (current === latest) showFailure(title, error);

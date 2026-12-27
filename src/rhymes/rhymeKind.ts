@@ -1,6 +1,6 @@
 import type { Lexicon, RhymePoint } from "./sound";
 
-/** How two words rhyme, the best kind first. */
+/** How two words rhyme. */
 export enum RhymeKind {
   /** Pure, and the vowels in front of the stress agree as well. */
   PureChain,
@@ -11,8 +11,6 @@ export enum RhymeKind {
   Rough,
   /** The vowels agree: "Straße", "Tage". */
   Vowels,
-  /** The same from the consonant on: "Rat", "Rad". */
-  Identical,
 }
 
 /** A point with everything that comparing it needs, worked out once. */
@@ -23,10 +21,11 @@ export function soundOf(point: RhymePoint, { roughTail, shape }: Lexicon): Sound
   return { ...point, rough: roughTail(point.tail), shape: tailShape, vowels: tailShape.replace(/-/g, "") };
 }
 
+/** Words that sound the same from the consonant on, as "Rat" and "Rad", do not rhyme. */
 export function rhymeKind(a: Sound, b: Sound): RhymeKind | undefined {
   const isChain = chainLength(a, b) > 0;
   if (a.tail === b.tail) {
-    return a.onset === b.onset ? RhymeKind.Identical : isChain ? RhymeKind.PureChain : RhymeKind.Pure;
+    return a.onset === b.onset ? undefined : isChain ? RhymeKind.PureChain : RhymeKind.Pure;
   }
   if (isChain) {
     return RhymeKind.Chain;

@@ -11,11 +11,10 @@ export type RhymeSearch = (words: readonly string[], withCrude: boolean) => Rhym
 /** How many rhymes of each kind there is room for, so that none crowds out the others. */
 const PLACES: Record<RhymeKind, number> = {
   [RhymeKind.PureChain]: 15,
-  [RhymeKind.Pure]: 35,
+  [RhymeKind.Pure]: 40,
   [RhymeKind.Chain]: 15,
   [RhymeKind.Rough]: 15,
   [RhymeKind.Vowels]: 15,
-  [RhymeKind.Identical]: 5,
 };
 
 /** Prices in steps of the ranking; one step weighs as much as being half as frequent. */

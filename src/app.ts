@@ -25,12 +25,13 @@ import { bindPalette, type PaletteBinding } from "./palette";
 import { bindParagraphNav } from "./paragraphNav";
 import { bindProjectCommands, type ProjectCommands } from "./projectCommands";
 import { baseName } from "./projectPath";
-import { openRhymes } from "./rhymes/rhymePalette";
+import { bindRhymes } from "./rhymes/rhymePanel";
 import { bindSettings } from "./settings";
 import { installSettingsPage } from "./settingsPage";
 import { ASSISTANT_SECTION } from "./settingsPage/assistantSection";
 import { bindStartHint } from "./startHint";
 import { bindStatusBar } from "./statusBar";
+import { bindTextPanel } from "./textPanel";
 import { bindTheme } from "./theme";
 import { bindUpdates } from "./updates/bindUpdates";
 import { bindViewMode } from "./viewMode";
@@ -44,6 +45,7 @@ import {
   isWindowsChrome,
 } from "./windowChrome";
 import type { AppWindows, Opening } from "./windows/appWindows";
+import { createWordPanel } from "./wordPanel";
 import { DAILY_WORDS_KEY } from "./writing/dailyWords";
 
 const CARET_GAP_PX = 4;
@@ -128,7 +130,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   const account = bindAccount(assistantPort, settings);
   const settingsPage = installSettingsPage({
     root: requiredElement("settings"),
-    background: [requiredElement("sheet"), requiredElement("link-helper"), requiredElement("assistant")],
+    background: [requiredElement("sheet"), requiredElement("link-helper"), requiredElement("text-panel")],
     settings,
     updates,
     account,
@@ -139,9 +141,13 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     void account.refresh();
     settingsPage.open(ASSISTANT_SECTION);
   };
+  const textPanelRoot = requiredElement("text-panel");
+  const textPanel = bindTextPanel(textPanelRoot, () => resumeWriting(editor));
+  keepCaretAbove(textPanelRoot, editor, host);
+  const rhymes = bindRhymes(editor, createWordPanel(textPanel, "Reime"), settings);
   const assistant = createAssistant({
     editor,
-    panel: bindAssistantPanel(requiredElement("assistant"), () => resumeWriting(editor)),
+    panel: bindAssistantPanel(textPanel),
     port: assistantPort,
     settings,
     openSettings: openAssistantSettings,
@@ -163,7 +169,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       openAssistantSettings,
       openCommands: () => openCommands(palette, specs, windows),
       openOutline: () => openOutline(palette, editor),
-      openRhymes: () => openRhymes(palette, editor, settings.get().crudeRhymes),
+      openRhymes: rhymes.open,
     });
   const menu = bindAppMenu(specs, appWindows);
   const refreshStartHint = installStartHint(editor, paperDoc, project, windows);
@@ -189,6 +195,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   };
 
   paperDoc.onSessionChange(() => {
+    rhymes.close();
     syncDocument();
     syncLinkHelper.forgetFiles();
     menu.rebuild();
@@ -246,6 +253,16 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
 function resumeWriting(editor: PaperEditor): void {
   editor.setCaretOffset(editor.getSelection().to);
   editor.focus();
+}
+
+/** Scrolls the text when the growing panel below it would cover the line with the caret. */
+function keepCaretAbove(panel: HTMLElement, editor: PaperEditor, host: HTMLElement): void {
+  new ResizeObserver(() => {
+    const caret = editor.caretScreenBox();
+    if (caret && caret.bottom > host.getBoundingClientRect().bottom) {
+      editor.revealCaret();
+    }
+  }).observe(panel);
 }
 
 /** Whether the window still shows an untouched, untitled document. */

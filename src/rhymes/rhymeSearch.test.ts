@@ -7,9 +7,9 @@ import { createRhymeSearch } from "./rhymeSearch";
 const german = (...words: string[]) => createRhymeSearch(germanLexicon(words.join("\n")));
 const wordsOf = (rhymes: ReturnType<ReturnType<typeof german>>) => rhymes.map(({ word }) => word);
 
-it("ranks pure before rough and leaves words that sound the same to the end", () => {
+it("ranks pure before rough and leaves out words that sound the same", () => {
   const search = german("leere", "Chöre", "Ehre", "Beere", "Lehre", "Irrlehre");
-  expect(wordsOf(search(["Lehre"], false))).toEqual(["Ehre", "Beere", "Chöre", "leere"]);
+  expect(wordsOf(search(["Lehre"], false))).toEqual(["Ehre", "Beere", "Chöre"]);
 });
 
 it("prefers frequent words and the same number of syllables", () => {
@@ -48,9 +48,9 @@ it("puts chains of vowels in front of rough and vowel rhymes, and pure chains fi
 });
 
 it("leaves room for the other kinds beside many pure rhymes", () => {
-  const onsets = "b d f g h j k l m n p r s t w z bl br dr fl fr gl gr kl kn kr pf pfl pl pr schl schm schn schr schw st str tr zw".split(" ");
+  const onsets = "b d f g h j k l m n p r s t w z bl br dr fl fr gl gr kl kn kr pf pfl pl pr schl schm schn schr schw st str tr zw spl spr sm sn".split(" ");
   const search = german(...onsets.map((onset) => `${onset}acken`), "lachen");
   const found = search(["packen"], false);
-  expect(found.filter(({ kind }) => kind === RhymeKind.Pure)).toHaveLength(35);
+  expect(found.filter(({ kind }) => kind === RhymeKind.Pure)).toHaveLength(40);
   expect(found.at(-1)).toEqual({ word: "lachen", syllables: 2, kind: RhymeKind.Vowels });
 });

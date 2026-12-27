@@ -1,0 +1,120 @@
+import { button, el } from "./dom";
+import { panelTitle, type TextPanel } from "./textPanel";
+
+/** One word to pick; `note` is told only when asked for. */
+export type WordChoice = { text: string; note: string };
+
+export type WordGroup = { title: string; words: readonly WordChoice[] };
+
+export type WordPanelOptions = {
+  title: string;
+  /** Words to look up, the likeliest first. */
+  queries: readonly string[];
+  emptyText: string;
+  load: (query: string) => Promise<readonly WordGroup[]>;
+  onPick: (word: string) => void;
+  onLeave: () => void;
+};
+
+export type WordPanel = {
+  open: (options: WordPanelOptions) => void;
+  /** Tells what picking a word will do. */
+  showEffect: (text: string) => void;
+  close: () => void;
+};
+
+/**
+ * Lists words for a word below the text, in groups. The word can be changed, or
+ * replaced by one of the others on offer. Enter in the field picks the first
+ * result, and picking closes the panel.
+ */
+export function createWordPanel(panel: TextPanel, label: string): WordPanel {
+  let session: WordPanelOptions | undefined;
+  const effect = el("p", { className: "word-panel-effect" });
+  const results = el("div", { className: "word-panel-results" });
+
+  const leave = (): void => {
+    const left = session;
+    session = undefined;
+    left?.onLeave();
+  };
+  const area = panel.area(label, leave);
+
+  const open = (options: WordPanelOptions): void => {
+    leave();
+    session = options;
+    let found: readonly WordGroup[] = [];
+    let pending = Promise.resolve();
+
+    const pick = (word: string): void => {
+      options.onPick(word);
+      area.close();
+    };
+    const input = el("input", {
+      className: "word-panel-query",
+      attrs: { "aria-label": options.title, spellcheck: "false", autocomplete: "off" },
+    });
+    const others = options.queries.length < 2 ? [] : options.queries.map((query) => queryButton(query, () => look(query)));
+
+    const refresh = async (): Promise<void> => {
+      const query = input.value;
+      others.forEach((other) => other.setAttribute("aria-pressed", String(other.textContent === query)));
+      const groups = await options.load(query);
+      if (session === options && input.value === query) {
+        found = groups;
+        results.replaceChildren(...(groups.length > 0 ? groups.map((group) => groupOf(group, pick)) : [note(options.emptyText)]));
+      }
+    };
+    const look = (query: string): void => {
+      input.value = query;
+      input.focus();
+      input.select();
+      pending = refresh();
+    };
+    const pickFirst = async (): Promise<void> => {
+      await pending;
+      const first = found[0]?.words[0];
+      if (session === options && first) {
+        pick(first.text);
+      }
+    };
+
+    input.addEventListener("input", () => {
+      pending = refresh();
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        void pickFirst();
+      }
+    });
+    results.replaceChildren();
+    area.show([panelTitle(options.title), el("div", { className: "word-panel-queries" }, [input, ...others])], [effect, results]);
+    look(options.queries[0] ?? "");
+  };
+
+  return {
+    open,
+    showEffect: (text) => {
+      effect.textContent = text;
+    },
+    close: area.close,
+  };
+}
+
+function queryButton(query: string, onClick: () => void): HTMLElement {
+  return button(`word-query:${query}`, { className: "word-panel-other", text: query }, onClick);
+}
+
+function groupOf({ title, words }: WordGroup, onPick: (word: string) => void): HTMLElement {
+  return el("section", { className: "word-panel-group", attrs: { "aria-label": title } }, [
+    el("h3", { className: "word-panel-group-title", text: title }),
+    ...words.map(({ text, note }) =>
+      button(`word:${text}`, { className: "word-panel-word", text, attrs: { title: note } }, () => onPick(text)),
+    ),
+  ]);
+}
+
+function note(text: string): HTMLElement {
+  return el("p", { className: "word-panel-note", text, attrs: { role: "status" } });
+}
