@@ -1,4 +1,4 @@
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, isolateHistory } from "@codemirror/commands";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { Compartment, EditorState, type ChangeDesc } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
@@ -92,8 +92,11 @@ export type PaperEditor = {
   isSelectionEmpty: () => boolean;
   caretScreenBox: () => CaretScreenBox | null;
   replaceRange: (from: number, to: number, text: string) => void;
-  /** Applies changes the writer picked, as one step of the undo history. */
-  change: (changes: readonly TextChange[]) => void;
+  /**
+   * Applies changes the writer picked, as one step of the undo history. `caret`
+   * is its place in the new text; without one it moves along with the text.
+   */
+  change: (changes: readonly TextChange[], caret?: number) => void;
   offsetAtClientPoint: (clientX: number, clientY: number) => number | undefined;
   revealCaret: () => void;
   isReading: () => boolean;
@@ -306,9 +309,16 @@ export function bindPaperEditor(
         selection: { anchor: insertFrom + text.length },
       });
     },
-    change: (changes) => {
+    change: (changes, caret) => {
       if (!reading) {
-        view.dispatch({ changes, userEvent: PICKED_SUGGESTION, scrollIntoView: true });
+        const selection = caret === undefined ? undefined : { anchor: caret };
+        view.dispatch({
+          changes,
+          selection,
+          userEvent: PICKED_SUGGESTION,
+          annotations: isolateHistory.of("full"),
+          scrollIntoView: true,
+        });
       }
     },
     offsetAtClientPoint: (clientX, clientY) =>

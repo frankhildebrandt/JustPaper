@@ -11,7 +11,7 @@ const CONTEXT = 600;
 export type WordEditor = Pick<
   PaperEditor,
   | "change" | "follow" | "getDocument" | "getProse" | "getSelection" | "headings" | "isReading" | "onChange"
-  | "onSurfaceChange" | "revealCaret" | "setCaretOffset"
+  | "onSurfaceChange" | "revealCaret"
 >;
 
 /** What to look up, the likeliest first, and the range a picked word goes to. */
@@ -81,7 +81,6 @@ function caretOf(editor: WordEditor): SourceRange {
 
 function insertWord(editor: WordEditor, place: SourceRange, word: string): void {
   const { change, caret } = wordChange(editor.getDocument(), place, word);
-  editor.change([change]);
-  editor.setCaretOffset(caret);
+  editor.change([change], caret);
   editor.revealCaret();
 }

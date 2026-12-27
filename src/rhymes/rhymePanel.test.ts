@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { undo } from "@codemirror/commands";
+import { redo, undo } from "@codemirror/commands";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { PICKED_SUGGESTION } from "../markdown/draftMode";
 import { mountEditor } from "../markdown/editor.testkit";
@@ -58,6 +58,14 @@ it("rhymes a new line with the last one and takes the rhyme back in one step", a
   expect(typed).not.toHaveBeenCalled();
   undo(view);
   expect(editor.getDocument()).toBe("In tiefer Nacht\nmit aller ");
+});
+
+it("puts the caret behind the rhyme again when it is redone", async () => {
+  const { editor, view, pick } = mountRhymes("In tiefer Nacht!", 12);
+  await pick("Schlacht", "Nacht");
+  undo(view);
+  redo(view);
+  expect([editor.getDocument(), editor.getCaretOffset()]).toEqual(["In tiefer Schlacht!", 18]);
 });
 
 it("keeps the rhyme when only the words typed right behind it are undone", async () => {
