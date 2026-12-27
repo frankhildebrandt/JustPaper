@@ -38,6 +38,7 @@ type SavingDeps = {
   isConflictPending: () => boolean;
   /** Settles a file that changed on disk; true when editor and file agree afterwards. */
   resolveDivergence: () => Promise<boolean>;
+  divergenceSettled: () => Promise<void>;
 };
 
 /**
@@ -105,12 +106,16 @@ export function bindSaving(deps: SavingDeps): Saving {
   };
 
   /**
-   * Writes the open document back to its own file, unless that file changed on
-   * disk since the last save.
+   * Writes the open document back to its own file. When that file changed on
+   * disk since the last save, the result is how the divergence was settled;
+   * that happens outside the queue, which must never wait for the user.
    */
-  const writeBack = (path: string, origin: WriteOrigin): Promise<WriteOutcome> => {
+  const writeBack = async (path: string, origin: WriteOrigin): Promise<boolean> => {
     const draft = takeDraft();
-    return queue.run(async () => ((await hasDiverged(path, draft)) ? "diverged" : write(path, origin, draft)));
+    const outcome = await queue.run(async () =>
+      (await hasDiverged(path, draft)) ? "diverged" : write(path, origin, draft),
+    );
+    return outcome === "diverged" ? deps.resolveDivergence() : outcome === "saved";
   };
 
   const saveAs = async (defaultPath?: string): Promise<boolean> => {
@@ -119,20 +124,15 @@ export function bindSaving(deps: SavingDeps): Saving {
   };
 
   /**
-   * Saves the open document and returns whether nothing is left unsaved. When
-   * the file changed on disk, or that question is already open, the result is
-   * how the user settled it.
+   * Saves the open document and returns whether that worked. While a conflict
+   * question is open, its answer decides instead of another write.
    */
   const save = async (): Promise<boolean> => {
     const path = store.get().path;
     if (path === null) {
       return saveAs();
     }
-    if (deps.isConflictPending()) {
-      return deps.resolveDivergence();
-    }
-    const outcome = await writeBack(path, "user");
-    return outcome === "diverged" ? deps.resolveDivergence() : outcome === "saved";
+    return deps.isConflictPending() ? deps.resolveDivergence() : writeBack(path, "user");
   };
 
   const autosave = bindDebounce(async () => {
@@ -140,23 +140,30 @@ export function bindSaving(deps: SavingDeps): Saving {
     if (session.path === null || deps.isConflictPending() || !isDirty(session, buffer.text())) {
       return;
     }
-    if ((await writeBack(session.path, "autosave")) === "diverged") {
-      void deps.resolveDivergence();
-    }
+    await writeBack(session.path, "autosave");
   }, AUTOSAVE_DELAY_MS);
 
+  /**
+   * Lands everything under way: a due autosave, queued writes, and a divergence
+   * one of them ran into, up to the user's answer and the write that follows.
+   */
   const flushPending = async (): Promise<void> => {
     await autosave.flush();
     await queue.idle();
+    await deps.divergenceSettled();
   };
 
+  /**
+   * Asks about unsaved changes; true means nothing would be lost by going on.
+   * Text typed while the save was running is asked about again.
+   */
   const confirmProceed = async (): Promise<boolean> => {
     if (!isDirty(store.get(), buffer.text())) {
       return true;
     }
     const choice = await dialogs.askSaveChanges();
     if (choice === "save") {
-      return save();
+      return (await save()) && confirmProceed();
     }
     return choice === "discard";
   };

@@ -16,6 +16,8 @@ export type FakeFileSystem = FileSystemPort & {
   failWatch: boolean;
   caseInsensitive: boolean;
   gate: (path: string) => { release: () => void };
+  /** Holds the next read of `path`, which then returns the text from before the wait. */
+  gateRead: (path: string) => { release: () => void };
 };
 
 /**
@@ -27,6 +29,7 @@ export function createFakeFileSystem(
   const files = new Map<string, FakeFile>();
   const watchers = new Set<{ path: string; recursive: boolean; onEvent: (paths: string[]) => void }>();
   const gates = new Map<string, Promise<void>>();
+  const readGates = new Map<string, Promise<void>>();
   let nextIno = 1;
   for (const [path, text] of Object.entries(initial)) {
     files.set(path, { text, ino: nextIno++, mode: 0o100644 });
@@ -64,12 +67,23 @@ export function createFakeFileSystem(
       }));
       return { release };
     },
+    gateRead: (path) => {
+      let release = (): void => undefined;
+      readGates.set(path, new Promise<void>((resolve) => {
+        release = resolve;
+      }));
+      return { release: () => release() };
+    },
     readText: async (path) => {
       const found = key(path);
       if (found === undefined) {
         throw new Error(`ENOENT ${path}`);
       }
-      return files.get(found)!.text;
+      const { text } = files.get(found)!;
+      const gate = readGates.get(path);
+      readGates.delete(path);
+      await gate;
+      return text;
     },
     writeText: async (path, text, mode) => {
       await gates.get(path);

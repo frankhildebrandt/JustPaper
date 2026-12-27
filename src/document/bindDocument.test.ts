@@ -220,10 +220,33 @@ describe("bindDocument: saving over a file changed outside the app", () => {
   it.each([
     { choice: "keep", text: "mine" },
     { choice: "reload", text: "external" },
-  ] as const)("closes after saving once the conflict is settled with $choice", async ({ choice, text }) => {
+  ] as const)("asks nothing else on closing once the conflict is settled with $choice", async ({ choice, text }) => {
     const h = await diverged("mine");
     const answer = holdQuestion(h);
-    h.ports.dialogs.saveChoice = "save";
+    const askSave = vi.spyOn(h.ports.dialogs, "askSaveChanges");
+    const closing = h.ports.close();
+    await settle();
+    expect(diskText(h)).toBe("external");
+    answer(choice);
+    expect(await closing).toBe(true);
+    expect(askSave).not.toHaveBeenCalled();
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md"]);
+    expect(diskText(h)).toBe(text);
+  });
+
+  it.each([
+    { choice: "keep", text: "mine" },
+    { choice: "reload", text: "external" },
+  ] as const)("settles a conflict that saving on close runs into with $choice", async ({ choice, text }) => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    h.content.type("mine");
+    vi.spyOn(h.ports.fs, "writeText").mockRejectedValueOnce(new Error("disk full"));
+    h.ports.dialogs.askSaveChanges = async () => {
+      h.ports.fs.files.get(PATH)!.text = "external";
+      return "save";
+    };
+    const answer = holdQuestion(h);
     const closing = h.ports.close();
     await settle();
     expect(diskText(h)).toBe("external");
@@ -258,6 +281,115 @@ describe("bindDocument: saving over a file changed outside the app", () => {
     expect(await Promise.all([first, second])).toEqual([true, true]);
     expect(h.ports.dialogs.conflictsAsked).toEqual([]);
     expect(diskText(h)).toBe("second");
+  });
+
+  it("shares one question between two quick saves although the first read is slow", async () => {
+    const h = await diverged("mine");
+    const check = h.ports.fs.gateRead(PATH);
+    const first = h.doc.save();
+    await settle();
+    const slowRead = h.ports.fs.gateRead(PATH);
+    check.release();
+    await settle();
+    const second = h.doc.save();
+    await settle();
+    slowRead.release();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md"]);
+    expect(diskText(h)).toBe("mine");
+    expect(h.content.getText()).toBe("mine");
+  });
+
+  it("ignores a read that a save has overtaken", async () => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    const slowRead = h.ports.fs.gateRead(PATH);
+    h.ports.fs.emit(PATH);
+    await settle();
+    h.content.type("mine");
+    expect(await h.doc.save()).toBe(true);
+    slowRead.release();
+    await settle();
+    expect(h.content.getText()).toBe("mine");
+    expect(diskText(h)).toBe("mine");
+  });
+
+  it("follows a change reported while an earlier one is being settled", async () => {
+    const h = await diverged("mine");
+    const answer = holdQuestion(h);
+    const saving = h.doc.save();
+    await settle();
+    const slowRead = h.ports.fs.gateRead(PATH);
+    answer("reload");
+    await settle();
+    h.ports.fs.files.get(PATH)!.text = "newer";
+    h.ports.fs.emit(PATH);
+    slowRead.release();
+    expect(await saving).toBe(true);
+    await settle();
+    expect(h.content.getText()).toBe("newer");
+  });
+
+  it("keeps text typed after the user chose to reload", async () => {
+    const h = await diverged("mine");
+    const answer = holdQuestion(h);
+    const saving = h.doc.save();
+    await settle();
+    const slowRead = h.ports.fs.gateRead(PATH);
+    answer("reload");
+    await settle();
+    h.content.type("mine and more");
+    slowRead.release();
+    expect(await saving).toBe(false);
+    expect(h.content.getText()).toBe("mine and more");
+    expect(h.doc.isDirty()).toBe(true);
+  });
+
+  it.each(["close", "switch"] as const)("asks again about text typed while saving for a %s", async (way) => {
+    const h = await harness({ "/p/b.md": "other" });
+    h.content.type("draft");
+    h.ports.dialogs.nextPick = PATH;
+    const askSave = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("save");
+    const gate = h.ports.fs.gate(TEMP);
+    const leaving = way === "close" ? h.ports.close() : h.doc.openRecent("/p/b.md");
+    await settle();
+    h.content.type("draft and more");
+    gate.release();
+    await leaving;
+    expect(askSave).toHaveBeenCalledTimes(2);
+    expect(diskText(h)).toBe("draft and more");
+  });
+
+  it("renames only after a conflict and the write that ends it", async () => {
+    const h = await diverged("mine");
+    const answer = holdQuestion(h);
+    const check = h.ports.fs.gateRead(PATH);
+    const saving = h.doc.save();
+    const renaming = h.doc.rename("b");
+    await settle();
+    check.release();
+    await settle();
+    expect(h.doc.path()).toBe(PATH);
+    const gate = h.ports.fs.gate(TEMP);
+    answer("keep");
+    await settle();
+    expect(h.doc.path()).toBe(PATH);
+    gate.release();
+    expect(await Promise.all([saving, renaming])).toEqual([true, true]);
+    expect(h.ports.fs.files.has(PATH)).toBe(false);
+    expect(h.ports.fs.files.get("/p/b.md")?.text).toBe("mine");
+  });
+
+  it("counts text that another program wrote identically as saved", async () => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    h.content.type("same");
+    h.ports.fs.files.get(PATH)!.text = "same";
+    h.ports.fs.emit(PATH);
+    await settle();
+    expect(h.doc.isDirty()).toBe(false);
+    h.content.type("base");
+    expect(h.doc.isDirty()).toBe(true);
   });
 
   it("recreates a deleted file without asking", async () => {

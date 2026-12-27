@@ -1,4 +1,4 @@
-import { recordSnapshot, diskChangeAction } from "../documentSession";
+import { recordSnapshot, diskChangeAction, isDirty } from "../documentSession";
 import { detectLineEnding } from "../lineEndings";
 import { bindOpenFileWatch, OPEN_FILE_WATCH_DELAY_MS } from "../openFileWatch";
 import { baseName, dirName } from "../projectPath";
@@ -12,6 +12,8 @@ type DiskSync = {
   follow: (path: string | null) => void;
   handleExternalChange: () => Promise<boolean>;
   isConflictPending: () => boolean;
+  /** Waits for a running reload or conflict, including the write that ends it. */
+  whenSettled: () => Promise<void>;
   disconnect: () => void;
 };
 
@@ -30,7 +32,8 @@ type DiskSyncDeps = {
  */
 export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   const { store, fs, dialogs, buffer } = deps;
-  let openConflict: Promise<boolean> | null = null;
+  let conflictPending = false;
+  let settling: Promise<boolean> | null = null;
   const unwatchable = new Set<string>();
 
   const reportUnwatchable = (path: string): void => {
@@ -53,19 +56,22 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   };
 
   /**
-   * Asks whether an external edit or the unsaved buffer wins and carries out
-   * the answer; true when that worked.
+   * Reads the open file, and reads it again when a save, rename or switch
+   * overtook the read, so nobody acts on text older than the session.
    */
-  const askWhichWins = async (path: string): Promise<boolean> => {
-    const choice = await dialogs.askReloadExternalChange(baseName(path));
-    if (store.get().path !== path) {
-      return false;
-    }
-    if (choice === "keep") {
-      return deps.writeTo(path);
-    }
+  const readOpenFile = async (path: string): Promise<DiskSnapshot | undefined> => {
+    const session = store.get();
     const disk = await readDiskSnapshot(fs, path);
-    if (disk === undefined || store.get().path !== path) {
+    return store.get() === session ? disk : readOpenFile(path);
+  };
+
+  /**
+   * Reloads on the user's word, but keeps text typed after that answer.
+   */
+  const reloadUnlessTyped = async (path: string): Promise<boolean> => {
+    const discarded = buffer.text();
+    const disk = await readOpenFile(path);
+    if (disk === undefined || store.get().path !== path || buffer.text() !== discarded) {
       return false;
     }
     reload(path, disk);
@@ -73,41 +79,70 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   };
 
   /**
-   * Settles a conflict with a single question: whoever runs into it while the
-   * question is open shares its result. Saving pauses meanwhile so neither side
+   * Asks whether an external edit or the unsaved buffer wins and carries out
+   * the answer; true when that worked. Saving pauses meanwhile so neither side
    * is overwritten silently.
    */
-  const resolveConflict = (path: string): Promise<boolean> => {
-    openConflict ??= askWhichWins(path).finally(() => {
-      openConflict = null;
-    });
-    return openConflict;
+  const resolveConflict = async (path: string): Promise<boolean> => {
+    conflictPending = true;
+    try {
+      const choice = await dialogs.askReloadExternalChange(baseName(path));
+      if (store.get().path !== path) {
+        return false;
+      }
+      return await (choice === "keep" ? deps.writeTo(path) : reloadUnlessTyped(path));
+    } finally {
+      conflictPending = false;
+    }
   };
 
-  /**
-   * Brings the buffer and a file that changed on disk back together; true when
-   * both hold the same text afterwards.
-   */
-  const handleExternalChange = async (): Promise<boolean> => {
+  const settle = async (): Promise<boolean> => {
     const path = store.get().path;
     if (buffer.isApplying() || path === null) {
       return false;
     }
-    if (openConflict !== null) {
-      return openConflict;
-    }
-    const disk = await readDiskSnapshot(fs, path);
+    const disk = await readOpenFile(path);
     if (disk === undefined || store.get().path !== path) {
       return false;
     }
-    const action = diskChangeAction(buffer.text(), store.get().lastSaved, disk.text);
+    const text = buffer.text();
+    const action = diskChangeAction(text, store.get().lastSaved, disk.text);
     if (action === "conflict") {
       return resolveConflict(path);
     }
     if (action === "reload") {
       reload(path, disk);
+      return true;
     }
-    return disk.text === buffer.text();
+    if (disk.text === text && isDirty(store.get(), text)) {
+      store.set(recordSnapshot(store.get(), path, text));
+    }
+    return disk.text === text;
+  };
+
+  /**
+   * Brings the buffer and a file that changed on disk back together; true when
+   * that worked. Calls made while this is under way share its result, so there
+   * is never more than one question.
+   */
+  const handleExternalChange = (): Promise<boolean> => {
+    settling ??= settle().finally(() => {
+      settling = null;
+    });
+    return settling;
+  };
+
+  const whenSettled = async (): Promise<void> => {
+    await Promise.allSettled([settling]);
+  };
+
+  /**
+   * Looks at the file again after anything already under way, which may have
+   * read it before this change.
+   */
+  const onFileChanged = async (): Promise<void> => {
+    await whenSettled();
+    await handleExternalChange();
   };
 
   const watch = bindOpenFileWatch(
@@ -124,14 +159,15 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       }
     },
     () => {
-      void handleExternalChange();
+      void onFileChanged();
     },
   );
 
   return {
     follow: watch.follow,
     handleExternalChange,
-    isConflictPending: () => openConflict !== null,
+    isConflictPending: () => conflictPending,
+    whenSettled,
     disconnect: watch.disconnect,
   };
 }

@@ -97,6 +97,7 @@ export function bindDocument(
     queue: createWriteQueue(),
     isConflictPending: diskSync.isConflictPending,
     resolveDivergence: diskSync.handleExternalChange,
+    divergenceSettled: diskSync.whenSettled,
   });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
