@@ -54,6 +54,7 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
     session = options;
     let found: readonly WordGroup[] = [];
     let pending = Promise.resolve();
+    let searches = 0;
     let loadingNote: ReturnType<typeof setTimeout> | undefined;
 
     const pick = (word: string): void => {
@@ -80,11 +81,12 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
     };
     const refresh = async (): Promise<void> => {
       const query = input.value;
+      const search = (searches += 1);
       found = [];
       showLoading();
       others.forEach((other) => other.setAttribute("aria-pressed", String(other.textContent === query)));
       const { groups, note } = await options.load(query).catch(() => FAILED);
-      if (session === options && input.value === query) {
+      if (session === options && search === searches) {
         clearTimeout(loadingNote);
         loadingNote = undefined;
         found = groups;

@@ -89,6 +89,18 @@ it("waits for the result of the last word before Enter picks", async () => {
   expect(words()).not.toContain("a1");
 });
 
+it("shows the last answer when the writer comes back to a word", async () => {
+  const answers: ((results: WordResults) => void)[] = [];
+  const { type, words } = mount(() => new Promise((resolve) => answers.push(resolve)));
+  type("b");
+  type("a");
+  answers[2](found("neu"));
+  await settle();
+  answers[0](found("alt"));
+  await settle();
+  expect(words()[0]).toBe("neu1");
+});
+
 it("offers no words of the last search while the next one runs, and forgets Enter when the word changes", async () => {
   const waiting = new Map<string, () => void>();
   const { type, press, words, onPick, input } = mount((query) =>
