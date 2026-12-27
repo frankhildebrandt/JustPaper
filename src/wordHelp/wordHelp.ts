@@ -14,13 +14,16 @@ export type WordEditor = Pick<
   | "onSurfaceChange" | "revealCaret"
 >;
 
-/** What to look up, the likeliest first, and the range a picked word goes to. */
-export type WordTarget = SourceRange & { queries: readonly string[] };
+/**
+ * What to look up, the likeliest first, and the range a picked word goes to. At
+ * the start of a sentence, a capital tells nothing about the first query.
+ */
+export type WordTarget = SourceRange & { queries: readonly string[]; startsSentence?: boolean };
 
 export type WordHelper = {
   title: string;
   target: (editor: WordEditor) => WordTarget;
-  load: (query: string, language: Language, withCrude: boolean) => Promise<WordResults>;
+  load: (query: string, language: Language, withCrude: boolean, target: WordTarget) => Promise<WordResults>;
   /** Fits a picked word into the place it goes to. */
   fit?: (word: string, editor: WordEditor, place: SourceRange) => string;
 };
@@ -55,7 +58,7 @@ export function bindWordHelp(
     panel.open({
       title,
       queries: target.queries,
-      load: (query) => load(query, language, settings.get().crudeWords),
+      load: (query) => load(query, language, settings.get().crudeWords, target),
       onPick: (word) => {
         const place = words.place() ?? caretOf(editor);
         insertWord(editor, place, fit(word, editor, place));

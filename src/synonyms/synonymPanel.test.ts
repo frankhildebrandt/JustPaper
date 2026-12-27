@@ -78,6 +78,22 @@ it.each([
   expect(editor.getDocument()).toBe(expected);
 });
 
+it.each([
+  ["Alles ist gut", 3, "Gesucht unter „alles“ und „All“"],
+  ["Ja. Alles ist gut", 7, "Gesucht unter „alles“ und „All“"],
+  ["Im Allen und Alles", 18, "Gesucht unter „All“ und „alles“"],
+  ["Haus und Hof", 2, undefined],
+])("takes the capital at the start of a sentence for no sign of a noun in %j", async (text, caret, expected) => {
+  const { note } = await mountSynonyms(text, caret);
+  expect(note()).toBe(expected);
+});
+
+it("trusts a capital that was typed into the field", async () => {
+  const { look, note } = await mountSynonyms("Haus und Hof", 2);
+  await look("Alles");
+  expect(note()).toBe("Gesucht unter „All“ und „alles“");
+});
+
 it("starts empty without a word at the caret and then writes to it", async () => {
   const { editor, input, note, buttons, look, pick } = await mountSynonyms("Es ist ");
   expect([input.value, note(), buttons()]).toEqual(["", undefined, []]);
