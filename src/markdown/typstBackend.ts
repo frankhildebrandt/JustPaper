@@ -1,6 +1,7 @@
 import type { EditorState } from "@codemirror/state";
 import { sectionHeadings } from "../highlightRange";
 import { typstDecorationSpecs } from "../typst/decorationSpecs";
+import { typstMarkup } from "../typst/markup";
 import { headingPrefixRanges } from "./blockDecorations";
 import type { Block as TypstBlock } from "../typst/parse";
 import { linkAt } from "./linkAt";
@@ -67,6 +68,8 @@ export const typstBackend: LanguageBackend = {
   headings: (state) => sectionHeadings(blocksOf(state)),
 
   nonProse: (state) => blocksOf(state).filter((block) => block.kind === "codeblock"),
+
+  inlineMarkup: (state, range) => typstMarkup(blocksOf(state), range),
 
   graphicBlocks: () => [],
 

@@ -49,6 +49,8 @@ export type LanguageBackend = {
   headings(state: EditorState): SectionHeading[];
   /** Code, tables, and frontmatter, which the writing aids skip. */
   nonProse(state: EditorState): SourceRange[];
+  /** Code, addresses, link targets, and commands within the prose of `range`. */
+  inlineMarkup(state: EditorState, range: SourceRange): SourceRange[];
   /** Markdown blocks drawn as graphic widgets (tables, code, rules). */
   graphicBlocks(state: EditorState): Block[];
   /** Key that adds a heading level (`#` / `=`). */

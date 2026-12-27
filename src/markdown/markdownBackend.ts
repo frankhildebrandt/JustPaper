@@ -10,6 +10,7 @@ import {
 import { graphicField, showMarksField } from "./editorFields";
 import type { LanguageBackend, SyntaxPass } from "./languageBackend";
 import { linkAt } from "./linkAt";
+import { markdownMarkup } from "./markdownMarkup";
 import type { Block } from "./parse";
 import { docSource, markdownBlocks, markdownParse } from "./parsedDoc";
 import { atomicRangesOf, type RevealTrace } from "./syntaxReveal";
@@ -61,6 +62,8 @@ export const markdownBackend: LanguageBackend = {
   headings: (state) => sectionHeadings(blocksOf(state)),
 
   nonProse: (state) => blocksOf(state).filter((block) => NON_PROSE.has(block.kind)),
+
+  inlineMarkup: (state, range) => markdownMarkup(state.doc, range),
 
   graphicBlocks: (state) =>
     blocksOf(state).filter(

@@ -13,6 +13,7 @@ import { styleMarks, type StyleChecks } from "../writing/styleMarks";
 import { backendFor } from "./backendFor";
 import { kindField, writingAidsField } from "./editorFields";
 import { docSource } from "./parsedDoc";
+import { proseLines } from "./proseLines";
 
 /** Text above the viewport that is read too, so repetitions stay marked while scrolling. */
 const LOOKBACK_CHARS = 400;
@@ -74,21 +75,6 @@ function syllableCount(lineFrom: number, count: number): Range<Decoration> {
     class: "syllable-line",
     attributes: { "data-syllables": String(count) },
   }).range(lineFrom);
-}
-
-/** The non-empty lines between `from` and `to` outside code, tables, and frontmatter. */
-function proseLines(state: EditorState, from: number, to: number): SourceRange[] {
-  const skipped = backendFor(state).nonProse(state);
-  const lines: SourceRange[] = [];
-  for (let pos = from; pos <= to; ) {
-    const line = state.doc.lineAt(pos);
-    const inside = skipped.some((block) => line.from < block.to && line.to >= block.from);
-    if (!inside && line.text.trim() !== "") {
-      lines.push({ from: line.from, to: line.to });
-    }
-    pos = line.to + 1;
-  }
-  return lines;
 }
 
 /** Lines that are sung: everything but headings. */

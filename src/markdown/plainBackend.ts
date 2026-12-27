@@ -28,6 +28,7 @@ export const plainBackend: LanguageBackend = {
   },
   headings: () => [],
   nonProse: () => [],
+  inlineMarkup: () => [],
   graphicBlocks: () => [],
   headingKey: "",
   addHeading: () => undefined,

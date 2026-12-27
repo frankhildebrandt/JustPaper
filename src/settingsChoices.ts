@@ -62,7 +62,7 @@ export function setSwitch(settings: SettingsBinding, key: SwitchKey, on: boolean
 
 /** Help while writing and revising, shared by the menu and the settings page. */
 export const WRITING_SWITCHES: SettingSwitch[] = [
-  { key: "spelling", text: "Rechtschreibung und Grammatik", hint: "Dein System unterstreicht Fehler, während du tippst." },
+  { key: "spelling", text: "Rechtschreibung und Grammatik", hint: "Dein System prüft den Text und unterstreicht Fehler. Auf dem Mac zeigt ⌥↩ Vorschläge." },
   { key: "fillerWords", text: "Füllwörter", hint: "Markiert Wörter wie „eigentlich“ und „irgendwie“, auf Deutsch und Englisch." },
   { key: "repeatedWords", text: "Wortwiederholungen", hint: "Markiert Wörter, die kurz hintereinander wiederkehren." },
   { key: "longSentences", text: "Lange Sätze", hint: "Hinterlegt Sätze mit mehr als 25 Wörtern." },

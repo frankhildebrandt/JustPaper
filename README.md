@@ -17,7 +17,7 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 
 The **Schreiben** menu keeps only the current line, sentence, paragraph, or chapter in focus. It also turns on help in the text:
 
-- spelling and grammar, checked by the operating system while you type
+- spelling and grammar, checked by the operating system. macOS checks the whole text, offline; right-click a marked word or press **⌥↩** at the caret for corrections, to teach the system a word, or to ignore it. On Windows and Linux the web view marks what you type
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
 
