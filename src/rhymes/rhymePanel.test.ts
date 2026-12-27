@@ -178,13 +178,9 @@ it.each([
   expect(editor.getDocument()).toBe(expected);
 });
 
-it("closes when reading begins, and stays closed while reading", async () => {
+it("stays closed while reading", async () => {
   const { editor, root, start } = mountRhymes("In tiefer Nacht");
-  await start();
-  editor.setDrafting(true);
-  expect(root.hidden).toBe(false);
   editor.setReading(true);
-  expect(root.hidden).toBe(true);
   await start();
   expect(root.hidden).toBe(true);
 });

@@ -23,7 +23,6 @@ export type WordPanel = {
   open: (options: WordPanelOptions) => void;
   /** Tells what picking a word will do. */
   showEffect: (text: string) => void;
-  close: () => void;
 };
 
 const EFFECT_ID = "word-panel-effect";
@@ -126,7 +125,6 @@ export function createWordPanel(panel: TextPanel, label: string): WordPanel {
     showEffect: (text) => {
       effect.textContent = text;
     },
-    close: area.close,
   };
 }
 

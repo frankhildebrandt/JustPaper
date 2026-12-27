@@ -33,6 +33,7 @@ import { bindStartHint } from "./startHint";
 import { bindStatusBar } from "./statusBar";
 import { bindSynonyms } from "./synonyms/synonymPanel";
 import { bindTextPanel } from "./textPanel";
+import { closePanelWithText, panelCommands } from "./textPanelUse";
 import { bindTheme } from "./theme";
 import { bindUpdates } from "./updates/bindUpdates";
 import { bindViewMode } from "./viewMode";
@@ -157,6 +158,8 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     openSettings: openAssistantSettings,
     openUrl: (url) => void openExternalUrl(url),
   });
+  closePanelWithText(textPanel, editor, paperDoc);
+  const helpers = panelCommands({ rhymes, synonyms, assistant }, settingsPage.isOpen);
   const specs = (): SubmenuSpec[] =>
     menuSpecs({
       windows,
@@ -165,7 +168,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       project,
       settings,
       appWindows,
-      assistant,
+      ...helpers,
       openSettings: () => {
         void account.refresh();
         settingsPage.open();
@@ -173,8 +176,6 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       openAssistantSettings,
       openCommands: () => openCommands(palette, specs, windows),
       openOutline: () => openOutline(palette, editor),
-      openRhymes: rhymes.open,
-      openSynonyms: synonyms.open,
     });
   const menu = bindAppMenu(specs, appWindows);
   const refreshStartHint = installStartHint(editor, paperDoc, project, windows);
@@ -200,8 +201,6 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   };
 
   paperDoc.onSessionChange(() => {
-    rhymes.close();
-    synonyms.close();
     syncDocument();
     syncLinkHelper.forgetFiles();
     menu.rebuild();

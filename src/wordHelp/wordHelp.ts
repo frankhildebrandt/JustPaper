@@ -10,8 +10,7 @@ const CONTEXT = 600;
 
 export type WordEditor = Pick<
   PaperEditor,
-  | "change" | "follow" | "getDocument" | "getProse" | "getSelection" | "headings" | "isReading" | "onChange"
-  | "onSurfaceChange" | "revealCaret"
+  "change" | "follow" | "getDocument" | "getProse" | "getSelection" | "headings" | "isReading" | "onChange" | "revealCaret"
 >;
 
 /**
@@ -28,7 +27,7 @@ export type WordHelper = {
   fit?: (word: string, editor: WordEditor, place: SourceRange) => string;
 };
 
-export type WordHelp = { open: () => void; close: () => void };
+export type WordHelp = { open: () => void };
 
 /**
  * Offers other words for the ones at hand below the text. A picked one replaces
@@ -53,7 +52,7 @@ export function bindWordHelp(
       const replaced = place && editor.getDocument().slice(place.from, place.to);
       panel.showEffect(replaced ? `ersetzt „${replaced}“` : "am Cursor einfügen");
     };
-    const stops = [words.stop, editor.onChange(showEffect), editor.onSurfaceChange(closeForReading)];
+    const stops = [words.stop, editor.onChange(showEffect)];
 
     panel.open({
       title,
@@ -68,13 +67,7 @@ export function bindWordHelp(
     showEffect();
   };
 
-  const closeForReading = (): void => {
-    if (editor.isReading()) {
-      panel.close();
-    }
-  };
-
-  return { open, close: panel.close };
+  return { open };
 }
 
 function caretOf(editor: WordEditor): SourceRange {

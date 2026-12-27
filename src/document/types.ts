@@ -55,6 +55,8 @@ export type DocumentBinding = {
   goForward: () => Promise<void>;
   onRecentsChange: (listener: () => void) => () => void;
   onSessionChange: (listener: () => void) => () => void;
+  /** Reports that another text took the place of the open one, unlike a new name for it. */
+  onDocumentSwitch: (listener: () => void) => () => void;
   /** Reports every session update, including a save of the same file. */
   onStateChange: (listener: () => void) => () => void;
   disconnect: () => void;

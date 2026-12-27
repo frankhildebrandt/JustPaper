@@ -26,8 +26,7 @@ async function mountSynonyms(text: string, caret = text.length, prepare: (editor
   root.hidden = true;
   document.body.append(root);
   const settings = { ...DEFAULT_SETTINGS };
-  const help = bindSynonyms(editor, createWordPanel(bindTextPanel(root, () => {}), "Synonyme"), { get: () => settings }, findSynonyms);
-  help.open();
+  bindSynonyms(editor, createWordPanel(bindTextPanel(root, () => {}), "Synonyme"), { get: () => settings }, findSynonyms).open();
   await settle();
   const input = root.querySelector("input")!;
   const look = async (query: string) => {
@@ -38,7 +37,7 @@ async function mountSynonyms(text: string, caret = text.length, prepare: (editor
   const note = () => root.querySelector(".word-panel-results .word-panel-note")?.textContent;
   const buttons = () => [...root.querySelectorAll<HTMLElement>(".word-panel-word")];
   const pick = (word: string) => buttons().find((button) => button.firstChild!.textContent === word)!.click();
-  return { editor, view, root, typed, settings, help, input, look, note, buttons, pick };
+  return { editor, view, root, typed, settings, input, look, note, buttons, pick };
 }
 
 it("replaces the word at the caret without its note, and takes that back in one step", async () => {
@@ -128,10 +127,4 @@ it("offers crude words only with the setting, from the next search on", async ()
   settings.crudeWords = true;
   await look("Hintern");
   expect(words()).toContain("Arsch");
-});
-
-it("closes when reading begins", async () => {
-  const { editor, root } = await mountSynonyms("Haus");
-  editor.setReading(true);
-  expect(root.hidden).toBe(true);
 });
