@@ -27,7 +27,7 @@ cask "justpaper" do
   url "https://github.com/${repo}/releases/download/v#{version}/JustPaper_#{version}_aarch64.dmg",
       verified: "github.com/${repo}/"
   name "JustPaper"
-  desc "Frameless typewriter on a sheet of paper"
+  desc "Text editor on a sheet of paper"
   homepage "https://github.com/${repo}"
 
   livecheck do
@@ -36,14 +36,16 @@ cask "justpaper" do
   end
 
   auto_updates true
-  depends_on macos: ">= :high_sierra"
+  depends_on macos: :big_sur
   depends_on arch: :arm64
 
   app "JustPaper.app"
+  binary "#{appdir}/JustPaper.app/Contents/MacOS/justpaper"
 
   uninstall quit: "com.justpaper.app"
 
   zap trash: [
+    "~/.justpaper",
     "~/Library/Application Support/com.justpaper.app",
     "~/Library/Caches/com.justpaper.app",
     "~/Library/Preferences/com.justpaper.app.plist",
