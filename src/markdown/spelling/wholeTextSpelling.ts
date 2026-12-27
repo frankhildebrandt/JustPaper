@@ -3,6 +3,7 @@ import { EditorView, keymap, ViewPlugin } from "@codemirror/view";
 import type { MenuPoint } from "../../menu/popUpMenu";
 import type { SpellingIssue, SpellingPort } from "../../spelling/spellingPort";
 import { correctionEntries } from "./correctionMenu";
+import { innermostText } from "./innermostText";
 import { SpellingMarks } from "./spellingMarks";
 
 /**
@@ -44,6 +45,7 @@ export function wholeTextSpelling(port: SpellingPort): Extension {
 
   return [
     marks,
+    innermostText(),
     EditorView.contentAttributes.of({ class: "marks-own-spelling" }),
     EditorView.domEventHandlers({
       contextmenu: (event, view) => {
