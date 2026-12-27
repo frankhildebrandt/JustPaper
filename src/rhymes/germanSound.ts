@@ -1,16 +1,17 @@
-import { lastPart, PREFIX, type IsWord } from "./germanCompounds";
+import { BARE_PREFIX, lastPart, PREFIX, type IsWord } from "./germanCompounds";
 import { spokenStem, spokenWord } from "./germanExceptions";
 import { soundsOf } from "./germanLetters";
-import type { RhymePoint } from "./sound";
+import type { Pronunciation, RhymePoint } from "./sound";
 
 const VOWEL = "[aeiouäöüAEIOUÖÜ123]";
 const VOWELS = new RegExp(VOWEL);
+const CONSONANT = /[^aeiouäöüAEIOUÄÖÜ123@]/g;
 const LAST_VOWEL = new RegExp(`${VOWEL}(?!.*${VOWEL})`);
 const ACCENTS: Record<string, string> = { á: "a", é: "e", í: "i", ó: "o", ú: "u" };
 
 const WEAK_ENDING = /e(?:(?:[lr]?n|[lmrs])?(?:s?t|s|d)?s?)(?<!ent)$/;
 const HEAVY_SUFFIX = /(?:[hk]1t|S'aft|bar|[sz]am|haft|tum|l'?os|mals?|werts)$/;
-const LIGHT_SUFFIX = /(?:(?:ent)?lix'|uN'|liN'|ig(?:s?t)?|iS'|nis'?|in'?|[aiou]|i?um|us|or|is|as|os|ik)$/;
+const LIGHT_SUFFIX = /(?:(?:ent)?lix'(?:s?t)?|uN'|liN'|ig(?:s?t)?|iS'|nis'?|in'?|[aiou]|i?um|us|or|is|as|os|ik)$/;
 /** A light suffix with at least one syllable between it and the stress. */
 const FAR_SUFFIX = new RegExp(`${VOWEL}.*(?:lix'|uN'|liN'|nis|in)$`);
 const LONG_BEFORE = new RegExp(
@@ -25,17 +26,45 @@ const ONSET = /(?:S[pt][lr]?|S[lrmnw]|pf[lr]?|[bfgkp][lr]|[dt]r|[gk]n|[ck]w|[^ae
  * to say it. `known` tells which lower-case forms exist, to take compounds
  * apart; `isWord` also minds upper and lower case.
  */
-export function germanSounds(word: string, isWord: IsWord, known: IsWord): RhymePoint[][] {
+export function germanSounds(word: string, isWord: IsWord, known: IsWord): Pronunciation[] {
   const lower = word.toLowerCase();
   const isNoun = word !== lower;
   const head = lastPart(lower, known);
   const spoken = spokenWord(isNoun ? capitalized(head) : head);
   if (spoken) {
-    return spoken.map((spelling) => pointsOf(spelling, false));
+    return spoken.map((spelling) => behind(frontOf(lower, head), pointsOf(spelling, false)));
   }
   const stem = head.replace(PREFIX, "");
   const spelling = spokenStem(stem);
-  return [pointsOf(spelling, !isNoun && isInflected(spelling, isWord))];
+  return [behind(frontOf(lower, stem), pointsOf(spelling, !isNoun && isInflected(spelling, isWord)))];
+}
+
+/** Puts the vowels of the parts in front of the stressed one to each point. */
+function behind(front: string, points: readonly RhymePoint[]): Pronunciation {
+  const vowels = vowelsOf(soundsOf(front));
+  const isWeak = BARE_PREFIX.test(front) || PREFIX.test(front);
+  const before = isWeak ? `@${vowels.slice(1)}` : vowels;
+  return points.map((point) => ({ ...point, before: before + point.before }));
+}
+
+function frontOf(word: string, end: string): string {
+  return word.slice(0, word.length - end.length);
+}
+
+/**
+ * The vowels of `sounds` without their length, and "-" for each consonant. An e
+ * behind another vowel counts as weak, which only a few foreign words break.
+ */
+export function shapeOf(sounds: string): string {
+  return sounds
+    .replace(CONSONANT, "-")
+    .toLowerCase()
+    .replace(/(?<=[^-]-*)e/g, "@")
+    .replace(/ä/g, "e");
+}
+
+function vowelsOf(sounds: string): string {
+  return shapeOf(sounds.replace(/'/g, "")).replace(/-/g, "");
 }
 
 export function capitalized(word: string): string {
@@ -56,8 +85,9 @@ function pointsOf(spelling: string, isLong: boolean): RhymePoint[] {
     return [pointAt(before + after, before.length, false)];
   }
   const sounds = soundsOf(spelling);
-  const main = pointAt(sounds, mainStress(sounds), isLong);
-  const side = sideStress(sounds, mainStress(sounds));
+  const stress = mainStress(sounds);
+  const main = pointAt(sounds, stress, isLong);
+  const side = sideStress(sounds, stress);
   return side ? [main, side] : [main];
 }
 
@@ -85,6 +115,7 @@ function pointAt(sounds: string, at: number, isLong: boolean): RhymePoint {
   const rest = sounds.slice(at + 1);
   const isStretched = isLong || LONG_BEFORE.test(rest);
   return {
+    before: vowelsOf(sounds.slice(0, at)),
     onset: ONSET.exec(sounds.slice(0, at).replace(/'/g, ""))![0],
     tail: (isStretched ? vowel.toUpperCase() : vowel).replace("Ä", "E").replace("ä", "e") + unstressed(rest),
   };

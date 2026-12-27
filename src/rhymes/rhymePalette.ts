@@ -3,55 +3,74 @@ import type { PaletteBinding, PaletteItem } from "../palette";
 import { guessLanguage } from "../writing/language";
 import { wordsOf } from "../writing/words";
 import { findRhymes } from "./dictionaries";
+import { RhymeKind } from "./rhymeKind";
 import type { Rhyme } from "./rhymeSearch";
 import { rhymeChange, rhymeTarget, type RhymeTarget } from "./rhymeTarget";
 
 /** How much text around the caret tells the language. */
 const CONTEXT = 600;
+/** Longer phrases have no rhymes of their own. */
+const MAX_WORDS = 4;
+
+const KIND_LABELS: Record<RhymeKind, string | undefined> = {
+  [RhymeKind.PureChain]: "mehrsilbig rein",
+  [RhymeKind.Pure]: undefined,
+  [RhymeKind.Chain]: "mehrsilbig",
+  [RhymeKind.Rough]: "unrein",
+  [RhymeKind.Vowels]: "Vokalreim",
+  [RhymeKind.Identical]: "klingt gleich",
+};
 
 type RhymeEditor = Pick<
   PaperEditor,
-  "change" | "getDocument" | "getSelection" | "headings" | "isReading" | "revealCaret" | "setCaretOffset"
+  "change" | "getDocument" | "getProse" | "getSelection" | "headings" | "isReading" | "revealCaret" | "setCaretOffset"
 >;
 
-/** Offers rhymes for the word at hand and puts the picked one into the text. */
+/** Offers rhymes for the words at hand and puts the picked one into the text. */
 export function openRhymes(palette: PaletteBinding, editor: RhymeEditor, withCrude: boolean): void {
   if (editor.isReading()) {
     return;
   }
   const text = editor.getDocument();
-  const target = targetIn(editor);
+  const headings = editor.headings().map(({ from }) => from);
+  const target = rhymeTarget(editor.getProse(), editor.getSelection(), headings);
   const language = guessLanguage(text.slice(Math.max(0, target.from - CONTEXT), target.to + CONTEXT));
+  const replaced = text.slice(target.from, target.to);
   palette.open({
-    placeholder: "Wort, auf das es sich reimen soll",
-    query: target.word,
+    placeholder: "Wort oder Wörter, auf die es sich reimen soll",
+    queries: target.queries,
     emptyText: "Keine Reime gefunden",
     load: async (query) => {
-      const word = wordsOf(query).at(-1)?.text;
-      return word === undefined ? [] : (await findRhymes(word, language, withCrude)).map((rhyme) => rhymeItem(rhyme, target));
+      const words = spokenWords(query);
+      const rhymes = words.length === 0 ? [] : await findRhymes(words.slice(-MAX_WORDS), language, withCrude);
+      return rhymes.map((rhyme) => rhymeItem(rhyme, replaced));
     },
-    onPick: ({ id }) => insertRhyme(editor, id),
+    onPick: ({ id }) => {
+      if (editor.getDocument() === text && !editor.isReading()) {
+        insertRhyme(editor, text, target, id);
+      }
+    },
   });
 }
 
-function targetIn(editor: RhymeEditor): RhymeTarget {
-  const headings = editor.headings().map(({ from }) => from);
-  return rhymeTarget(editor.getDocument(), editor.getSelection(), headings);
+/** "Night-time" is said like two words. */
+function spokenWords(query: string): string[] {
+  return wordsOf(query.normalize()).flatMap((word) => word.text.split("-"));
 }
 
-/** One row: the rhyme, its syllables, and what picking it does. */
-function rhymeItem({ word, syllables, isPure }: Rhyme, target: RhymeTarget): PaletteItem {
+/** One row: the rhyme, its syllables, its kind, and what picking it does. */
+function rhymeItem({ word, syllables, kind }: Rhyme, replaced: string): PaletteItem {
   const details = [
     syllables === 1 ? "1 Silbe" : `${syllables} Silben`,
-    ...(isPure ? [] : ["unrein"]),
-    target.from === target.to ? "am Cursor einfügen" : `ersetzt „${target.word}“`,
+    KIND_LABELS[kind],
+    replaced === "" ? "am Cursor einfügen" : `ersetzt „${replaced}“`,
   ];
-  return { id: word, title: word, detail: details.join(" · ") };
+  return { id: word, title: word, detail: details.filter(Boolean).join(" · ") };
 }
 
-function insertRhyme(editor: RhymeEditor, rhyme: string): void {
-  const change = rhymeChange(editor.getDocument(), targetIn(editor), rhyme);
+function insertRhyme(editor: RhymeEditor, text: string, target: RhymeTarget, rhyme: string): void {
+  const { change, caret } = rhymeChange(text, target, rhyme);
   editor.change([change]);
-  editor.setCaretOffset(change.from + change.insert.length);
+  editor.setCaretOffset(caret);
   editor.revealCaret();
 }

@@ -24,6 +24,15 @@
   display: flex;
 }
 
+.palette[data-hint]:not([data-hint=""])::after {
+  content: attr(data-hint);
+  flex: none;
+  padding: 8px 12px 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  white-space: pre;
+}
+
 .palette-query {
   flex: none;
   width: 100%;

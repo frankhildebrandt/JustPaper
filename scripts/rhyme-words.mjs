@@ -26,10 +26,14 @@ const MIN_COUNT = { de: 30, en: 40 };
 const MIN_CASE_SHARE = 0.1;
 /** The frequency list takes "don't" apart, so contractions and "I" get this place in the ranking. */
 const CONTRACTIONS_RANK = 1000;
-const CONTRACTION = /^(?:i|[a-z]+n't|(?:i|you|s?he|it|we|they|that|there|who|what|how|where|could|might|must|should|would)'(?:ll|re|ve|d|m))$/;
+const CONTRACTIONS = [
+  /^(?:i|[a-z]+n't)$/,
+  /^(?:i|you|s?he|it|we|they|that|there|who|what|how|where|could|might|must|should|would)'(?:ll|re|ve|d|m)$/,
+  /^(?:s?he|it|that|there|here|who|what|how|where|let)'s$/,
+];
 const DATA = resolve(import.meta.dirname, "../src/rhymes/data");
 
-/** One character per sound of CMUdict; vowels are the upper-case letters and digits. */
+/** One character per sound of CMUdict; vowels are the upper-case letters. */
 const LETTER_OF_SOUND = {
   AA: "A", AE: "E", AH: "U", AO: "O", AW: "W", AY: "I", EH: "H", ER: "R", EY: "Y", IH: "J", IY: "Q",
   OW: "X", OY: "V", UH: "K", UW: "Z",
@@ -136,14 +140,14 @@ function spellingCounts() {
   return counts;
 }
 
-/** "night nIt": each word with its sounds, further pronunciations behind it. */
+/** "night n'It": each word with its sounds, further pronunciations behind it. */
 function englishWords() {
   const allowed = new Set(
     execFileSync("unzip", ["-p", join(folder, "enable2k.zip"), "WORD.LST"], { encoding: "utf8", maxBuffer: 1e7 }).split(/\r?\n/),
   );
   const sounds = englishSounds();
   const frequent = frequentWords("en").filter((word) => allowed.has(word));
-  const contractions = [...sounds.keys()].filter((word) => CONTRACTION.test(word));
+  const contractions = [...sounds.keys()].filter((word) => CONTRACTIONS.some((pattern) => pattern.test(word)));
   return [...frequent.slice(0, CONTRACTIONS_RANK), ...contractions, ...frequent.slice(CONTRACTIONS_RANK)]
     .filter((word) => sounds.has(word) && !isSlur(word, "en"))
     .map((word) => [word.replace(/^i(?='|$)/, "I"), ...new Set(sounds.get(word))].join(" "));

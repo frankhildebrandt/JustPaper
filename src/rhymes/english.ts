@@ -3,6 +3,8 @@ import { readWordList } from "./wordList";
 
 const LAST_VOWEL = /[A-Z](?=[^A-Z]*$)/;
 const OPEN_O = /[A-Z][^A-Z]*,X$/;
+/** Vowels that lose their sound without a stress, as in "the", "her", and "its". */
+const WEAK = /(?<![',])[URJ]/g;
 /** The consonants that can start a syllable together. */
 const ONSET = /(?:s[ptk][rlwy]?|s[mnlwf]|a[rl]|[pbkgf][rly]|[tdo][rw]|[kgh]w|[hmnv]y|[^A-Z])?$/;
 
@@ -32,6 +34,7 @@ export function englishLexicon(list: string): Lexicon {
         .replace(/^O(?!r)/, "A")
         .replace(/r(?=[A-Z])/g, "l")
         .replace(/[a-z]/g, (sound) => FAMILIES[sound] ?? sound),
+    shape: (tail) => tail.replace(/[^A-Z]/g, "-").replace(/(?<=.)[URJ]/g, "@"),
     syllables: (word) => soundsOf(word)[0]?.match(/[A-Z]/g)?.length ?? 0,
   };
 }
@@ -53,6 +56,7 @@ function pronunciationOf(sounds: string): Pronunciation {
 function pointAt(sounds: string, at: number): RhymePoint {
   const plain = (part: string): string => part.replace(/[',]/g, "");
   return {
+    before: sounds.slice(0, at).replace(WEAK, "@").replace(/[^A-Z@]/g, ""),
     onset: ONSET.exec(plain(sounds.slice(0, at)))![0],
     tail: sounds[at] + plain(sounds.slice(at + 1)).replace(/J(?!q)/g, "U"),
   };

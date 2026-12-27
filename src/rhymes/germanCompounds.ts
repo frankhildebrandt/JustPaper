@@ -4,10 +4,12 @@ export type IsWord = (word: string) => boolean;
 
 /** An unstressed prefix, but only in front of something that can carry the stress. */
 export const PREFIX = new RegExp(
-  "^(?:(?:be|ge)(?!i(?!n[nhk]|r)|u(?!r|n))|er|ver|zer|ent|emp)" +
+  "^(?:(?:be|ge)(?!i(?!n[nhk]|r)|u(?!r|n)|strig)|er|ver|zer|ent|emp)" +
     "(?=.*[aeiouäöü])(?!([^aeiouäöüh])\\1|[lmnr][^aeiouäöü]|ck|tz)" +
     "(?![^aeiouäöü]*e(?:[lmnrst]|[lr]n|st|nd|[lnr]s)?$)",
 );
+/** A prefix that a compound part leaves behind on its own. */
+export const BARE_PREFIX = /^(?:be|ge|er|ver|zer|ent|emp)$/;
 const PARTICLE =
   /^(?:a[bn]|auf|aus|bei|da|dar|durch|ein|eben|empor|fort|genau|her|hier|hin|in|inwie|irgend|los|mit|nach|neben|nieder|nirgend|so|sowie|über|um|un|unter|ur|vor|war|weg|wider|wie|wieder|wo|wor|zu|zurück)+$/;
 const SHORT_HEAD = /^(?:a[bn]|in|so|um|wo|zu)$/;

@@ -1010,8 +1010,11 @@ hasn't h'EzUnt
 haven't h'EvUnt h'EvUn
 he'd h'Qd
 he'll h'Ql
+he's h'Qz
+here's h'Jrz
 how'd h'Wd
 how're h'WR
+how's h'Wz
 I 'I
 I'd 'Id
 I'll 'Il
@@ -1020,6 +1023,8 @@ I've 'Iv
 isn't 'JzUnt JzUnt 'JzUn
 it'd 'JtUd
 it'll 'JtUl 'Jtl
+it's 'Jts Jts
+let's l'Hts
 might've m'ItUv
 mightn't m'ItUnt
 must've m'UstJv
@@ -1028,14 +1033,17 @@ needn't n'QdUnt
 oughtn't 'OtUnt
 she'd a'Qd
 she'll a'Ql
+she's a'Qz
 should've a'KdUv
 shouldn't a'KdUnt
 that'd x'EtJd
 that'll x'EtUl
+that's x'Ets
 that've x'EtUv
 there'd x'Hrd
 there'll x'HrUl
 there're x'HrR
+there's x'Hrz
 there've x'Hrv
 they'd x'Yd
 they'll x'Yl
@@ -1050,13 +1058,16 @@ weren't w'RUnt w'Rnt
 what'd w'UtJd hw'UtJd
 what'll w'UtUl hw'UtUl
 what're w'UtR hw'UtR
+what's w'Uts hw'Uts
 what've w'UtUv
 where'd w'Hrd hw'Hrd
 where're w'HrR
+where's w'Hrz hw'Hrz
 where've w'HrUv
 who'd h'Zd
 who'll h'Zl
 who're h'ZR
+who's h'Zz
 who've hZv
 won't w'Xnt
 would've w'KdUv

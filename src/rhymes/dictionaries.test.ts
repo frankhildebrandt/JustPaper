@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import { countSyllables } from "../writing/syllables";
 import { findRhymes } from "./dictionaries";
+import { RhymeKind } from "./rhymeKind";
 
-const wordsFor = async (word: string, language: "de" | "en" = "de", withCrude = false) =>
-  (await findRhymes(word, language, withCrude)).map((rhyme) => rhyme.word);
+const wordsFor = async (phrase: string, language: "de" | "en" = "de", withCrude = false) =>
+  (await findRhymes(phrase.split(" "), language, withCrude)).map((rhyme) => rhyme.word);
 
 it.each([
   ["Herz", ["Schmerz", "Scherz", "März"]],
@@ -35,22 +36,61 @@ it.each([
   ["Leben", /(?<!k)leben$/i],
   ["Liebe", /^(?:vor)?liebe$/i],
   ["Straße", /straße$/i],
+  ["Nacht", /^nachts$/i],
+  ["Weg", /^weg$/i],
+  ["Spaß", /^spa(?:ß|ss)$/i],
+  ["Fuß", /fuß$/i],
   ["modern", /^modern$/i],
 ])("never offers %s itself or its compounds", async (word, same) => {
   expect((await wordsFor(word)).filter((rhyme) => same.test(rhyme))).toEqual([]);
 });
 
-it("lists pure rhymes first, then rough ones, and no more than a hundred", async () => {
-  const rhymes = await findRhymes("Straße", "de", false);
-  const firstRough = rhymes.findIndex(({ isPure }) => !isPure);
-  expect(firstRough).toBeGreaterThan(0);
-  expect(rhymes.slice(firstRough).every(({ isPure }) => !isPure)).toBe(true);
-  expect(await wordsFor("sein")).toHaveLength(100);
+it.each([
+  ["Straße", "de"],
+  ["Millionär", "de"],
+  ["kalte Nacht", "de"],
+  ["education", "en"],
+] as const)("lists the kinds of rhymes for %s in order, with room for each", async (phrase, language) => {
+  const kinds = (await findRhymes(phrase.split(" "), language, false)).map(({ kind }) => kind);
+  expect(kinds).toEqual([...kinds].sort((a, b) => a - b));
+  expect(kinds.length).toBeLessThanOrEqual(100);
+  expect(new Set(kinds).size).toBeGreaterThan(2);
+});
+
+it.each([
+  ["Straße", "de", RhymeKind.Vowels, ["Frage", "Name"]],
+  ["Liebe", "de", RhymeKind.Vowels, ["spiele", "Kriege"]],
+  ["night", "en", RhymeKind.Vowels, ["time", "life"]],
+  ["Straßenlage", "de", RhymeKind.Chain, ["Marmelade", "Klapperschlange"]],
+  ["Lebenslauf", "de", RhymeKind.Chain, ["Treppenhaus", "Lebensraum"]],
+  ["kalte Nacht", "de", RhymeKind.PureChain, ["nachgedacht", "abgemacht"]],
+  ["education", "en", RhymeKind.PureChain, ["reputation", "generation"]],
+] as const)("finds for %s (%s) rhymes of the kind %i", async (phrase, language, kind, expected) => {
+  const found = (await findRhymes(phrase.split(" "), language, false)).filter((rhyme) => rhyme.kind === kind);
+  expect(found.map(({ word }) => word)).toEqual(expect.arrayContaining([...expected]));
+});
+
+it("offers as vowel rhymes only words with a meaning and as many syllables", async () => {
+  const rhymes = (await findRhymes(["Liebe"], "de", false)).filter(({ kind }) => kind === RhymeKind.Vowels);
+  expect(rhymes.every(({ syllables }) => syllables === 2)).toBe(true);
+  expect(rhymes.map(({ word }) => word)).not.toContain("diese");
 });
 
 it("prefers the same number of syllables", async () => {
-  const [first] = await findRhymes("Sonnenschein", "de", false);
+  const [first] = await findRhymes(["Sonnenschein"], "de", false);
   expect(first.syllables).toBe(countSyllables("Sonnenschein", "de"));
+});
+
+it.each([
+  ["what", "what"], ["which", "which"], ["while", "while"], ["where", "where"], ["white", "white"],
+  ["theater", "theatre"], ["theatre", "theater"], ["colour", "color"], ["color", "colour"],
+  ["room", "bedroom"], ["bedroom", "room"],
+])("does not rhyme %s with %s", async (word, same) => {
+  expect(await wordsFor(word, "en")).not.toContain(same);
+});
+
+it.each(["it's", "he's", "that's"])("knows the short form %s, also among German text", async (word) => {
+  expect(await wordsFor(word, "de")).toEqual(await wordsFor(word, "en"));
 });
 
 it("looks in the other language for words the text's own does not know", async () => {

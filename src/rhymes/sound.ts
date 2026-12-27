@@ -1,9 +1,10 @@
 /**
  * A place where a word can rhyme: the sounds from a stressed vowel to the end,
- * and the consonants in front of that vowel. The letters stand for sounds, not
- * for spelling, one letter each.
+ * the consonants in front of that vowel, and all vowels before them. The
+ * letters stand for sounds, not for spelling, one letter each; "@" is a vowel
+ * too weak to be heard as a rhyme.
  */
-export type RhymePoint = { onset: string; tail: string };
+export type RhymePoint = { before: string; onset: string; tail: string };
 
 /** One way to say a word; the main stress comes first, a side stress may follow. */
 export type Pronunciation = readonly RhymePoint[];
@@ -20,5 +21,7 @@ export type Lexicon = {
   pronounce: (word: string) => readonly Pronunciation[];
   /** Maps tails that rhyme only roughly to the same text, letter by letter. */
   roughTail: (tail: string) => string;
+  /** The vowels of a tail, written as in `before`, with "-" for each consonant. */
+  shape: (tail: string) => string;
   syllables: (word: string) => number;
 };

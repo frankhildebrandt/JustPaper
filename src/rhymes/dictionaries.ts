@@ -29,16 +29,17 @@ function toDictionary(lexicon: Lexicon): Dictionary {
 }
 
 /**
- * Finds rhymes for `word` in the language of the text. A word that only the
- * other language knows is looked up there, and so is one without any rhyme.
+ * Finds rhymes for a word or phrase in the language of the text. Words that
+ * only the other language knows are looked up there, and so are those without
+ * any rhyme.
  */
-export async function findRhymes(word: string, language: Language, withCrude: boolean): Promise<Rhyme[]> {
+export async function findRhymes(words: readonly string[], language: Language, withCrude: boolean): Promise<Rhyme[]> {
   const own = await dictionary(language);
-  const ownRhymes = own.rhymes(word, withCrude);
-  if (own.has(word) && ownRhymes.length > 0) {
+  const ownRhymes = own.rhymes(words, withCrude);
+  if (words.every(own.has) && ownRhymes.length > 0) {
     return ownRhymes;
   }
   const other = await dictionary(language === "de" ? "en" : "de");
-  const otherRhymes = other.has(word) || ownRhymes.length === 0 ? other.rhymes(word, withCrude) : [];
+  const otherRhymes = words.every(other.has) || ownRhymes.length === 0 ? other.rhymes(words, withCrude) : [];
   return otherRhymes.length > 0 ? otherRhymes : ownRhymes;
 }

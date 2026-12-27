@@ -1,5 +1,6 @@
 import { countSyllables } from "../writing/syllables";
-import { capitalized, germanSounds } from "./germanSound";
+import { spokenWord } from "./germanExceptions";
+import { capitalized, germanSounds, shapeOf } from "./germanSound";
 import type { Lexicon } from "./sound";
 import { readWordList } from "./wordList";
 
@@ -20,19 +21,20 @@ export function germanLexicon(list: string): Lexicon {
     words,
     isCrude,
     has: (word) => forms.has(word.toLowerCase()),
-    pronounce: (word) => germanSounds(asListed(lastPiece(word), isListed), isListed, isForm),
+    pronounce: (word) => germanSounds(asListed(lettersOf(word), isListed), isListed, isForm),
     roughTail: (tail) => tail.replace(/./g, (sound) => ROUGH[sound] ?? sound),
+    shape: shapeOf,
     syllables: (word) => countSyllables(word, "de"),
   };
 }
 
-/** "Nordsee-Regen" rhymes on "Regen", and "geht's" sounds like "gehts". */
-function lastPiece(word: string): string {
-  return word.replace(/['’]/g, "").split("-").at(-1) ?? word;
+/** "Geht's" sounds like "gehts", and digits have no sound here. */
+function lettersOf(word: string): string {
+  return word.replace(/[^\p{L}]/gu, "");
 }
 
 /** Finds "Straße" for a typed "straße" and "gegangen" for one at the start of a line. */
 function asListed(word: string, isListed: (word: string) => boolean): string {
   const lower = word.toLowerCase();
-  return [word, lower, capitalized(lower)].find(isListed) ?? word;
+  return [word, lower, capitalized(lower)].find((form) => isListed(form) || spokenWord(form)) ?? word;
 }

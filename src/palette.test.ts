@@ -21,8 +21,8 @@ function mount() {
   editor.focus();
   const palette = bindPalette(root, input, results);
   onTestFinished(palette.disconnect);
-  const key = (key: string) =>
-    input.dispatchEvent(new KeyboardEvent("keydown", { key }));
+  const key = (key: string, shiftKey = false) =>
+    input.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, cancelable: true }));
   const type = (text: string) => {
     input.value = text;
     input.dispatchEvent(new Event("input"));
@@ -195,15 +195,34 @@ it("finds source files but no images and opens a pick in a new window with Mod-E
   expect(doc.path()).toBeNull();
 });
 
-it("starts with a given query and selects it for typing over", async () => {
+it("starts with the first query, selected for typing over, and steps on with Tab", async () => {
   const palette = mount();
-  const search = { ...options((query) => [item(query)]), query: "Nacht" };
+  const search = { ...options((query) => [item(query)]), queries: ["Nacht", "Herz", "Regen"] };
   palette.open(search);
   await flush();
-  expect(palette.results.textContent).toBe("Nacht");
   const input = palette.root.querySelector("input")!;
-  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+  expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(["Nacht", 0, 5]);
+  expect(palette.root.dataset.hint).toContain("⇥");
+  const shown = async (press: () => unknown) => {
+    press();
+    await flush();
+    return palette.results.textContent;
+  };
+  expect(await shown(() => palette.key("Tab"))).toBe("Herz");
+  expect(await shown(() => palette.key("Tab"))).toBe("Regen");
+  expect(await shown(() => palette.key("Tab"))).toBe("Nacht");
+  expect(await shown(() => palette.key("Tab", true))).toBe("Regen");
+  input.value = "typed";
+  expect(await shown(() => palette.key("Tab"))).toBe("Nacht");
   palette.key("Enter");
   await flush();
   expect(search.onPick).toHaveBeenCalledWith(item("Nacht"), { newWindow: false });
+});
+
+it("leaves Tab alone and shows no hint without queries", async () => {
+  const palette = mount();
+  palette.open(options(() => [item("first")]));
+  await flush();
+  expect(palette.root.dataset.hint).toBe("");
+  expect(palette.key("Tab")).toBe(true);
 });
