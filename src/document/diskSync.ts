@@ -10,7 +10,7 @@ import type { SessionStore } from "./sessionStore";
 
 type DiskSync = {
   follow: (path: string | null) => void;
-  handleExternalChange: () => Promise<void>;
+  handleExternalChange: () => Promise<boolean>;
   isConflictPending: () => boolean;
   disconnect: () => void;
 };
@@ -30,7 +30,7 @@ type DiskSyncDeps = {
  */
 export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   const { store, fs, dialogs, buffer } = deps;
-  let conflictPending = false;
+  let openConflict: Promise<boolean> | null = null;
   const unwatchable = new Set<string>();
 
   const reportUnwatchable = (path: string): void => {
@@ -53,44 +53,61 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   };
 
   /**
-   * Asks whether an external edit or the unsaved buffer wins; autosave pauses
-   * meanwhile so neither side is overwritten silently.
+   * Asks whether an external edit or the unsaved buffer wins and carries out
+   * the answer; true when that worked.
    */
-  const resolveConflict = async (path: string): Promise<void> => {
-    conflictPending = true;
-    try {
-      const choice = await dialogs.askReloadExternalChange(baseName(path));
-      if (store.get().path !== path) {
-        return;
-      }
-      if (choice === "keep") {
-        await deps.writeTo(path);
-        return;
-      }
-      const disk = await readDiskSnapshot(fs, path);
-      if (disk !== undefined && store.get().path === path) {
-        reload(path, disk);
-      }
-    } finally {
-      conflictPending = false;
+  const askWhichWins = async (path: string): Promise<boolean> => {
+    const choice = await dialogs.askReloadExternalChange(baseName(path));
+    if (store.get().path !== path) {
+      return false;
     }
-  };
-
-  const handleExternalChange = async (): Promise<void> => {
-    const path = store.get().path;
-    if (buffer.isApplying() || conflictPending || path === null) {
-      return;
+    if (choice === "keep") {
+      return deps.writeTo(path);
     }
     const disk = await readDiskSnapshot(fs, path);
     if (disk === undefined || store.get().path !== path) {
-      return;
+      return false;
+    }
+    reload(path, disk);
+    return true;
+  };
+
+  /**
+   * Settles a conflict with a single question: whoever runs into it while the
+   * question is open shares its result. Saving pauses meanwhile so neither side
+   * is overwritten silently.
+   */
+  const resolveConflict = (path: string): Promise<boolean> => {
+    openConflict ??= askWhichWins(path).finally(() => {
+      openConflict = null;
+    });
+    return openConflict;
+  };
+
+  /**
+   * Brings the buffer and a file that changed on disk back together; true when
+   * both hold the same text afterwards.
+   */
+  const handleExternalChange = async (): Promise<boolean> => {
+    const path = store.get().path;
+    if (buffer.isApplying() || path === null) {
+      return false;
+    }
+    if (openConflict !== null) {
+      return openConflict;
+    }
+    const disk = await readDiskSnapshot(fs, path);
+    if (disk === undefined || store.get().path !== path) {
+      return false;
     }
     const action = diskChangeAction(buffer.text(), store.get().lastSaved, disk.text);
+    if (action === "conflict") {
+      return resolveConflict(path);
+    }
     if (action === "reload") {
       reload(path, disk);
-    } else if (action === "conflict") {
-      await resolveConflict(path);
     }
+    return disk.text === buffer.text();
   };
 
   const watch = bindOpenFileWatch(
@@ -114,7 +131,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   return {
     follow: watch.follow,
     handleExternalChange,
-    isConflictPending: () => conflictPending,
+    isConflictPending: () => openConflict !== null,
     disconnect: watch.disconnect,
   };
 }

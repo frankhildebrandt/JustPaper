@@ -7,6 +7,7 @@ import {
   type FakePorts,
 } from "./fakePorts.testkit";
 import { bindDocument } from "./index";
+import type { ConflictChoice } from "./ports";
 import type { DocumentBinding } from "./types";
 
 const AUTOSAVE_MS = 800;
@@ -129,6 +130,151 @@ describe("bindDocument: saving", () => {
     h.content.type("one\ndrei");
     await h.doc.save();
     expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("one\r\ndrei");
+  });
+});
+
+describe("bindDocument: saving over a file changed outside the app", () => {
+  const PATH = "/p/a.md";
+  const TEMP = `${PATH}${ATOMIC_TEMP_SUFFIX}`;
+
+  /** Opens the file, changes it on disk without a watch event and types `typed`. */
+  async function diverged(typed?: string): Promise<Harness> {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    h.ports.fs.files.get(PATH)!.text = "external";
+    if (typed !== undefined) {
+      h.content.type(typed);
+    }
+    return h;
+  }
+
+  const diskText = (h: Harness): string | undefined => h.ports.fs.files.get(PATH)?.text;
+
+  function failWrites(h: Harness): void {
+    vi.spyOn(h.ports.fs, "writeText").mockRejectedValue(new Error("disk full"));
+  }
+
+  /** Leaves the conflict question open until the returned function answers it. */
+  function holdQuestion(h: Harness): (choice: ConflictChoice) => void {
+    let answer: (choice: ConflictChoice) => void = () => undefined;
+    h.ports.dialogs.askReloadExternalChange = (name) => {
+      h.ports.dialogs.conflictsAsked.push(name);
+      return new Promise((resolve) => {
+        answer = resolve;
+      });
+    };
+    return (choice) => answer(choice);
+  }
+
+  it.each([
+    { choice: "keep", text: "mine" },
+    { choice: "reload", text: "external" },
+  ] as const)("asks once before saving and follows the answer $choice", async ({ choice, text }) => {
+    const h = await diverged("mine");
+    h.ports.dialogs.conflictChoice = choice;
+    expect(await h.doc.save()).toBe(true);
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md"]);
+    expect(diskText(h)).toBe(text);
+    expect(h.content.getText()).toBe(text);
+    expect(h.doc.isDirty()).toBe(false);
+  });
+
+  it("reloads an unchanged buffer instead of writing the old text back", async () => {
+    const h = await diverged();
+    expect(await h.doc.save()).toBe(true);
+    expect(h.ports.dialogs.conflictsAsked).toEqual([]);
+    expect(h.ports.fs.writes).toEqual([]);
+    expect(h.content.getText()).toBe("external");
+    expect(h.doc.isDirty()).toBe(false);
+  });
+
+  it.each([
+    { choice: "keep", text: "mine" },
+    { choice: "reload", text: "external" },
+  ] as const)("waits for an open question answered with $choice", async ({ choice, text }) => {
+    const h = await diverged("mine");
+    const answer = holdQuestion(h);
+    h.ports.fs.emit(PATH);
+    await settle();
+    const saves = Promise.all([h.doc.save(), h.doc.save()]);
+    await settle();
+    expect(h.ports.fs.writes).toEqual([]);
+    answer(choice);
+    expect(await saves).toEqual([true, true]);
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md"]);
+    expect(diskText(h)).toBe(text);
+  });
+
+  it("asks once when the watch event arrives together with the save", async () => {
+    const h = await diverged("mine");
+    const answer = holdQuestion(h);
+    const saving = h.doc.save();
+    h.ports.fs.emit(PATH);
+    await settle();
+    answer("keep");
+    expect(await saving).toBe(true);
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md"]);
+    expect(diskText(h)).toBe("mine");
+  });
+
+  it.each([
+    { choice: "keep", text: "mine" },
+    { choice: "reload", text: "external" },
+  ] as const)("closes after saving once the conflict is settled with $choice", async ({ choice, text }) => {
+    const h = await diverged("mine");
+    const answer = holdQuestion(h);
+    h.ports.dialogs.saveChoice = "save";
+    const closing = h.ports.close();
+    await settle();
+    expect(diskText(h)).toBe("external");
+    answer(choice);
+    expect(await closing).toBe(true);
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md"]);
+    expect(diskText(h)).toBe(text);
+  });
+
+  it("keeps the window open when keeping the own text cannot be written", async () => {
+    const h = await diverged("mine");
+    h.ports.dialogs.saveChoice = "save";
+    failWrites(h);
+    expect(await h.ports.close()).toBe(false);
+    expect(h.ports.dialogs.errors).toContain("„a.md“ konnte nicht gespeichert werden.");
+    expect(diskText(h)).toBe("external");
+    expect(h.content.getText()).toBe("mine");
+    expect(h.doc.isDirty()).toBe(true);
+  });
+
+  it("does not mistake its own queued save for a change from outside", async () => {
+    const h = await harness({ [PATH]: "base" });
+    h.ports.fs.failWatch = true;
+    await openFile(h, PATH);
+    const gate = h.ports.fs.gate(TEMP);
+    h.content.type("first");
+    const first = h.doc.save();
+    await settle();
+    h.content.type("second");
+    const second = h.doc.save();
+    gate.release();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(h.ports.dialogs.conflictsAsked).toEqual([]);
+    expect(diskText(h)).toBe("second");
+  });
+
+  it("recreates a deleted file without asking", async () => {
+    const h = await harness({ [PATH]: "base" });
+    await openFile(h, PATH);
+    h.ports.fs.files.delete(PATH);
+    expect(await h.doc.save()).toBe(true);
+    expect(h.ports.dialogs.conflictsAsked).toEqual([]);
+    expect(diskText(h)).toBe("base");
+  });
+
+  it("lets Save As replace the changed file, as the system already asked", async () => {
+    const h = await diverged("mine");
+    h.ports.dialogs.nextPick = PATH;
+    expect(await h.doc.saveAs()).toBe(true);
+    expect(h.ports.dialogs.conflictsAsked).toEqual([]);
+    expect(diskText(h)).toBe("mine");
   });
 });
 
