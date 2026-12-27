@@ -15,7 +15,7 @@ type RhymeEditor = Pick<
 >;
 
 /** Offers rhymes for the word at hand and puts the picked one into the text. */
-export function openRhymes(palette: PaletteBinding, editor: RhymeEditor): void {
+export function openRhymes(palette: PaletteBinding, editor: RhymeEditor, withCrude: boolean): void {
   if (editor.isReading()) {
     return;
   }
@@ -28,7 +28,7 @@ export function openRhymes(palette: PaletteBinding, editor: RhymeEditor): void {
     emptyText: "Keine Reime gefunden",
     load: async (query) => {
       const word = wordsOf(query).at(-1)?.text;
-      return word === undefined ? [] : (await findRhymes(word, language)).map((rhyme) => rhymeItem(rhyme, target));
+      return word === undefined ? [] : (await findRhymes(word, language, withCrude)).map((rhyme) => rhymeItem(rhyme, target));
     },
     onPick: ({ id }) => insertRhyme(editor, id),
   });

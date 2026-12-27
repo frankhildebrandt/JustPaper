@@ -14,7 +14,7 @@ function mountRhymes(text: string, caret = text.length) {
   editor.onWordsTyped(typed);
   const open = vi.fn<(options: PaletteOpenOptions) => void>();
   const start = (): PaletteOpenOptions => {
-    openRhymes({ open, close: () => {}, disconnect: () => {} }, editor);
+    openRhymes({ open, close: () => {}, disconnect: () => {} }, editor, false);
     return open.mock.lastCall![0];
   };
   const pick = (id: string) => start().onPick({ id, title: id }, { newWindow: false });
@@ -77,6 +77,6 @@ it("follows the word typed into the palette and stays empty without one", async 
 it("stays closed while reading", () => {
   const { editor, open } = mountRhymes("In tiefer Nacht");
   editor.setReading(true);
-  openRhymes({ open, close: () => {}, disconnect: () => {} }, editor);
+  openRhymes({ open, close: () => {}, disconnect: () => {} }, editor, false);
   expect(open).not.toHaveBeenCalled();
 });

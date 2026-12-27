@@ -21,17 +21,20 @@ enum Quality {
 type Entry = { word: string; rank: number; point: RhymePoint; isSide: boolean };
 type Match = Entry & { quality: Quality; price: number };
 
-/** Prepares the search in one language; answers come with the best rhymes first. */
-export function createRhymeSearch(lexicon: Lexicon): (word: string) => Rhyme[] {
+/** Finds rhymes for `word`, the best ones first. */
+export type RhymeSearch = (word: string, withCrude: boolean) => Rhyme[];
+
+/** Prepares the search in one language, for all words, crude ones too. */
+export function createRhymeSearch(lexicon: Lexicon): RhymeSearch {
   const entries = entriesByRoughTail(lexicon);
-  return (word) => {
+  return (word, withCrude) => {
     const syllables = lexicon.syllables(word);
     const matches = lexicon
       .pronounce(word)
       .flatMap(pointsOf)
       .flatMap(({ point, isSide }) =>
         (entries.get(lexicon.roughTail(point.tail)) ?? [])
-          .filter((entry) => roughSounds(entry.point, point) <= 1 && !isSameWord(word, point, entry))
+          .filter((entry) => (withCrude || !lexicon.isCrude(entry.word)) && roughSounds(entry.point, point) <= 1 && !isSameWord(word, point, entry))
           .map((entry) => match(entry, point, isSide, Math.abs(lexicon.syllables(entry.word) - syllables))),
       );
     return withoutRepeats(spreadOut(matches))

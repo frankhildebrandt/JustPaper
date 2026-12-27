@@ -8,28 +8,28 @@ const wordsOf = (rhymes: ReturnType<ReturnType<typeof german>>) => rhymes.map(({
 
 it("ranks pure before rough and leaves words that sound the same to the end", () => {
   const search = german("leere", "Chöre", "Ehre", "Beere", "Lehre", "Irrlehre");
-  expect(wordsOf(search("Lehre"))).toEqual(["Ehre", "Beere", "Chöre", "leere"]);
+  expect(wordsOf(search("Lehre", false))).toEqual(["Ehre", "Beere", "Chöre", "leere"]);
 });
 
 it("prefers frequent words and the same number of syllables", () => {
   const rare = Array.from({ length: 5000 }, (_, index) => `wort${index}`);
-  expect(wordsOf(german("Raum", ...rare, "Schaum")("Traum"))).toEqual(["Raum", "Schaum"]);
-  expect(wordsOf(german("versäumen", "räumen")("träumen"))).toEqual(["räumen", "versäumen"]);
+  expect(wordsOf(german("Raum", ...rare, "Schaum")("Traum", false))).toEqual(["Raum", "Schaum"]);
+  expect(wordsOf(german("versäumen", "räumen")("träumen", false))).toEqual(["räumen", "versäumen"]);
 });
 
 it("spreads out words with the same rhyming syllable", () => {
   const search = german("fangen", "anfangen", "auffangen", "klangen", "an", "auf");
-  expect(wordsOf(search("bangen"))).toEqual(["fangen", "klangen", "anfangen", "auffangen"]);
+  expect(wordsOf(search("bangen", false))).toEqual(["fangen", "klangen", "anfangen", "auffangen"]);
 });
 
 it("lists a word once, however it is spelled or said", () => {
-  expect(wordsOf(german("liebe", "Liebe", "modern")("Triebe"))).toEqual(["liebe"]);
+  expect(wordsOf(german("liebe", "Liebe", "modern")("Triebe", false))).toEqual(["liebe"]);
   const search = createRhymeSearch(englishLexicon("fire f'IR f'Ir\nwire w'Ir w'IR\n"));
-  expect(search("fire")).toEqual([{ word: "wire", syllables: 1, isPure: true }]);
+  expect(search("fire", false)).toEqual([{ word: "wire", syllables: 1, isPure: true }]);
 });
 
 it("rhymes English on the side stress too, but not on the o of tomorrow", () => {
   const search = createRhymeSearch(englishLexicon("light l'It\nkite k'It\nsatellite s'EtUl,It\nso s'X\ntomorrow tUm'Ar,X\n"));
-  expect(wordsOf(search("kite"))).toEqual(["light", "satellite"]);
-  expect(wordsOf(search("so"))).toEqual([]);
+  expect(wordsOf(search("kite", false))).toEqual(["light", "satellite"]);
+  expect(wordsOf(search("so", false))).toEqual([]);
 });

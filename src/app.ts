@@ -163,7 +163,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
       openAssistantSettings,
       openCommands: () => openCommands(palette, specs, windows),
       openOutline: () => openOutline(palette, editor),
-      openRhymes: () => openRhymes(palette, editor),
+      openRhymes: () => openRhymes(palette, editor, settings.get().crudeRhymes),
     });
   const menu = bindAppMenu(specs, appWindows);
   const refreshStartHint = installStartHint(editor, paperDoc, project, windows);

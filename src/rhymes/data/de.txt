@@ -298,6 +298,8 @@ Glauben
 bringen
 ganze
 genug
+!Scheiße
+!scheiße
 brauchen
 gegen
 Moment
@@ -655,6 +657,7 @@ zuerst
 wahrscheinlich
 dürfen
 jede
+!Arsch
 Telefon
 tue
 kennst
@@ -691,6 +694,8 @@ Ruf
 ruf
 schaffen
 leider
+!Scheiß
+!scheiß
 Hölle
 trotzdem
 Doktor
@@ -908,6 +913,7 @@ frank
 ähm
 geschehen
 Geschäft
+!Idiot
 Verzeihung
 fliegen
 Fliegen
@@ -991,6 +997,7 @@ Monaten
 Leiche
 niemanden
 Auge
+!Arschloch
 verheiratet
 zieh
 nimmt
@@ -1892,6 +1899,7 @@ Koffer
 hieß
 Kurs
 wirkt
+!Idioten
 netter
 seitdem
 angegriffen
@@ -1900,6 +1908,7 @@ wahnsinnig
 ähnlich
 aufgeben
 entführt
+!Mistkerl
 solchen
 geschossen
 Lager
@@ -1913,8 +1922,11 @@ Amerikaner
 schwarz
 Schwarz
 fern
+!Fick
+!fick
 Scherz
 erzählte
+!Wichser
 langweilig
 womit
 Geschäfte
@@ -2203,6 +2215,7 @@ gehofft
 kennengelernt
 schlimmste
 Projekt
+!Trottel
 immerhin
 mehrere
 erwarte
@@ -2388,6 +2401,7 @@ Montag
 gezwungen
 perfekte
 erzählst
+!Bastard
 interessieren
 schlechten
 steigt
@@ -2677,6 +2691,8 @@ anderem
 auseinander
 fressen
 beides
+!ficken
+!Ficken
 Stoff
 spüre
 eilig
@@ -2864,6 +2880,7 @@ grün
 Grün
 Unterricht
 dachtest
+!verarschen
 gewöhnt
 Anklage
 tollen
@@ -3049,6 +3066,7 @@ Gabe
 hundert
 erscheinen
 besiegen
+!verpiss
 Umständen
 Angelegenheit
 Landes
@@ -3187,7 +3205,7 @@ Schild
 tanzt
 verbrennen
 gefreut
-Penner
+!Penner
 blauen
 Stücke
 Kühlschrank
@@ -3229,6 +3247,7 @@ Fabrik
 Aussagen
 aussagen
 wunderbare
+!Miststück
 verrückter
 Jungfrau
 einfache
@@ -3266,6 +3285,7 @@ reingehen
 durfte
 Korrektur
 wirft
+!Titten
 betreten
 Betreten
 Todes
@@ -3288,6 +3308,7 @@ Ex
 Belohnung
 Seelen
 Steine
+!Scheißkerl
 gestört
 ruhen
 Pillen
@@ -3324,7 +3345,7 @@ Christus
 bezahle
 Böses
 böses
-Dummkopf
+!Dummkopf
 Gerüchte
 eingestellt
 weitergehen
@@ -3457,6 +3478,7 @@ Toter
 Deck
 deck
 Narr
+!scheißegal
 höchstens
 übersehen
 geirrt
@@ -3704,7 +3726,7 @@ existieren
 könne
 Proben
 proben
-beschissen
+!beschissen
 gewinne
 Gewinne
 Personal
@@ -3897,6 +3919,7 @@ Tagebuch
 möglichen
 jenseits
 Jenseits
+!Arschlöcher
 pfeift
 dieselben
 wilden
@@ -4337,6 +4360,7 @@ Zwillinge
 reißt
 zeigst
 stirb
+!gefickt
 schlägst
 erwartest
 gestoßen
@@ -4459,9 +4483,9 @@ Scheune
 klink
 Spaziergang
 Zettel
-kotzen
-Kotzen
-Blödmann
+!kotzen
+!Kotzen
+!Blödmann
 hurra
 Symptome
 Vorfahren
@@ -4493,6 +4517,7 @@ Biest
 bräuchte
 ausgelöst
 Väter
+!verarscht
 Butter
 Nachbarschaft
 Villa
@@ -5176,7 +5201,7 @@ aß
 Umschlag
 freust
 Hinsicht
-beschissene
+!beschissene
 vergraben
 gebunden
 Ente
@@ -5440,6 +5465,7 @@ Münze
 singe
 Partnerin
 Haltung
+!Vollidiot
 fasst
 minus
 Pflichten
@@ -5466,6 +5492,8 @@ Gauner
 verursachen
 Produkt
 Tafel
+!Kacke
+!kacke
 versammelt
 regelmäßig
 Geschrei
@@ -5491,7 +5519,7 @@ offizielle
 aufbrechen
 überlasse
 Kenntnis
-beschissenen
+!beschissenen
 verbindet
 Sanitäter
 überraschend
@@ -5991,6 +6019,7 @@ Raub
 Visionen
 Firmen
 Verhandlungen
+!fickt
 verdorben
 Produktion
 füreinander
@@ -6002,9 +6031,12 @@ meinten
 Beamten
 bereden
 einmischen
+!Ärsche
 Futter
 verknallt
+!Muschi
 beschuldigen
+!Scheißer
 sexuell
 Kinderspiel
 magische
@@ -6174,7 +6206,7 @@ feucht
 Befragung
 abgelaufen
 wunderbarer
-Depp
+!Depp
 Hüte
 hüte
 Ausschau
@@ -6202,7 +6234,7 @@ Sehnsucht
 Demokratie
 empfehle
 schalt
-gevögelt
+!gevögelt
 Kräften
 rauszukommen
 Schäden
@@ -6368,8 +6400,8 @@ betrügt
 unendlich
 Gedichte
 gereist
-Schiss
-schiss
+!Schiss
+!schiss
 benimmst
 Schwangerschaft
 Kopien
@@ -6421,7 +6453,6 @@ Schweizer
 Verdächtiger
 verdächtiger
 Gasse
-Tussi
 befürchtet
 reite
 außerirdische
@@ -6661,6 +6692,7 @@ Kurve
 kämpfst
 verziehen
 Invasion
+!pissen
 klarer
 herrschen
 Outfit
@@ -6669,7 +6701,7 @@ rühr
 entzückend
 reinen
 Reinen
-Drecksack
+!Drecksack
 frischen
 Höhepunkt
 geduldig
@@ -6799,6 +6831,7 @@ Internationale
 liefert
 wehen
 Wehen
+!Bastarde
 erstochen
 Schiffes
 nördlich
@@ -7055,6 +7088,7 @@ Beschwerden
 Teufels
 genehmigt
 Bildern
+!scheißen
 schenkte
 erschlagen
 Journalisten
@@ -7521,7 +7555,7 @@ Telefone
 Strafzettel
 gelobt
 Uniformen
-beschissener
+!beschissener
 Pulver
 Welpen
 angesprochen
@@ -7625,6 +7659,7 @@ worin
 Rabbi
 Nachfrage
 unwohl
+!verpisst
 leuchtet
 wehtut
 Unterwelt
@@ -7826,7 +7861,7 @@ Nu
 Zeichnung
 Geige
 Fortsetzung
-kotzt
+!kotzt
 Glückstag
 Japanisch
 Archiv
@@ -7945,7 +7980,7 @@ zünden
 Großteil
 Instrument
 Herzogin
-bumsen
+!bumsen
 Aktivität
 entwickelte
 Gegenmittel
@@ -8059,6 +8094,7 @@ basierend
 perfekter
 ungewöhnliche
 international
+!Mistkerle
 Vizepräsident
 brichst
 abgelegt
@@ -8067,6 +8103,7 @@ Festnahme
 Pirat
 Umwelt
 teilweise
+!verfickte
 bearbeiten
 Bearbeiten
 fetter
@@ -8192,6 +8229,7 @@ Verwechseln
 helle
 vergrößern
 anhaben
+!angepisst
 Unterschlupf
 Hemden
 Besen
@@ -8280,6 +8318,7 @@ eingebildet
 berühmter
 Reihen
 Schwindler
+!verarschst
 Maß
 maß
 Rechtsanwalt
@@ -8321,6 +8360,7 @@ Pulli
 Kiefer
 aufwecken
 angemacht
+!Klugscheißer
 zaubern
 Zaubern
 Gabel
@@ -8459,6 +8499,7 @@ gönnen
 schlugen
 Sprüche
 erreichbar
+!Scheißdreck
 Kerlen
 zuverlässig
 Aufprall
@@ -8846,6 +8887,8 @@ Winde
 Wirbel
 Investoren
 ausgestiegen
+!Pisse
+!pisse
 Behälter
 Beck
 scheußlich
@@ -8917,6 +8960,7 @@ Evakuierung
 Nebenwirkungen
 erstellt
 Vernichtung
+!idiotisch
 säubern
 Säubern
 behandelst
@@ -9083,6 +9127,7 @@ Sinnen
 sinnen
 verbraucht
 Bremse
+!Idiotin
 gleichgültig
 Gefangenschaft
 westlich
@@ -9395,6 +9440,7 @@ Standard
 Senatorin
 Vormittag
 ratet
+!verarsch
 auswählen
 Geschwätz
 enorme
@@ -9669,7 +9715,7 @@ verwundeten
 aufgewühlt
 Luftwaffe
 Wiese
-beschissenes
+!beschissenes
 Verkleidung
 Intensivstation
 Schlinge
@@ -9908,6 +9954,7 @@ Heiligabend
 Stellvertreter
 unvorstellbar
 sichert
+!scheißt
 zweifle
 verbrannte
 Hähnchen
@@ -9984,7 +10031,7 @@ Großzügigkeit
 einreichen
 seinetwegen
 Zwilling
-Deppen
+!Deppen
 verlangte
 Trophäe
 wisch
@@ -10037,7 +10084,7 @@ herbei
 ahnte
 bewältigen
 Fläschchen
-Kotze
+!Kotze
 übt
 Lupe
 davonlaufen
@@ -10092,7 +10139,6 @@ blutige
 Antiquitäten
 wandert
 Hormone
-Homo
 Nachschub
 zerbrechlich
 basta
@@ -10108,7 +10154,7 @@ liebenswürdig
 Gewohnheiten
 Säure
 chaotisch
-geschissen
+!geschissen
 Besorgnis
 Grundschule
 verheiratete
@@ -10163,6 +10209,7 @@ begeht
 Vorurteile
 militärischen
 prüfe
+!verpissen
 edler
 Tablett
 geblasen
@@ -10179,6 +10226,7 @@ Verabreden
 Motive
 Unannehmlichkeiten
 späten
+!verfickten
 Argumente
 behauptete
 wertvolles
@@ -10318,6 +10366,7 @@ Wochenenden
 Augenbrauen
 kauften
 unverändert
+!fickst
 schleicht
 Unterbewusstsein
 sehne
@@ -10509,7 +10558,7 @@ bereust
 platzieren
 Parteien
 Kontinent
-Schweinehund
+!Schweinehund
 Wachs
 Eintrag
 lindern
@@ -10734,6 +10783,7 @@ Motivation
 abwesend
 Viper
 zerquetscht
+!Pisser
 Konferenzraum
 weitergegeben
 malte
@@ -10892,6 +10942,7 @@ angestarrt
 Schlagzeile
 Genies
 genannten
+!kacken
 Streichholz
 Favorit
 gnädiger
@@ -10957,7 +11008,7 @@ sabotieren
 Außenwelt
 ignoriere
 Patriot
-vögelt
+!vögelt
 Gehaltserhöhung
 verblüffend
 erlaubte
@@ -11047,7 +11098,7 @@ Notar
 sterbenden
 anfühlen
 durchschauen
-Schlappschwanz
+!Schlappschwanz
 täten
 Strümpfe
 holden
@@ -11080,7 +11131,7 @@ russischer
 verwende
 Eskorte
 fehl
-gebumst
+!gebumst
 Feen
 alberne
 Nippel
@@ -11423,6 +11474,7 @@ versprachen
 Ferkel
 Klischee
 Orakel
+!ficke
 übertroffen
 anfingen
 verwöhnen
@@ -11583,6 +11635,7 @@ Püppchen
 vorhatte
 dringen
 brutale
+!Arschgesicht
 offenbaren
 Naturtalent
 Streber
@@ -11622,7 +11675,7 @@ liebende
 medizinischer
 wackeln
 wiederherstellen
-Dummköpfe
+!Dummköpfe
 kostbar
 Kittel
 Kapitulation
@@ -11789,7 +11842,7 @@ Avatar
 dulde
 glaubwürdig
 Außerirdischer
-Furz
+!Furz
 zerreißt
 rummachen
 vorliegen
@@ -11973,6 +12026,7 @@ Demo
 vollenden
 Einsicht
 Bankkonto
+!Drecksau
 gesandt
 aufzuwachen
 Fegefeuer
@@ -12093,6 +12147,7 @@ meldest
 tiefes
 vertrauten
 Vertrauten
+!Vollidioten
 Meeres
 getarnt
 Trinker
@@ -12378,7 +12433,7 @@ gegriffen
 Modelle
 schnappte
 Schwefel
-gekotzt
+!gekotzt
 angestrengt
 stärkere
 Protokolle
@@ -12393,6 +12448,7 @@ angeführt
 Begabung
 ruhiges
 Pilger
+!Möse
 übernatürliche
 bezwingen
 anzieht
@@ -12501,6 +12557,7 @@ Ausblick
 aufzuklären
 Berühmtheit
 Handschuhfach
+!Scheißding
 verbluten
 kneifen
 Versicherungen
@@ -12602,6 +12659,7 @@ Matrose
 wegzugehen
 brutalen
 glänzend
+!Pimmel
 Straßenrand
 Junkies
 attraktiver
@@ -12978,6 +13036,7 @@ Malerei
 Gewässer
 krumm
 überlastet
+!Scheißkerle
 haute
 eisernen
 amüsierst
@@ -13008,7 +13067,7 @@ Strohhalm
 gleichmäßig
 Aura
 automatische
-bumst
+!bumst
 verfolgten
 durchlaufen
 grobe
@@ -13297,6 +13356,7 @@ Ungehorsam
 ungehorsam
 wuchsen
 kamt
+!Dumpfbacke
 Dorfes
 unmoralisch
 Schlafenszeit
@@ -13381,7 +13441,7 @@ Rechner
 Schimmel
 Hotdogs
 Komplott
-vögelst
+!vögelst
 vernichte
 abkaufen
 täusche
@@ -13448,6 +13508,7 @@ krepieren
 Schnupfen
 verdauen
 Verdauen
+!Muschis
 magisches
 Bares
 bares
@@ -14251,6 +14312,7 @@ Sicherheitsmaßnahmen
 Thai
 überlisten
 schiebst
+!verfickter
 Briefträger
 Professoren
 Mondschein
@@ -14563,6 +14625,7 @@ riet
 verbeugen
 erheblich
 vergess
+!Verarsche
 Rosinen
 Chirurgin
 giftige
@@ -14749,6 +14812,7 @@ bekämen
 Redner
 betreffend
 fieser
+!pisst
 entwendet
 Wortwahl
 verstaucht
@@ -15030,6 +15094,7 @@ fördert
 sagenhaft
 begnadigt
 heimgesucht
+!bescheißen
 Ausdrücke
 pensioniert
 aufzuziehen
@@ -15466,6 +15531,7 @@ afrikanischen
 Busfahrer
 Kubaner
 Lagerhalle
+!verfickt
 Kris
 ausführlich
 strikt
@@ -15632,6 +15698,7 @@ Lehm
 Ägypter
 spendet
 gegenwärtig
+!Arschlöchern
 Zeugenschutzprogramm
 Dukaten
 woandershin
@@ -15674,6 +15741,7 @@ Marmor
 versprecht
 größerem
 Sachsen
+!Wichsen
 angelassen
 Hits
 seiest
@@ -15761,6 +15829,7 @@ gefärbt
 niederlassen
 sozial
 korrupte
+!Hosenscheißer
 Konzern
 verächtlich
 armseligen
@@ -15846,7 +15915,7 @@ reingetan
 ausgezahlt
 Verfolger
 Katastrophen
-furzen
+!furzen
 Fläche
 Diplomaten
 geschummelt
@@ -16286,6 +16355,7 @@ Skifahren
 Kompetenz
 zerfällt
 geordnet
+!idiotischen
 Einkauf
 Prototypen
 Herrchen
@@ -16400,6 +16470,7 @@ Mandarin
 spontane
 seitlich
 Trinkwasser
+!Scheißhaufen
 hütet
 verkehren
 Bewunderer
@@ -16683,6 +16754,7 @@ Innereien
 kopfüber
 Essenz
 Erzählung
+!gepisst
 Lügendetektor
 Zusage
 zusage
@@ -17172,7 +17244,6 @@ Eingangstür
 verweisen
 kandidiert
 Infarkt
-Tussis
 kaputtes
 abbauen
 Hausfrauen
@@ -17227,6 +17298,7 @@ Syndrom
 Schläfchen
 Gewissensbisse
 hunderttausend
+!idiotische
 gestillt
 streuen
 zusammenpassen
@@ -17488,7 +17560,7 @@ Verführung
 wegschmeißen
 Oberkommando
 vereinbarten
-verkackt
+!verkackt
 füllte
 Schlachter
 Nabelschnur
@@ -17499,6 +17571,7 @@ Nieten
 Ermessen
 ermessen
 Jesses
+!Titte
 auslaufen
 erbt
 eingeschleust
@@ -17630,7 +17703,7 @@ Wimper
 minimal
 weiterlaufen
 Partisanen
-Mistvieh
+!Mistvieh
 intellektuelle
 Intellektuelle
 großzügiges
@@ -18311,7 +18384,7 @@ Ignorant
 ignorant
 bewache
 Paten
-furzt
+!furzt
 doofen
 heimkommt
 getaucht
@@ -18653,6 +18726,7 @@ entgegennehmen
 seidenen
 Schalen
 Staatsanwalts
+!verficktes
 beiwohnen
 irdische
 beulen
@@ -18734,7 +18808,7 @@ beständig
 fokussiert
 strahlende
 fügte
-Dödel
+!Dödel
 entsetzliche
 bind
 altmodischen
@@ -18979,6 +19053,7 @@ Wiederaufbau
 vorbeikam
 Überresten
 mobil
+!Drecksäcke
 viertes
 überließ
 unterbricht
@@ -19845,6 +19920,7 @@ gewogen
 bezwungen
 Schall
 umfassende
+!Hundescheiße
 verbogen
 anzweifeln
 labert
@@ -19898,6 +19974,7 @@ Universen
 orientieren
 formell
 ärmsten
+!Scheißangst
 Falltür
 Jammerlappen
 Echse
@@ -20061,6 +20138,7 @@ Wechselbalg
 Bowlingbahn
 Forensiker
 nährt
+!Scheißhaus
 zirka
 bestem
 ausspannen
@@ -20095,6 +20173,7 @@ Staudamm
 Streitigkeiten
 Felle
 Sellerie
+!bescheißt
 Peitschen
 Prostata
 Diagramm
@@ -20171,6 +20250,7 @@ ausgelaugt
 Killers
 Kali
 stickig
+!Arschkriecher
 Bestrahlung
 Nachrichtendienst
 abgefunden
@@ -20235,7 +20315,7 @@ schwelgen
 vulkanischen
 Pitbull
 erkennbar
-kotz
+!kotz
 schüttle
 primäre
 Quartiere
@@ -20933,7 +21013,7 @@ dagewesen
 psychologisches
 Vorfalls
 einzuschätzen
-gekackt
+!gekackt
 Ampullen
 wische
 hochgegangen
@@ -21571,7 +21651,7 @@ Strafmaß
 grub
 Schaft
 Fehltritt
-Schlappschwänze
+!Schlappschwänze
 Dunst
 attackieren
 Nörgeln
@@ -21765,7 +21845,7 @@ Besitzes
 triumphieren
 Groupie
 Befugnisse
-gefurzt
+!gefurzt
 Nachtclubs
 derartig
 begehe
@@ -22077,6 +22157,7 @@ Einweisung
 Annehmlichkeiten
 Rückgabe
 klinisch
+!Ficker
 Abfuhr
 abfuhr
 tauschten
@@ -22251,7 +22332,7 @@ beschwerte
 Puffer
 veralbern
 hinweist
-kackt
+!kackt
 Aufnahmeprüfung
 Winzling
 Frakturen
@@ -22381,7 +22462,6 @@ wiederzukommen
 erblühen
 Vollstrecker
 Silikon
-Homos
 bereitstellen
 verreise
 Sets
@@ -22398,6 +22478,7 @@ Fühler
 Muttermilch
 beliebigen
 Bohrinsel
+!Arschtritt
 Reinkarnation
 postieren
 bettelte
@@ -22765,7 +22846,7 @@ forderten
 Überschwemmung
 erfundene
 hingegeben
-Kotzbrocken
+!Kotzbrocken
 brennendes
 Gürtellinie
 wandere
@@ -22950,7 +23031,7 @@ zerdrückt
 hungriger
 früheres
 abzubauen
-verschissene
+!verschissene
 turnen
 Turnen
 davonzulaufen
@@ -23103,6 +23184,7 @@ interessierten
 Gravitation
 Dosierung
 zugibst
+!Wichsern
 Hülse
 ungehobelt
 weggekommen
@@ -23669,7 +23751,7 @@ zermalmen
 Kundgebung
 Unzufriedenheit
 Übernachtung
-Schisser
+!Schisser
 einräumen
 weiterentwickeln
 sabbern
@@ -23966,7 +24048,7 @@ abschieben
 seltsamste
 niederlegen
 übertrug
-Blödmänner
+!Blödmänner
 Unterkünfte
 Tomatensaft
 wedeln
@@ -24309,7 +24391,7 @@ eigens
 bettle
 rührte
 ekelt
-verschissenen
+!verschissenen
 Betriebssystem
 Silben
 indianische
@@ -24414,7 +24496,7 @@ Flanken
 ausseht
 schwanken
 Scharfrichter
-Mistding
+!Mistding
 Mündung
 Andacht
 hochladen
@@ -24582,6 +24664,7 @@ Spendenaktion
 Idefix
 faszinieren
 leert
+!Dorftrottel
 Gebrauchtwagen
 Logistik
 spezifische
@@ -24644,6 +24727,7 @@ aushältst
 Beschlagnahme
 Muttersprache
 umständlich
+!Flachwichser
 Handflächen
 hinzugezogen
 Tabelle
@@ -25385,7 +25469,7 @@ brauchbare
 schlüssig
 beugte
 Kicker
-Beschiss
+!Beschiss
 Produkten
 deinesgleichen
 Schnorrer
@@ -25499,6 +25583,7 @@ Fließband
 Lichtstrahl
 umfassend
 entfaltet
+!Wichse
 flitzen
 Smoothie
 Schlepptau
@@ -25521,7 +25606,7 @@ Gemeindezentrum
 Sahib
 anrührt
 gespeist
-vollgekotzt
+!vollgekotzt
 nasses
 Kurzgeschichten
 ablehnst
@@ -25544,6 +25629,7 @@ Zugeständnisse
 nachvollziehbar
 verschönern
 Lautsprechern
+!Vollpfosten
 verschiedensten
 zünd
 Untertassen
@@ -25643,6 +25729,7 @@ Hauptziel
 zugeordnet
 kühne
 gehüllt
+!idiotischer
 Schlachtplan
 Territorien
 Einzelfall
@@ -25686,7 +25773,6 @@ egozentrisch
 Geborgenheit
 leiblicher
 aussucht
-nuttig
 Wegs
 Personalakten
 vorhalten
@@ -25911,7 +25997,6 @@ Sicherheitssysteme
 unbeschädigt
 Backofen
 Streifschuss
-Weibsstück
 fragwürdige
 Moll
 Titelmelodie
@@ -25966,6 +26051,7 @@ Rotzlöffel
 Hormonen
 sauf
 Arabern
+!Arschgeige
 Norwegisch
 Vorstrafe
 Beisetzung
@@ -26023,7 +26109,6 @@ Verlusten
 Sportplatz
 Soldatin
 verberge
-Weibsbild
 lieblichen
 ärmster
 ungelöste
@@ -26130,7 +26215,7 @@ bezahlter
 Reißzähne
 Grausamkeiten
 bück
-Bumse
+!Bumse
 Schütz
 Geschäftsbeziehung
 Trakt
@@ -26233,7 +26318,7 @@ spräche
 blutend
 mehrfache
 zurückzieht
-verschissen
+!verschissen
 leichtem
 riskante
 Unzen
@@ -26285,7 +26370,7 @@ Würger
 begehrenswert
 filtern
 Strohhalme
-Schweinehunde
+!Schweinehunde
 Papiertüte
 mitgerissen
 Eroberungen
@@ -26436,7 +26521,7 @@ mattes
 geräumig
 aufrechte
 Überlebenschancen
-Halsabschneider
+!Halsabschneider
 bekriegen
 Seligkeit
 einzugrenzen
@@ -26556,7 +26641,6 @@ Panzerwagen
 fleißige
 ländlichen
 Verhütung
-Itaker
 Kreuzritter
 Fahrradfahren
 Generalstab
@@ -26769,7 +26853,7 @@ Hirsche
 Titelseiten
 tierische
 undankbaren
-Pennern
+!Pennern
 Knöpfchen
 Bluttransfusion
 Observierung
@@ -27120,6 +27204,7 @@ huste
 festgefahren
 sportliche
 Milf
+!Mösen
 Bräuten
 Kalium
 Trunkenbold
@@ -28128,6 +28213,7 @@ meschugge
 optimale
 Affentheater
 impliziert
+!Arschbacken
 ausgekommen
 verbanne
 Kaffeetasse
@@ -28400,6 +28486,7 @@ blinzle
 Ehrensache
 Gerichten
 vorgab
+!Knackarsch
 aufgekratzt
 Vororten
 Erzeuger
@@ -28440,6 +28527,7 @@ unerledigte
 Hinterbliebenen
 beigelegt
 taktisches
+!Bastarden
 Feindseligkeiten
 Damme
 einrenken
@@ -28469,7 +28557,7 @@ fortgeschickt
 Sippschaft
 hup
 übertrumpft
-Fürze
+!Fürze
 Häuptlinge
 Schwitzkasten
 Spirituosen
@@ -29017,6 +29105,7 @@ Heteros
 abgestritten
 stimm
 entzweit
+!fickte
 Wasserturm
 weidet
 einschlief
@@ -29604,7 +29693,7 @@ füllten
 Hütchen
 Sägemühle
 Osterhasen
-Schweinebacke
+!Schweinebacke
 neurologischen
 weiterfliegen
 halbtags
@@ -29720,7 +29809,7 @@ Tagchen
 aktueller
 plausible
 behaglich
-Blödian
+!Blödian
 anstarrst
 schändlichen
 supergut
@@ -30032,7 +30121,6 @@ streichelte
 Schrapnell
 wiedersiehst
 froher
-Mohr
 zusätzlicher
 schwellen
 Schwellen
@@ -30079,6 +30167,7 @@ furchtlose
 hinhören
 Schlaglöcher
 Webseiten
+!Trotteln
 konsultiert
 Sicherheitsnetz
 Schirme
@@ -30325,6 +30414,7 @@ schwächeren
 indianischer
 warnten
 universelle
+!Arschgeigen
 erledigten
 ausgeknockt
 taktisch
@@ -30706,6 +30796,7 @@ zwinker
 verschwenderisch
 dächte
 Raubüberfalls
+!Bastards
 umarm
 Zustands
 Düfte
@@ -31141,7 +31232,7 @@ denunzieren
 zwicken
 Stichen
 nordöstlich
-kack
+!kack
 Vorstellungsgespräche
 unaufmerksam
 schlaffen
@@ -31263,6 +31354,7 @@ gesammelten
 praktisches
 marschiere
 Donnerschlag
+!Mistkerlen
 auszuleihen
 Kelle
 befreundeten
@@ -31288,7 +31380,7 @@ bewohnen
 Kinofilm
 Stiefschwester
 ausgestanden
-vögle
+!vögle
 Vaginas
 Kontroversen
 kontroversen
@@ -31800,7 +31892,7 @@ uneingeschränkte
 zurückkamst
 hingeführt
 zerstörerische
-kotzte
+!kotzte
 Lebensgefährtin
 Karikatur
 verfilmt
@@ -32231,6 +32323,7 @@ verzählt
 Teammitglied
 Transformator
 ausfallend
+!idiotisches
 Lochs
 Blütezeit
 Hüterin
@@ -32239,6 +32332,7 @@ humanitären
 durchzuschneiden
 auszuleben
 Koriander
+!Miststücke
 unsichere
 mehrfachen
 verseuchten
@@ -32398,6 +32492,7 @@ Krankenhausbett
 verfärbt
 abgesoffen
 unbekanntem
+!wichst
 schaufelt
 anrücken
 Überzeugungskraft
@@ -32456,7 +32551,7 @@ Frame
 blutrünstig
 Originalität
 Nachttopf
-Kacka
+!Kacka
 hak
 eingewöhnt
 adoptierten
@@ -33991,7 +34086,7 @@ Kriegsbemalung
 Frühschicht
 Caddie
 Ärmelkanal
-deppert
+!deppert
 hinwillst
 lächel
 Pips
@@ -34245,7 +34340,7 @@ begrab
 entzweien
 lauerte
 verdonnert
-vögelte
+!vögelte
 nachgekommen
 Minirock
 Mixtur
@@ -34258,7 +34353,7 @@ Verwicklungen
 Schützin
 Trinkerin
 potthässlich
-ankotzt
+!ankotzt
 stet
 statistische
 Kamine
@@ -34440,7 +34535,7 @@ abmelden
 Jagdmesser
 ansässigen
 Viehtreiber
-verschissener
+!verschissener
 unfähigen
 Technikern
 mitspielst
@@ -34500,7 +34595,7 @@ ergattert
 Geburtshilfe
 grässlicher
 genannter
-Kackwurst
+!Kackwurst
 unbewusste
 obszönen
 optimieren
@@ -36536,6 +36631,7 @@ Paparazzo
 Losung
 zukehren
 beruhigendes
+idiotensicher
 Fußpilz
 eitler
 schnürt
@@ -36792,7 +36888,7 @@ Müllbeutel
 grenzenlosen
 stochern
 verlockende
-Großkotz
+!Großkotz
 behämmert
 unvollendet
 Steakmesser
@@ -36830,6 +36926,7 @@ Maschinenpistole
 abgerufen
 Klassensprecher
 Taucheranzug
+!Affenarsch
 Martyrium
 gewacht
 außerordentliches
@@ -36894,7 +36991,7 @@ Bauvorhaben
 Entscheid
 Tobak
 plapperst
-ausgekotzt
+!ausgekotzt
 schoben
 autorisieren
 rüberfahren
@@ -37043,8 +37140,8 @@ biegst
 Generalversammlung
 Gravitationsfeld
 wässrig
-Furze
-furze
+!Furze
+!furze
 stressigen
 Liebelei
 Birnbaum
@@ -37276,6 +37373,7 @@ Neutronen
 herumgefahren
 Larve
 Gefühls
+!Pissnelke
 praktischerweise
 Aasfresser
 probten
@@ -37495,7 +37593,7 @@ Nachuntersuchung
 ausreichender
 Vorarbeit
 rachsüchtiger
-Schweinepriester
+!Schweinepriester
 Pfefferminztee
 einmischst
 Schachfiguren
@@ -37691,6 +37789,7 @@ erzeugten
 nachweislich
 ausgestopften
 willkürlichen
+!Hackfresse
 Empfänge
 kündigten
 schlussfolgern
@@ -37760,7 +37859,7 @@ Mundes
 Teetasse
 verzockt
 Tomatensuppe
-bumste
+!bumste
 preisgekrönten
 Astrophysik
 aufwiegen
@@ -37826,6 +37925,7 @@ verkalkt
 verführerische
 gelungene
 warb
+!Idiotie
 baggert
 anerkannten
 Selbstüberschätzung
@@ -37881,7 +37981,7 @@ beneidete
 unbesonnen
 Erdloch
 sträubt
-kackst
+!kackst
 herzlosen
 Shoguns
 Defizite
@@ -38239,7 +38339,7 @@ Schlafsäle
 Sprössling
 ökologische
 hon
-Dummköpfen
+!Dummköpfen
 Kampfflieger
 Gaststätte
 Yachten
@@ -38485,6 +38585,7 @@ kunstvoll
 meidest
 Zeremonienmeister
 kraftvoller
+!anpissen
 verkennen
 Ausgangsposition
 reanimieren
@@ -38776,6 +38877,7 @@ Krampfadern
 Patientenverfügung
 bahnbrechend
 holographischen
+!Arschbombe
 Lebensziel
 begossen
 Wohltaten
@@ -38903,6 +39005,7 @@ Sax
 solidarisch
 bebte
 gejagte
+!Arschkarte
 verpflichte
 Steuerfahndung
 anzufechten
@@ -38983,6 +39086,7 @@ faltig
 Haiku
 wichen
 Chimäre
+!Lahmarsch
 Windeseile
 spießige
 Telefonkabel
@@ -39195,7 +39299,7 @@ Kurden
 anvertraute
 Attentatsversuch
 angepflanzt
-verkackte
+!verkackte
 Stadtviertel
 Optiker
 einbrachte
@@ -39356,11 +39460,12 @@ Bundesstraße
 verprügelten
 verkleidest
 prachtvolles
+!Verarschung
 erschlag
 dauernde
 tierisches
 denkende
-auskotzen
+!auskotzen
 Einkommens
 Armaturen
 Heilkräfte
@@ -39523,7 +39628,7 @@ Eigenleben
 Tentakeln
 Kadi
 gutheißt
-beschissenste
+!beschissenste
 Buchhändler
 Imperien
 humpelt
@@ -39760,7 +39865,6 @@ entwickeltes
 aufgepeppt
 Hauer
 zustimmend
-nuttige
 Kleinstädte
 geschäftig
 Stase
@@ -40071,7 +40175,7 @@ Wildbahn
 Golfbälle
 Prägung
 Hochsaison
-Lackaffe
+!Lackaffe
 verlegten
 Kinderspielzeug
 aufkam
@@ -40096,7 +40200,7 @@ Raumschiffes
 Kontrollpunkte
 versenke
 Fortbildung
-vollgeschissen
+!vollgeschissen
 schied
 pharmazeutische
 lüsternen
@@ -40343,7 +40447,7 @@ Peyote
 Anständigkeit
 rosigen
 Karussells
-angekotzt
+!angekotzt
 pikante
 Arbeitsbereich
 essentiell
@@ -40624,7 +40728,6 @@ Pestilenz
 hervortreten
 Hilfsarbeiter
 exklusiver
-Kameltreiber
 gehämmert
 Finne
 veranstaltete
@@ -40857,7 +40960,7 @@ Tauziehen
 Geschichtsunterricht
 obduziert
 Tagesmarsch
-Anschiss
+!Anschiss
 Strapse
 Zusammenstöße
 Votum
@@ -40928,7 +41031,7 @@ Eremit
 vietnamesischen
 Vietnamesischen
 erörtert
-Dünnschiss
+!Dünnschiss
 kirchlichen
 formale
 respektvoller
@@ -41124,6 +41227,7 @@ packet
 badete
 Rückführung
 zuzutrauen
+!arschkalt
 freundschaftlicher
 brüderlichen
 veränderter
@@ -42340,7 +42444,7 @@ Fürsprache
 Blockierung
 meistert
 Limetten
-Lackaffen
+!Lackaffen
 Spinde
 ausgestreckten
 aufwerfen
@@ -43216,7 +43320,7 @@ Wigwam
 hierum
 amüsanten
 gemischter
-verkackten
+!verkackten
 betäubte
 sibirischen
 Pfuscher
@@ -43639,6 +43743,7 @@ Aikido
 Yuppies
 aufgedonnert
 Schießplatz
+!Arschbacke
 edlem
 exhumiert
 amateurhaft
@@ -43702,6 +43807,7 @@ Fertiggerichte
 erläutere
 Lawinen
 saget
+!vollgepisst
 gekaufte
 betanken
 vergammelt
@@ -44366,6 +44472,7 @@ Kuratorin
 Methangas
 Lebtag
 Zeitungsjungen
+!Klugscheißerin
 Abwasserkanäle
 Reinlichkeit
 verstärkter
@@ -44969,7 +45076,7 @@ entfremden
 Liebespaare
 bewaffnetem
 geführte
-kotzübel
+!kotzübel
 elementaren
 baggerst
 vorauszusagen
@@ -45511,6 +45618,7 @@ Abwässer
 Dekorateur
 Speiseraum
 Senhora
+!Scheißkerlen
 Schwimmwesten
 Senn
 Verbote
@@ -46124,6 +46232,7 @@ Klettverschluss
 gesammelte
 gähn
 Walfang
+!Arschgesichter
 vorgreifen
 Oligarchen
 unverdorben
@@ -46734,6 +46843,7 @@ Sedativ
 Schicksalsschlag
 Retina
 spinks
+!pisste
 Brennstoffzellen
 Bäuchen
 Gesichtshälfte
@@ -46906,6 +47016,7 @@ Broterwerb
 tschö
 Lattenzaun
 komischste
+!lahmarschig
 Halsweh
 einzuschmeicheln
 besauf
@@ -47307,7 +47418,7 @@ Kopfgeldjägern
 atmend
 Raumfahrzeug
 Rückblende
-verschissenes
+!verschissenes
 zusperren
 Wikingern
 Cannelloni
@@ -47597,7 +47708,6 @@ irreversibel
 rechtsgültig
 Liebesgedicht
 handgeschrieben
-Mohren
 geizen
 lärmen
 Biotechnologie
@@ -47723,6 +47833,7 @@ Siegels
 Schluckspecht
 verprügele
 angegebenen
+!anpisst
 umsegeln
 ungebildeten
 markierst
@@ -47924,6 +48035,7 @@ zech
 Füllfederhalter
 Bürden
 zurückgebliebener
+!Arschtritte
 gemachtes
 Kriegsfilme
 formalen
@@ -48264,6 +48376,7 @@ mitkämpfen
 stocktaub
 vielfältigen
 weitererzählt
+!verkacken
 abfieren
 Tellers
 zerkaut
@@ -49383,6 +49496,7 @@ Musiklehrerin
 schlagendes
 Ohrenschmerzen
 verkommener
+!durchficken
 ereignislos
 manierlich
 geniere
@@ -49451,6 +49565,7 @@ triefend
 Entrückung
 Bluttransfusionen
 Nebensaison
+!anzupissen
 vorzeitiges
 Importeur
 bewohnbaren
@@ -50098,7 +50213,7 @@ unabänderlich
 porträtiert
 aufnehmt
 Actionfilme
-Klöten
+!Klöten
 geschäftstüchtig
 Rathauses
 Kürbissen
@@ -50298,6 +50413,7 @@ gegolten
 Berufsberater
 zuvorkommt
 fettiges
+!durchgefickt
 ungefähren
 aufleuchtet
 Samoaner
@@ -50371,6 +50487,7 @@ eingeschossen
 lauerten
 Bierdeckel
 Folterbank
+!Hühnerkacke
 ree
 albanische
 Fischzug
@@ -50399,7 +50516,6 @@ stechend
 Steckrüben
 lückenlos
 ätzenden
-Untermenschen
 Dienstgrade
 Industrialisierung
 dilettantisch
@@ -50987,6 +51103,7 @@ Neulingen
 Wertvorstellungen
 prahlst
 anwendest
+!Dumpfbacken
 überragt
 wegzog
 Irrglauben
@@ -51024,6 +51141,7 @@ umplanen
 widersprüchlichen
 kinetische
 inspiriere
+!Hühnerscheiße
 Disposition
 Epidermis
 Mischpult
@@ -51251,6 +51369,7 @@ zerbrecht
 geformte
 Parkplatzes
 klingenden
+!Arschlochs
 Marktanteil
 verhandelten
 Leugnung
@@ -51546,6 +51665,7 @@ Pinselstriche
 bergeweise
 eingerenkt
 Staatsgeschäfte
+!Pisspott
 unverhältnismäßig
 wegputzen
 Mollusken
@@ -51783,6 +51903,7 @@ Gerichtsurteil
 anheuerten
 vorgesehene
 Fernkurs
+!Scheißdinger
 lineare
 Drehorgel
 aerodynamisch

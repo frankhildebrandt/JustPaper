@@ -265,6 +265,7 @@ live l'Iv l'Jv
 miss m'Js
 actually 'Ekc,ZUlQ 'EkclQ 'EkaUlQ
 huh h'U
+!shit a'Jt
 both b'Xo
 heard h'Rd
 once w'Uns
@@ -278,6 +279,7 @@ hold h'Xld
 happy h'EpQ
 door d'Or
 such s'Uc
+!fuck f'Uk
 brother br'UxR
 also 'OlsX
 pretty pr'JtQ
@@ -313,6 +315,7 @@ saying s'YJq
 phone f'Xn
 play pl'Y
 looks l'Kks
+!fucking f'UkJq
 problem pr'AblUm
 few fy'Z
 friends fr'Hndz fr'Hnz
@@ -568,6 +571,7 @@ shoot a'Zt
 touch t'Uc
 sound s'Wnd
 top t'Ap t'Op
+!ass 'Es
 laughs l'Efs
 cannot k'EnAt kUn'At
 asking 'EskJq
@@ -579,6 +583,7 @@ human hy'ZmUn y'ZmUn
 drive dr'Iv
 hair h'Hr
 jack j'Ek
+!bitch b'Jc
 luck l'Uk
 murder m'RdR
 happens h'EpUnz
@@ -827,6 +832,7 @@ honor 'AnR
 lunch l'Unc
 miles m'Ilz m'IUlz
 radio r'YdQ,X
+!idiot 'Jd,QUt
 ball b'Ol
 surprise sRpr'Iz sUpr'Iz
 paper p'YpR
@@ -872,6 +878,7 @@ list l'Jst
 afternoon ,EftRn'Zn
 brain br'Yn
 fix f'Jks
+!bastard b'EstRd
 proud pr'Wd
 tea t'Q
 service s'RvUs s'RvJs
@@ -1367,6 +1374,7 @@ pants p'Ents
 sweetheart sw'Qth,Art
 skin sk'Jn
 excellent 'HksUlUnt
+!asshole 'EshXl
 beach b'Qc
 faith f'Yo
 beg b'Hg
@@ -1393,6 +1401,7 @@ although ,Olx'X
 princess pr'JnsHs
 lights l'Its
 flying fl'IJq
+!dick d'Jk
 rose r'Xz
 knowing n'XJq
 clearly kl'JrlQ
@@ -1411,6 +1420,7 @@ stars st'Arz
 faster f'EstR
 cars k'Arz k'Az
 folks f'Xks
+!bullshit b'Kla,Jt
 fellow f'HlX
 several s'HvrUl s'HvRUl
 grandma gr'EndmA
@@ -1672,6 +1682,7 @@ process pr'As,Hs pr'Os,Hs
 sword s'Ord
 shower a'WR
 weak w'Qk
+!fucked f'Ukt
 lonely l'XnlQ
 happiness h'EpQnUs
 tiny t'InQ
@@ -2081,6 +2092,7 @@ neighborhood n'YbRh,Kd
 march m'Arc
 lips l'Jps
 midnight m'Jdn,It
+!piss p'Js
 advantage Edv'EntJj
 pure py'Kr
 aside Us'Id
@@ -2189,6 +2201,7 @@ holiday h'AlUd,Y h'AlJd,Y
 riding r'IdJq
 scoffs sk'Ofs
 hundreds h'UndrUdz h'UndRdz h'UnRdz
+!motherfucker m'UxRf,UkR
 sue s'Z
 bags b'Egz
 stealing st'QlJq
@@ -2200,6 +2213,7 @@ issues 'JaZz
 tip t'Jp
 fail f'Yl
 bride br'Id
+!pissed p'Jst
 penny p'HnQ
 claim kl'Ym
 friendship fr'HndaJp fr'HnaJp
@@ -2424,6 +2438,7 @@ empire 'HmpIR
 international ,JntRn'EaUnUl ,JnRn'EaUnUl
 curse k'Rs
 hire h'IR h'Ir
+!bastards b'EstRdz
 puts p'Kts
 leads l'Qdz
 id 'Jd 'Id'Q
@@ -2743,6 +2758,7 @@ terribly t'HrUblQ
 sec s'Hk
 charity c'HrJtQ
 considering kUns'JdRJq
+!pussy p'KsQ
 donna d'AnU
 protecting prUt'HktJq
 flag fl'Eg
@@ -2956,6 +2972,7 @@ toy t'V
 everyday 'HvrQd'Y
 generous j'HnRUs
 gain g'Yn
+!idiots 'Jd,QUts
 holly h'AlQ
 enjoyed ,Hnj'Vd Jnj'Vd
 jungle j'UqgUl
@@ -3135,6 +3152,7 @@ jess j'Hs
 organization ,OrgUnUz'YaUn
 hills h'Jlz
 exam Jgz'Em
+!cock k'Ak
 fairy f'HrQ
 earl 'Rl
 comment k'AmHnt
@@ -3428,6 +3446,7 @@ obey Xb'Y
 dancer d'EnsR
 remote rJm'Xt rQm'Xt
 daughters d'OtRz
+!moron m'Or,An
 teachers t'QcRz
 toby t'XbQ
 sandy s'EndQ
@@ -3525,7 +3544,7 @@ soap s'Xp
 locker l'AkR
 development dJv'HlUpmUnt
 images 'JmUjUz 'JmJjJz
-prick pr'Jk
+!prick pr'Jk
 global gl'XbUl
 string str'Jq
 bitter b'JtR
@@ -3560,6 +3579,7 @@ pro pr'X
 maintain mYnt'Yn
 solved s'Alvd
 wealth w'Hlo
+!bitches b'JcJz
 possession pUz'HaUn
 sang s'Eq
 gimme g'JmQ
@@ -3626,6 +3646,7 @@ appropriate Upr'XprQUt Upr'XprQ,Yt
 remarkable rJm'ArkUbUl rQm'ArkUbUl
 transferred trEnsf'Rd tr'EnsfRd
 drawn dr'On
+!tits t'Jts
 clicking kl'JkJq
 symbol s'JmbUl
 motor m'XtR
@@ -3968,6 +3989,7 @@ massage mUs'Ae
 raising r'YzJq
 menu m'HnyZ
 diary d'IRQ d'IrQ
+!fucker f'UkR
 wagon w'EgUn
 audition Ad'JaUn
 casino kUs'QnX
@@ -4315,6 +4337,7 @@ emotion Jm'XaUn 'Qm,XaUn
 chap c'Ep
 dated d'YtJd
 excuses Jksky'ZsJz Jksky'ZzJz
+!shitty a'Jt,Q
 bin b'Jn
 jew j'Z
 gum g'Um
@@ -4429,7 +4452,7 @@ dings d'Jqz
 trailer tr'YlR
 cannon k'EnUn
 tables t'YbUlz
-arse 'Ars
+!arse 'Ars
 ally 'ElI Ul'I
 wee w'Q
 tapes t'Yps
@@ -4609,6 +4632,7 @@ sailor s'YlR
 destination d,HstUn'YaUn d,HstJn'YaUn
 bass b'Es b'Ys
 picnic p'Jkn,Jk
+!assholes 'EshXlz
 idol 'IdUl
 trucks tr'Uks
 rank r'Eqk
@@ -4630,7 +4654,7 @@ chased c'Yst
 ministry m'JnUstrQ m'JnJstrQ
 brandy br'EndQ
 sweater sw'HtR
-boobs b'Zbz
+!boobs b'Zbz
 locate l'Xk,Yt
 apologise Up'AlUj,Iz
 nazi n'AtsQ
@@ -4644,7 +4668,7 @@ passage p'EsUj p'EsJj
 reaching r'QcJq
 organ 'OrgUn
 directions dR'HkaUnz dQr'HkaJnz dIr'HkaJnz dJr'HkaJnz
-asses 'EsUz
+!asses 'EsUz
 outer 'WtR
 proves pr'Zvz
 morris m'OrUs m'OrJs
@@ -5281,6 +5305,7 @@ aids 'Ydz
 wakes w'Yks
 occur Uk'R
 camping k'EmpJq
+!fart f'Art
 stamp st'Emp
 assassin Us'EsUn
 approved Upr'Zvd
@@ -5376,7 +5401,7 @@ bartender b'Art,HndR
 calendar k'ElUndR
 miracles m'JrUkUlz
 balcony b'ElkUnQ
-horny h'OrnQ
+!horny h'OrnQ
 regard rJg'Ard
 fold f'Xld
 organs 'OrgUnz
@@ -5847,7 +5872,7 @@ dose d'Xs
 stove st'Xv
 codes k'Xdz
 instantly 'JnstUntlQ
-bugger b'UgR
+!bugger b'UgR
 haul h'Ol
 orphanage 'OrfUnUj
 bolt b'Xlt
@@ -5884,7 +5909,6 @@ urge 'Rj
 surrounding sR'WndJq
 strain str'Yn
 curtains k'RtUnz
-gypsy j'JpsQ
 tomato tUm'Yt,X tUm'At,X
 bonds b'Andz
 compassion kUmp'EaUn
@@ -5972,6 +5996,7 @@ mortgage m'OrgUj m'OrgJj
 tunnels t'UnUlz
 enforcement Hnf'OrsmUnt
 demanding dJm'EndJq
+!cocks k'Aks
 eliminated Jl'JmUn,YtJd
 rapidly r'EpUdlQ
 refer rUf'R rJf'R
@@ -6004,6 +6029,7 @@ info 'JnfX
 saddle s'EdUl
 pretended prQt'HndJd
 equals 'QkwUlz
+!motherfuckers m'UxRf,UkRz
 artificial ,ArtUf'JaUl
 accomplish Uk'AmplJa
 burial b'HrQUl
@@ -6262,6 +6288,7 @@ ironic Ir'AnJk
 improved ,Jmpr'Zvd
 popping p'ApJq
 mills m'Jlz
+farther f'ArxR
 delivering dJl'JvRJq
 skipper sk'JpR
 flattered fl'EtRd
@@ -6421,13 +6448,14 @@ talents t'ElUnts
 foreigners f'OrUnRz f'ArUnRz f'OrnRz f'ArnRz
 snacks sn'Eks
 mint m'Jnt
+!pissing p'Js,Jq
 fuse fy'Zz
 towers t'WRz
 freezer fr'QzR
 inheritance ,Jnh'HrUtUns
 villages v'JlUjUz v'JlJjJz
 jewel j'ZUl j'Zl
-bollocks b'OlOks
+!bollocks b'OlOks
 shells a'Hlz
 swept sw'Hpt
 recognition r,HkUgn'JaUn r,HkJgn'JaUn
@@ -6820,7 +6848,7 @@ gradually gr'EjZUlQ gr'EjZlQ
 immigration ,JmUgr'YaUn
 filth f'Jlo
 momma m'AmU
-jackass j'Ek,Es
+!jackass j'Ek,Es
 reminder rQm'IndR
 culprit k'UlprJt
 magistrate m'EjUstr,Yt m'EjJstr,Yt
@@ -6929,7 +6957,7 @@ overboard 'XvRb,Ord
 ai 'I 'Y'I
 petition pUt'JaUn
 baggage b'EgUj b'EgJj
-scumbag sk'Umb,Eg
+!scumbag sk'Umb,Eg
 tribute tr'JbyZt
 weddings w'HdJqz
 facilities fUs'JlUtQz fUs'JlJtQz
@@ -7359,6 +7387,7 @@ poles p'Xlz
 sixty s'JkstQ
 fantasies f'EntUsQz f'EnUsQz
 heritage h'HrUtUj h'HrJtJj
+!motherfucking m'UxRf,UkJq
 fisherman f'JaRm,En f'JaRmUn
 complained kUmpl'Ynd
 nightclub n'Itkl,Ub
@@ -7553,6 +7582,7 @@ tempted t'HmptJd
 inherit ,Jnh'HrUt
 decline dJkl'In
 fang f'Eq
+!shitting a'JtJq
 tens t'Hnz
 gigantic jIg'EntJk jIg'EnJk
 readings r'QdJqz
@@ -7596,6 +7626,7 @@ asteroid 'EstR,Vd
 mixing m'JksJq
 courier k'RQR
 carrots k'ErUts k'HrUts
+!fuckers f'UkRz
 translated trEnzl'YtJd trEnsl'YtJd
 longing l'OqJq
 cigars sJg'Arz
@@ -7646,7 +7677,6 @@ fascinated f'EsUn,YtUd f'EsUn,YtJd
 dumping d'UmpJq
 condo k'AndX
 fearless f'JrlUs
-cripple kr'JpUl
 errand 'HrUnd
 halls h'Olz
 imitates 'JmUt,Yts
@@ -7721,13 +7751,14 @@ sunglasses s'Ungl,EsJz
 newest n'ZUst
 valve v'Elv
 geek g'Qk
+!fucks f'Uks
 gangsters g'EqstRz
 pies p'Iz
 publisher p'UblJaR
 troubling tr'UbUlJq tr'UblJq
 trembling tr'HmbUlJq tr'HmblJq
 marathon m'HrUo,An
-douche d'Za
+!douche d'Za
 conducting kUnd'UktJq
 shrieks ar'Qks
 fiancee fQ'EnsQ
@@ -7835,6 +7866,7 @@ rhyme r'Im
 invaded ,Jnv'YdUd ,Jnv'YdJd
 equation Jkw'YeUn
 transmitter trEnsm'JtR
+!morons m'Or,Anz
 lime l'Im
 rotting r'AtJq
 remorse rJm'Ors
@@ -7854,6 +7886,7 @@ exercises 'HksRs,IzUz 'HksRs,IzJz
 testament t'HstUmUnt
 apocalypse Up'AkUl,Jps
 phew fy'Z
+!dicks d'Jks
 paralyzed p'HrUl,Izd
 headlines h'Hdl,Inz
 stripes str'Ips
@@ -7967,7 +8000,6 @@ recovering rUk'UvRJq rJk'UvRJq
 heated h'QtUd h'QtJd
 postcard p'Xstk,Ard p'Xsk,Ard
 convert k'AnvRt kUnv'Rt
-sissy s'JsQ
 reef r'Qf
 treasury tr'HeRQ
 calmly k'AmlQ k'AlmlQ
@@ -8034,7 +8066,6 @@ stupidity stZp'JdJt,Q
 restricted rQstr'JktUd rQstr'JktJd
 skating sk'YtJq
 pupil py'ZpUl
-homo h'XmX
 thumbs o'Umz
 hostess h'XstUs
 sneaky sn'QkQ
@@ -8345,7 +8376,7 @@ dungeon d'UnjUn
 chaps c'Eps
 consequence k'AnsUkwUns
 intercept ,JntRs'Hpt ,JnRs'Hpt
-badass b'Ed,Es
+!badass b'Ed,Es
 examples Jgz'EmpUlz
 fists f'Jsts
 substantial sUbst'EnaUl
@@ -8629,6 +8660,7 @@ winters w'JntRz
 annoy Un'V
 loaf l'Xf
 commercials kUm'RaUlz
+!idiotic ,JdQ'AtJk
 inconvenience ,JnkUnv'QnyUns
 plum pl'Um
 solicitor sUl'JsUtR
@@ -9032,7 +9064,7 @@ cognac k'Xny,Ek k'Any,Ek
 careers kR'Jrz
 sim s'Jm
 caps k'Eps
-imbecile 'JmbUsUl 'JmbUsIl
+!imbecile 'JmbUsUl 'JmbUsIl
 steaks st'Yks
 cove k'Xv
 lair l'Hr
@@ -9191,7 +9223,7 @@ tasks t'Esks
 precaution prQk'OaUn
 printer pr'JntR pr'JnR
 finishes f'JnJaJz
-boob b'Zb
+!boob b'Zb
 nagging n'EgJq
 hag h'Eg
 skinner sk'JnR
@@ -9246,6 +9278,7 @@ southwest s,Wow'Hst
 marvel m'ArvUl
 chained c'Ynd
 colder k'XldR
+!tit t'Jt
 snooping sn'ZpJq
 trunks tr'Uqks
 sully s'UlQ
@@ -9317,6 +9350,7 @@ efficiency Jf'JaUnsQ
 counterfeit k'WntRf,Jt
 afterlife 'EftRl,If
 smiley sm'IlQ
+!twat tw'At
 eccentric Jks'HntrJk ,Hks'HntrJk
 wand w'And
 consume kUns'Zm
@@ -9412,7 +9446,6 @@ hurray hUr'Y
 irresistible ,JrJz'JstUbUl
 northeast n,Oro'Qst
 sparrow sp'HrX
-gypsies j'JpsQz
 performer pRf'OrmR
 brew br'Z
 titles t'ItUlz
@@ -9444,7 +9477,6 @@ prisons pr'JzUnz
 salvage s'ElvUj s'ElvJj
 mentioning m'HnaUnJq
 lass l'Es
-poof p'Zf
 productive prUd'UktJv prXd'UktJv pRd'UktJv
 hosting h'XstJq
 doth d'Oo
@@ -9619,6 +9651,7 @@ grandad gr'End,Ed
 jog j'Ag
 slay sl'Y
 sparkling sp'ArklJq sp'ArkUlJq
+!shithead a'Jth,Hd
 tiring t'IrJq
 germs j'Rmz
 fuhrer f'KrR
@@ -9766,6 +9799,7 @@ fiber f'IbR
 circumstance s'RkUmst,Ens
 geography jQ'AgrUfQ
 interpret ,Jnt'RprUt
+!pisses p'Js,Jz
 preaching pr'QcJq
 transporter trEnsp'OrtR
 bosom b'KzUm
@@ -9885,6 +9919,7 @@ fertile f'RtUl fRt'Il
 amateurs 'EmUt,Rz 'EmUc,Rz
 deliveries dJl'JvRQz dJl'JvrQz
 armour 'ArmR
+!shits a'Jts
 twinkle tw'JqkUl
 parted p'ArtJd
 syndicate s'JndJkUt s'JndUk,Yt
@@ -10278,7 +10313,7 @@ anguish 'EqgwJa
 whim w'Jm hw'Jm
 nada n'AdA
 leaks l'Qks
-cum k'Um
+!cum k'Um
 cupid ky'ZpJd
 colonial kUl'XnQUl
 speeds sp'Qdz
@@ -10549,7 +10584,7 @@ rating r'YtJq
 regulation r,HgyUl'YaUn
 raving r'YvJq
 dioxide dI'Aks,Id
-boner b'XnR
+!boner b'XnR
 implant ,Jmpl'Ent 'Jmpl,Ent
 satisfactory s,EtUsf'EktrQ s,EtJsf'EktRQ
 espresso ,Hspr'HsX ,Hkspr'Hs,X
@@ -10596,6 +10631,7 @@ stiles st'Ilz
 sums s'Umz
 deprived dJpr'Ivd
 advertisement Edv'RtUzmUnt ,EdvRt'IzmUnt
+!farting f'ArtJq
 straightened str'YtUnd
 foremost f'Orm,Xst
 adjustment Uj'UstmUnt
@@ -11716,7 +11752,7 @@ affectionate Uf'HkaUnUt Uf'HkaUnJt
 precedent pr'HsJdUnt
 contributed kUntr'JbyZtJd
 blindfold bl'Indf,Xld
-schmuck am'Uk
+!schmuck am'Uk
 hatchet h'EcUt
 statute st'EcZt
 carefree k'Hrfr,Q
@@ -12067,7 +12103,6 @@ adjusted Uj'UstJd
 tuning t'ZnJq
 hormone h'Orm,Xn
 apparatus ,EpR'EtUs
-gringo gr'JqgX
 samaritan sUm'HrJtUn
 curves k'Rvz
 perceived pRs'Qvd
@@ -12205,9 +12240,10 @@ brawl br'Ol
 bog b'Ag b'Og
 pressures pr'HaRz
 chills c'Jlz
+!pussies p'KsQz
 phrases fr'YzUz fr'YzJz
 gob g'Ab
-pricks pr'Jks
+!pricks pr'Jks
 jars j'Arz
 disable dJs'YbUl
 pickled p'JkUld
@@ -13514,6 +13550,7 @@ featured f'QcRd
 reptile r'HptIl
 mythical m'JoUkUl m'JoJkUl
 paramount p'HrUm,Wnt
+!bitching b'JcJq
 unpaid Unp'Yd
 neatly n'QtlQ
 hippo h'JpX
@@ -13658,7 +13695,7 @@ delegates d'HlUg,Yts d'HlUgUts
 pathology pUo'AlUjQ
 inspires ,Jnsp'Irz
 poked p'Xkt
-scumbags sk'Umb,Egz
+!scumbags sk'Umb,Egz
 cyclops s'Ikl,Ops
 floated fl'XtUd fl'XtJd
 intrigue ,Jntr'Qg 'JntrQg
@@ -14068,6 +14105,7 @@ dual d'ZUl d'Zl
 plastered pl'EstRd
 gums g'Umz
 extends Jkst'Hndz
+!bitchy b'JcQ
 nicotine n'JkUt,Qn
 alumni Ul'Umn,I
 tremendously trUm'HndUslQ trJm'HndUslQ
@@ -14331,6 +14369,7 @@ finalists f'InUlJsts
 medicinal mUd'JsUnUl
 depraved dQpr'Yvd
 mimicking m'JmJkJq
+!bullshitting b'Kla,JtJq
 roofs r'Zfs
 contemplate k'AntUmpl,Yt
 physicists f'JzJsJsts
@@ -14801,7 +14840,7 @@ recharge rQc'Arj
 polluted pUl'ZtJd
 plotted pl'AtJd
 smoky sm'XkQ
-buggers b'UgRz
+!buggers b'UgRz
 revered rJv'Jrd
 bloodbath bl'Udb,Eo
 psychosis sIk'XsUs
@@ -14973,7 +15012,7 @@ bonny b'AnQ
 faintest f'YntUst
 grandeur grEnd'Zr
 showering a'WRJq
-dildo d'Jld,X
+!dildo d'Jld,X
 executions ,HksUky'ZaUnz
 corroborate kR'AbR,Yt
 contingency kUnt'JnjUnsQ
@@ -15023,7 +15062,6 @@ downloading d'Wnl,XdJq
 lotto l'At,X l'AtX
 rephrase rQfr'Yz
 ventilator v'HntUl,YtR v'HnUl,YtR
-kraut kr'Wt
 sanitation s,EnUt'YaUn s,EnJt'YaUn
 diseased dJz'Qzd
 ruddy r'UdQ
@@ -16167,7 +16205,6 @@ announces Un'WnsJz
 transgender tr'Enzj'HndR
 lofty l'OftQ
 sequences s'QkwUnsUz s'QkwUnsJz
-nance n'Ens
 tulips t'ZlUps
 illustrated 'JlUstr,YtUd 'JlUstr,YtJd
 unlocking Unl'AkJq
@@ -16445,13 +16482,12 @@ profiling pr'Xf,IlJq
 lifesaver l'Ifs,YvR
 slurring sl'RJq
 platonic plUt'AnJk
-cretin kr'QtUn
+!cretin kr'QtUn
 hyenas hI'QnUz
 harshly h'AralQ
 krypton kr'JptAn
 autobiography ,OtUbI'AgrUfQ
 humorous hy'ZmRUs
-hussy h'UsQ
 nodding n'AdJq
 comp k'Amp
 fiscal f'JskUl
@@ -16499,6 +16535,7 @@ threes or'Qz
 trapping tr'EpJq
 slots sl'Ats
 dune d'Zn
+!horseshit h'Orsa,Jt
 extinguish Jkst'JqgwJa
 juggle j'UgUl
 yon y'An
@@ -16882,7 +16919,7 @@ successes sUks'HsUz sUks'HsJz
 daddies d'EdQz
 grilling gr'JlJq
 zeppelin z'HpJlJn
-smartass sm'Art'Es
+!smartass sm'Art'Es
 catalyst k'EtUlUst k'EtUlJst
 checkout c'Hk,Wt
 jobless j'AblUs
@@ -17133,7 +17170,6 @@ bogey b'XgQ
 forging f'OrjJq
 guesthouse g'Hsth,Ws
 regency r'QjUnsQ
-harlot h'ArlUt
 bashful b'EafUl
 coached k'Xct
 shambles a'EmbUlz
@@ -17379,7 +17415,6 @@ latrine lUtr'Qn
 sawing s'OJq
 beret b'HrUt b'HrYt
 acids 'EsUdz
-queers kw'Jrz
 groping gr'XpJq
 busboy b'Usb,V
 feathered f'HxRd
@@ -17514,6 +17549,7 @@ leased l'Qst
 parliamentary p,ArlUm'HntRQ p,ArlUm'HnRQ
 shard a'Ard
 hansel h'EnsUl
+farthest f'ArxUst
 inquisitive ,Jnkw'JzJtJv
 tablecloth t'YbUlkl,Oo
 kamikaze k,AmUk'AzQ
@@ -19064,7 +19100,7 @@ tripe tr'Ip
 lawless l'OlUs
 willful w'JlfUl
 sludge sl'Uj
-imbeciles 'JmbUsUlz 'JmbUsIlz
+!imbeciles 'JmbUsUlz 'JmbUsIlz
 cockney k'AknQ
 cantor k'EntR
 negotiable nUg'XaUbUl
@@ -19413,7 +19449,7 @@ blueberries bl'Zb,HrQz
 cartons k'ArtUnz
 exceeds Jks'Qdz
 feudal fy'ZdUl
-arses 'ArsJz
+!arses 'ArsJz
 paradigm p'HrUd,Im
 edema Jd'QmU
 chutney c'UtnQ
@@ -20438,7 +20474,6 @@ clergyman kl'RjQmUn kl'RjQm,En
 irregularities ,JrHgyUl'HrUtQz
 bandaged b'EndUjd
 pollack p'AlUk
-cripples kr'JpUlz
 culmination k,UlmUn'YaUn
 documenting d'AkyUmUntJq d'AkyUmUnJq d'AkyZmUntJq d'AkyZmUnJq
 bullpen b'Klp,Hn
@@ -20702,7 +20737,6 @@ unhook Unh'Kk
 boosted b'ZstJd
 strutting str'UtJq
 epidural ,HpUd'RUl
-gringos gr'JqgXz
 rectal r'HktUl
 finders f'IndRz
 prologue pr'XlAg
@@ -22675,7 +22709,6 @@ cancels k'EnsUlz
 homeowners h'Xm,XnRz
 fiendish f'QndJa
 notwithstanding n,AtwJost'EndJq
-redskins r'Hdsk,Jnz
 voyeur v,Vy'Zr
 auctions 'AkaUnz 'OkaUnz
 mincemeat m'Jnsm,Qt
@@ -24635,7 +24668,6 @@ softest s'OftUst
 engrossed Jngr'Xst
 propellers prUp'HlRz
 vaporize v'YpR,Iz
-gyp j'Jp
 achieves Uc'Qvz
 hoppy h'OpQ
 waterways w'OtRw,Yz
@@ -24918,7 +24950,7 @@ kowtow k'Wt'W k'Xt'X
 shoji a'XjQ
 pirated p'IrUtJd
 motley m'AtlQ
-dildos d'Jld,Xz
+!dildos d'Jld,Xz
 comforter k'UmfRtR
 swindling sw'JndlJq
 engulf Jng'Ulf
@@ -25452,6 +25484,7 @@ fawning f'OnJq
 sitar sJt'Ar
 organizes 'OrgUn,IzJz
 speculations sp,HkyUl'YaUnz
+farthing f'ArxJq
 freelancer fr'Ql,EnsR
 taster t'YstR
 promoters prUm'XtRz
@@ -26155,7 +26188,6 @@ contour k'Ant,Kr
 plunges pl'UnjJz
 rescinded rJs'JndJd rQs'JndJd
 neolithic n'QXl,JoJk
-mulatto mUl'AtX
 saloons sUl'Znz
 capacitor kUp'EsUtR
 chaise a'Yz
@@ -26881,7 +26913,6 @@ dishing d'JaJq
 xenon z'QnAn
 fireproof f'IRpr,Zf
 hypotheses hIp'AoUs,Qz
-goy g'V
 decimate d'HsUm,Yt
 narrated n'Hr,YtJd
 macadamia m,EkUd'YmQU
@@ -26902,6 +26933,7 @@ vagabonds v'EgUbAndz
 climates kl'ImUts kl'ImJts
 rewire rQw'IR
 staph st'Ef
+!twats tw'Ats
 straying str'YJq
 neve n'Qv
 reactivated r'Q'EktUv,YtJd
@@ -28553,7 +28585,6 @@ squirted skw'RtJd
 taper t'YpR
 alpaca Elp'EkU
 earshot 'Jra,At 'Qra,At
-coloreds k'AlRUdz
 mantua m'EncZU
 chilies c'JlQz
 crystallized kr'JstUl,Izd
@@ -30272,7 +30303,6 @@ conscripted kUnskr'JptJd
 prearranged pr,QR'Ynjd
 buggies b'UgQz
 outgrew ,Wtgr'Z
-mongoloid m'AqgUl,Vd
 homeopathic h,XmQXp'EoUk
 pictorial pJkt'OrQUl
 hothouse h'Ath,Ws
@@ -30476,7 +30506,6 @@ slalom sl'AlUm
 hiller h'JlR
 flagging fl'EgJq
 mincing m'JnsJq
-redskin r'Hdsk,Jn
 pageantry p'EjUntrQ
 electrostatic ,Jl,HktrXst'EtJk
 neatness n'QtnUs
@@ -30731,7 +30760,6 @@ lunt l'Unt
 amalgam Um'ElgUm
 clustered kl'UstRd
 doling d'XlJq
-abo 'AbX
 tugged t'Ugd
 thumbing o'UmJq
 sperms sp'Rmz
@@ -30785,7 +30813,6 @@ ventilated v'HntUl,YtJd v'HnUl,YtJd
 causal k'OzUl
 heifers h'HfRz h'IfRz
 ales 'Ylz
-sambo s'EmbX
 hew hy'Z
 shipmate a'Jpm,Yt
 bedfellows b'Hdf,HlXz
@@ -34412,7 +34439,6 @@ durning d'RnJq
 gainfully g'YnfUlQ
 terns t'Rnz
 polystyrene p,Al,Qst'Ir,Qn
-gypped j'Jpt
 stoppers st'ApRz
 bluntness bl'UntnUs
 childbearing c'Ildb,HrJq
@@ -37302,7 +37328,6 @@ manifestly m'EnUfHstlQ
 complies kUmpl'Iz
 comforters k'UmfRtRz
 sconce sk'Ans
-hebe h'Qb
 reselling rQs'HlJq
 hijackings h'Ij,EkJqz
 slapdash sl'Epd,Ea
@@ -38575,6 +38600,7 @@ charwoman c'ArwKmUn
 reassurances r,QUa'RUnsJz r,QUa'KrUnsJz
 backbones b'Ekb,Xnz
 irradiate ,Jr'YdQ,Yt
+!idiotically ,JdQ'AtJklQ
 gullibility g,UlUb'JlJtQ
 proportionally prUp'OraUnUlQ prUp'OranUlQ
 nanoseconds n'EnXs,HkUndz
@@ -38936,7 +38962,6 @@ syn s'Jn
 phraseology fr,YzQ'OlOjQ
 trammel tr'EmUl
 expandable Jksp'EndUbUl
-goyim g'VJm
 mechanization m,HkUnUz'YaUn
 jilt j'Jlt
 insufficiently ,JnsUf'JaUntlQ
@@ -39752,6 +39777,7 @@ lodestone l'Xdst,Xn
 restrains rQstr'Ynz
 saltier s'OltQR
 refinancing r,QfUn'EnsJq r'Qf'In,EnsJq
+!bitchiness b'JcQnUs
 recapping rQk'EpJq
 inured ,Jny'Krd
 plew pl'Z
@@ -39947,6 +39973,7 @@ moralize m'OrUl,Iz
 speirs sp'Jrz
 federalist f'HdRUlJst f'HdrUlUst
 exasperate Jgz'EspR,Yt
+farthingale f'ArxJqg,Yl
 couched k'Wct
 technocrats t'HknUkr,Ets
 jailing j'YlJq

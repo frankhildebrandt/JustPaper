@@ -1,8 +1,8 @@
 import type { Language } from "../writing/language";
-import { createRhymeSearch, type Rhyme } from "./rhymeSearch";
+import { createRhymeSearch, type Rhyme, type RhymeSearch } from "./rhymeSearch";
 import type { Lexicon } from "./sound";
 
-type Dictionary = { has: (word: string) => boolean; rhymes: (word: string) => Rhyme[] };
+type Dictionary = { has: (word: string) => boolean; rhymes: RhymeSearch };
 
 const LOADERS: Record<Language, () => Promise<Lexicon>> = {
   de: async () => {
@@ -32,13 +32,13 @@ function toDictionary(lexicon: Lexicon): Dictionary {
  * Finds rhymes for `word` in the language of the text. A word that only the
  * other language knows is looked up there, and so is one without any rhyme.
  */
-export async function findRhymes(word: string, language: Language): Promise<Rhyme[]> {
+export async function findRhymes(word: string, language: Language, withCrude: boolean): Promise<Rhyme[]> {
   const own = await dictionary(language);
-  const ownRhymes = own.rhymes(word);
+  const ownRhymes = own.rhymes(word, withCrude);
   if (own.has(word) && ownRhymes.length > 0) {
     return ownRhymes;
   }
   const other = await dictionary(language === "de" ? "en" : "de");
-  const otherRhymes = other.has(word) || ownRhymes.length === 0 ? other.rhymes(word) : [];
+  const otherRhymes = other.has(word) || ownRhymes.length === 0 ? other.rhymes(word, withCrude) : [];
   return otherRhymes.length > 0 ? otherRhymes : ownRhymes;
 }

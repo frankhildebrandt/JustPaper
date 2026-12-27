@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { countSyllables } from "../writing/syllables";
 import { findRhymes } from "./dictionaries";
 
-const wordsFor = async (word: string, language: "de" | "en" = "de") =>
-  (await findRhymes(word, language)).map((rhyme) => rhyme.word);
+const wordsFor = async (word: string, language: "de" | "en" = "de", withCrude = false) =>
+  (await findRhymes(word, language, withCrude)).map((rhyme) => rhyme.word);
 
 it.each([
   ["Herz", ["Schmerz", "Scherz", "März"]],
@@ -41,7 +41,7 @@ it.each([
 });
 
 it("lists pure rhymes first, then rough ones, and no more than a hundred", async () => {
-  const rhymes = await findRhymes("Straße", "de");
+  const rhymes = await findRhymes("Straße", "de", false);
   const firstRough = rhymes.findIndex(({ isPure }) => !isPure);
   expect(firstRough).toBeGreaterThan(0);
   expect(rhymes.slice(firstRough).every(({ isPure }) => !isPure)).toBe(true);
@@ -49,7 +49,7 @@ it("lists pure rhymes first, then rough ones, and no more than a hundred", async
 });
 
 it("prefers the same number of syllables", async () => {
-  const [first] = await findRhymes("Sonnenschein", "de");
+  const [first] = await findRhymes("Sonnenschein", "de", false);
   expect(first.syllables).toBe(countSyllables("Sonnenschein", "de"));
 });
 
@@ -61,4 +61,21 @@ it("looks in the other language for words the text's own does not know", async (
 it("finds rhymes for typed words in any case and for words nobody listed", async () => {
   expect(await wordsFor("straße")).toEqual(await wordsFor("Straße"));
   expect(await wordsFor("Mondscheinregen")).toContain("gegen");
+});
+
+it.each([
+  ["Barsch", "de", "Arsch"],
+  ["Schmotze", "de", "Kotze"],
+  ["hit", "en", "shit"],
+  ["glitch", "en", "bitch"],
+] as const)("offers crude rhymes for %s only when asked to", async (word, language, crude) => {
+  expect(await wordsFor(word, language)).not.toContain(crude);
+  expect(await wordsFor(word, language, true)).toContain(crude);
+});
+
+it.each([
+  ["Scheiße", "de", "Reise"],
+  ["shit", "en", "bit"],
+] as const)("finds decent rhymes for %s without offering crude ones", async (word, language, decent) => {
+  expect(await wordsFor(word, language)).toContain(decent);
 });

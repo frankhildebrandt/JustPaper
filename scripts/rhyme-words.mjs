@@ -8,8 +8,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { runnerImport } from "vite";
-import { isBlocked } from "./rhyme-words-blocked.mjs";
 import { ipaTails } from "./rhyme-words-ipa.mjs";
+import { isCrude, isSlur } from "./rhyme-words-rude.mjs";
 
 const GITHUB = "https://raw.githubusercontent.com";
 const SOURCES = {
@@ -43,8 +43,8 @@ if (!folder) {
 }
 mkdirSync(folder, { recursive: true });
 await Promise.all(Object.entries(SOURCES).map(([name, url]) => download(name, url)));
-writeList("de.txt", await withoutForeignSounds(germanWords()));
-writeList("en.txt", englishWords());
+writeList("de", await withoutForeignSounds(germanWords()));
+writeList("en", englishWords());
 
 async function download(name, url) {
   const path = join(folder, name);
@@ -58,9 +58,11 @@ async function download(name, url) {
   writeFileSync(path, Buffer.from(await response.arrayBuffer()));
 }
 
-function writeList(name, lines) {
-  writeFileSync(join(DATA, name), `${lines.join("\n")}\n`);
-  console.log(`${name}: ${lines.length} words`);
+/** Writes one word per line, with "!" in front of the crude ones. */
+function writeList(language, lines) {
+  const marked = lines.map((line) => (isCrude(line.split(" ")[0], language) ? `!${line}` : line));
+  writeFileSync(join(DATA, `${language}.txt`), `${marked.join("\n")}\n`);
+  console.log(`${language}: ${lines.length} words`);
 }
 
 function linesOf(name) {
@@ -81,7 +83,7 @@ function germanWords() {
   const counts = spellingCounts();
   return frequentWords("de")
     .flatMap((word) => usualSpellings(spellings.get(word) ?? [], counts))
-    .filter((word) => !isBlocked(word, "de"));
+    .filter((word) => !isSlur(word, "de"));
 }
 
 /**
@@ -143,7 +145,7 @@ function englishWords() {
   const frequent = frequentWords("en").filter((word) => allowed.has(word));
   const contractions = [...sounds.keys()].filter((word) => CONTRACTION.test(word));
   return [...frequent.slice(0, CONTRACTIONS_RANK), ...contractions, ...frequent.slice(CONTRACTIONS_RANK)]
-    .filter((word) => sounds.has(word) && !isBlocked(word, "en"))
+    .filter((word) => sounds.has(word) && !isSlur(word, "en"))
     .map((word) => [word.replace(/^i(?='|$)/, "I"), ...new Set(sounds.get(word))].join(" "));
 }
 

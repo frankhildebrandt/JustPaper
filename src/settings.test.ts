@@ -73,6 +73,8 @@ it("recovers from corrupt storage and restores changes made in the settings UI",
   const { settings, render, toggle, updates } = page();
   render(writingSection(settings));
   toggle("fillerWords").click();
+  expect(toggle("crudeRhymes").checked).toBe(false);
+  toggle("crudeRhymes").click();
   render(appearanceSection(settings));
   toggle("statusBar").click();
   updates({ kind: "idle" });
@@ -88,6 +90,7 @@ it("recovers from corrupt storage and restores changes made in the settings UI",
   expect(fillerWords).toHaveBeenCalledWith(true);
   expect(restored.get()).toMatchObject({
     statusBar: false,
+    crudeRhymes: true,
     autoCheckUpdates: false,
     autoInstallUpdates: true,
   });

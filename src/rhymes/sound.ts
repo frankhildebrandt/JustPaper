@@ -12,6 +12,8 @@ export type Pronunciation = readonly RhymePoint[];
 export type Lexicon = {
   /** Every word, the most frequent first. */
   words: readonly string[];
+  /** Whether a listed `word` is vulgar or an insult. */
+  isCrude: (word: string) => boolean;
   /** Whether `word` is listed, in upper or lower case. */
   has: (word: string) => boolean;
   /** All ways to say `word`; none if the language cannot tell. */

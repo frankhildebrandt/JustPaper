@@ -1,6 +1,7 @@
 import { countSyllables } from "../writing/syllables";
 import { capitalized, germanSounds } from "./germanSound";
 import type { Lexicon } from "./sound";
+import { readWordList } from "./wordList";
 
 /** Sounds that German verse rhymes with each other: ü and i, ö and e, eu and ei, soft and hard. */
 const ROUGH: Record<string, string> = {
@@ -10,13 +11,14 @@ const ROUGH: Record<string, string> = {
 
 /** Reads the German list, one word per line; how a word sounds follows from its spelling. */
 export function germanLexicon(list: string): Lexicon {
-  const words = list.trimEnd().split("\n");
+  const { entries: words, isCrude } = readWordList(list);
   const listed = new Set(words);
   const forms = new Set(words.map((word) => word.toLowerCase()));
   const isListed = (word: string): boolean => listed.has(word);
   const isForm = (word: string): boolean => forms.has(word);
   return {
     words,
+    isCrude,
     has: (word) => forms.has(word.toLowerCase()),
     pronounce: (word) => germanSounds(asListed(lastPiece(word), isListed), isListed, isForm),
     roughTail: (tail) => tail.replace(/./g, (sound) => ROUGH[sound] ?? sound),

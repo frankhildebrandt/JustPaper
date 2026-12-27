@@ -1,4 +1,5 @@
 import type { Lexicon, Pronunciation, RhymePoint } from "./sound";
+import { readWordList } from "./wordList";
 
 const LAST_VOWEL = /[A-Z](?=[^A-Z]*$)/;
 const OPEN_O = /[A-Z][^A-Z]*,X$/;
@@ -17,14 +18,13 @@ const FAMILIES: Record<string, string> = {
  * scripts/rhyme-words.mjs encodes them: "tonight tUn'It".
  */
 export function englishLexicon(list: string): Lexicon {
-  const entries = list
-    .trimEnd()
-    .split("\n")
-    .map((line) => line.split(" "));
+  const { entries: lines, isCrude } = readWordList(list);
+  const entries = lines.map((line) => line.split(" "));
   const sounds = new Map(entries.map(([word, ...spoken]) => [word.toLowerCase(), spoken]));
   const soundsOf = (word: string): readonly string[] => sounds.get(word.toLowerCase().replace("’", "'")) ?? [];
   return {
     words: entries.map(([word]) => word),
+    isCrude,
     has: (word) => soundsOf(word).length > 0,
     pronounce: (word) => stressedOnes(soundsOf(word)).map(pronunciationOf),
     roughTail: (tail) =>

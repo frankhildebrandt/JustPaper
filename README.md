@@ -22,7 +22,7 @@ The **Schreiben** menu keeps only the current line, sentence, paragraph, or chap
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
 
-**Schreiben → Reime finden …** lists German and English rhymes for the word at the caret, or on a new line for the last word of the line above. It goes by sound, puts pure rhymes before rough ones, and works offline. **↩** puts the rhyme into the text.
+**Schreiben → Reime finden …** lists German and English rhymes for the word at the caret, or on a new line for the last word of the line above. It goes by sound, puts pure rhymes before rough ones, and works offline. **↩** puts the rhyme into the text. Vulgar words and insults are left out unless you turn on **Settings → Schreiben → Derbe Wörter in Reimen anbieten**; slurs against groups of people are never offered.
 
 For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start. Under **Settings → Schreiben** you can set a daily goal; the status line then counts the words you typed today. Pasted and suggested text does not count, and only backspacing takes words back, so revising never costs you the day.
 
