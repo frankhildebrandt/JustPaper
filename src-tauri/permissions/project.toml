@@ -10,7 +10,7 @@ commands.allow = ["list_project_assets"]
 
 [[permission]]
 identifier = "allow-search-project"
-description = "Search markdown and text file contents in a project folder."
+description = "Search note and source file contents in a project folder."
 commands.allow = ["search_project"]
 
 [[permission]]

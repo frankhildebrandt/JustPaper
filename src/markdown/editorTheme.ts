@@ -1,7 +1,7 @@
 import { EditorView } from "@codemirror/view";
 
 /**
- * Paper look: typewriter font, transparent page, heading line metrics from
+ * Paper look: inherited font, transparent page, quiet gutters, heading line metrics from
  * CSS variables, and the accent caret and selection.
  */
 export const paperTheme = EditorView.theme({
@@ -9,7 +9,7 @@ export const paperTheme = EditorView.theme({
     height: "100%",
     background: "transparent",
     color: "var(--ink)",
-    fontFamily: '"Courier Prime", ui-monospace, "Courier New", monospace',
+    fontFamily: "inherit",
     fontSize: "inherit",
     lineHeight: "inherit",
   },
@@ -83,6 +83,28 @@ export const paperTheme = EditorView.theme({
     lineHeight: "var(--md-h6-line)",
     paddingTop: "var(--md-h6-before)",
     paddingBottom: "var(--md-h6-after)",
+  },
+  ".cm-gutters": {
+    border: "none",
+    background: "transparent",
+    color: "color-mix(in srgb, var(--ink) 38%, transparent)",
+  },
+  ".cm-lineNumbers .cm-gutterElement": {
+    minWidth: "3ch",
+    padding: "0 1.6ch 0 0",
+  },
+  ".cm-activeLineGutter": {
+    background: "transparent",
+    color: "var(--ink)",
+  },
+  ".cm-activeLine": {
+    background: "color-mix(in srgb, var(--ink) 4%, transparent)",
+  },
+  "&.cm-focused .cm-matchingBracket": {
+    background: "color-mix(in srgb, var(--accent) 24%, transparent)",
+  },
+  "&.cm-focused .cm-nonmatchingBracket": {
+    background: "color-mix(in srgb, var(--accent-red) 24%, transparent)",
   },
   ".cm-cursor, .cm-dropCursor": {
     borderLeft: "3.5px solid var(--accent)",

@@ -12,24 +12,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("isolates undo history when a file is opened on the plain-text surface", () => {
-  const { editor, view } = mountEditor();
-  editor.setDocument("file A", 1, true);
-  editor.replaceRange(6, 6, " edited");
-  editor.setParserMode("plain");
-  const changed = vi.fn();
-  editor.onChange(changed);
-  editor.setDocument("file B\nnext", 2, true);
-  editor.setParserMode("markdownEdit");
-  expect(changed).not.toHaveBeenCalled();
-  expect(undo(view)).toBe(false);
-  expect(editor.getDocument()).toBe("file B\nnext");
-  expect(editor.getCaretOffset()).toBe(7);
-  editor.replaceRange(7, 7, "more ");
-  expect(undo(view)).toBe(true);
-  expect(editor.getDocument()).toBe("file B\nnext");
-});
-
 it("keeps undo on a refresh but drops it for a new file with identical text", () => {
   const { editor, view } = mountEditor();
   editor.setDocument("same", 1, true);
@@ -42,23 +24,21 @@ it("keeps undo on a refresh but drops it for a new file with identical text", ()
   expect(undo(view)).toBe(true);
   expect(editor.getDocument()).toBe("same");
   editor.replaceRange(4, 4, "!");
-  editor.setParserMode("plain");
   editor.setDocument("same!", 1, true);
-  editor.setParserMode("markdownEdit");
   expect(undo(view)).toBe(false);
   expect(editor.getDocument()).toBe("same!");
 });
 
 it.each([
-  ["markdownEdit", "#"],
-  ["typstEdit", "="],
+  ["note.md", "#"],
+  ["note.typ", "="],
 ] as const)(
   "edits all six heading levels immediately after a closed code fence in %s",
-  (mode, mark) => {
+  (path, mark) => {
     const { editor, view } = mountEditor();
     const press = (key: string) =>
       runScopeHandlers(view, new KeyboardEvent("keydown", { key }), "editor");
-    editor.setParserMode(mode);
+    editor.setPath(path);
     const fence = "```\ncode\n```\n";
     editor.setDocument(fence + "Title", 4, true);
     for (let level = 1; level <= 6; level++) {
@@ -76,14 +56,14 @@ it.each([
 it("recomputes section focus when the language or heading support changes", () => {
   const { editor, parent } = mountEditor();
   editor.setDocument("# A\n\n= Intro\n\nparagraph\n\n# B\n\nother\n\n= End", 5, true);
-  editor.applyHighlightMode("headline");
+  editor.setHighlightMode("headline");
   const dimmed = () =>
     Array.from(parent.querySelectorAll(".highlight-dim"), (node) => node.textContent).join("");
   expect(dimmed()).toContain("other");
-  editor.setParserMode("typstEdit");
+  editor.setPath("note.typ");
   expect(dimmed()).not.toContain("other");
   expect(dimmed()).toContain("End");
-  editor.setParserMode("markdownEdit");
+  editor.setPath("note.md");
   expect(dimmed()).toContain("other");
   editor.setMarkdownFeatures({ ...DEFAULT_MARKDOWN_FEATURES, heading: false });
   expect(dimmed()).toBe("");
@@ -93,7 +73,7 @@ it("switches editable quote lines to a formatted callout without duplicating its
   const { editor, parent } = mountEditor();
   editor.setDocument("> [!HINT]- Title\n> **note**\n> end", 1, true);
   expect(parent.querySelectorAll(".md-blockquote")).toHaveLength(3);
-  editor.setParserMode("markdownView");
+  editor.setReading(true);
   const callout = parent.querySelector("aside.md-callout-tip")!;
   expect(callout.querySelector(".md-callout-title")?.textContent).toBe("Title");
   expect(callout.querySelector("strong")?.textContent).toBe("note");
@@ -114,7 +94,7 @@ it("toggles the right nested task only in edit mode and supports undo", () => {
   expect(editor.getDocument()).toBe("- [ ] first\n  - [x] second");
   expect(task().getAttribute("aria-checked")).toBe("true");
   expect(undo(view)).toBe(true);
-  editor.setParserMode("markdownView");
+  editor.setReading(true);
   expect(task().getAttribute("aria-readonly")).toBe("true");
   task().dispatchEvent(new MouseEvent("mousedown", { button: 0 }));
   expect(editor.getDocument()).toBe(original);
@@ -178,4 +158,55 @@ it("never puts the caret between the UTF-16 halves of an emoji when clicking for
   expect(domPosFromGlyphPoint(line, 8, 10)?.offset).toBe(0);
   expect(domPosFromGlyphPoint(line, 16, 10)?.offset).toBe(2);
   expect(domPosFromGlyphPoint(line, 30, 10)?.offset).toBe(3);
+});
+
+it("shows Lua files highlighted with line numbers and without Markdown styling", () => {
+  const { editor, view, parent } = mountEditor();
+  editor.setDocument("# title\nlocal gap = 8 -- px", 2, true);
+  expect(parent.querySelector(".md-h1")).not.toBeNull();
+  editor.setPath("/home/.config/hyprmac/config.lua");
+  expect(editor.kind()).toBe("code");
+  expect(parent.querySelector(".md-h1")).toBeNull();
+  expect(parent.querySelector(".cm-lineNumbers")).not.toBeNull();
+  expect(parent.querySelector(".md-syn-keyword")?.textContent).toBe("local");
+  expect(parent.querySelector(".md-syn-comment")?.textContent).toBe("-- px");
+  editor.setCaretOffset(0);
+  const press = (key: string) =>
+    runScopeHandlers(view, new KeyboardEvent("keydown", { key }), "editor");
+  press("Tab");
+  expect(editor.getDocument().startsWith("  # title")).toBe(true);
+  editor.setPath("note.md");
+  expect(parent.querySelector(".cm-lineNumbers")).toBeNull();
+});
+
+it("shows the raw source on request and keeps links working", () => {
+  const { editor, view, parent } = mountEditor();
+  const follow = vi.fn();
+  editor.setWikiFollow(follow);
+  editor.setDocument("text\n\n# Title [[Notes]]", 1, true);
+  editor.setFormatted(false);
+  expect(parent.querySelector(".md-h1, .md-wiki")).toBeNull();
+  editor.setCaretOffset(editor.getDocument().indexOf("Notes"));
+  const modifier = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
+  runScopeHandlers(view, new KeyboardEvent("keydown", { key: "Enter", ...modifier }), "editor");
+  expect(follow).toHaveBeenCalledWith("Notes");
+});
+
+it("opens find and replace with German labels", () => {
+  const { editor, parent } = mountEditor();
+  editor.setDocument("one two one", 1, true);
+  editor.openSearch();
+  expect(parent.querySelector('[placeholder="Suchen"]')).not.toBeNull();
+  expect(parent.querySelector('[name="replace"]')).not.toBeNull();
+});
+
+it("leaves heading marks typed on an empty line as typed", () => {
+  const { editor, view } = mountEditor();
+  editor.setDocument("text\n\n", 3, true);
+  const press = (key: string) =>
+    runScopeHandlers(view, new KeyboardEvent("keydown", { key }), "editor");
+  expect(press("#")).toBe(false);
+  editor.replaceRange(6, 6, "#");
+  expect(press("#")).toBe(false);
+  expect(editor.getDocument()).toBe("text\n\n#");
 });

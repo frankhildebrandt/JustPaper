@@ -14,19 +14,11 @@ import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { ProjectNote, SearchHit } from "./types";
 import { DocumentTooLargeError, MAX_DOCUMENT_BYTES } from "./errors";
 import { messages } from "./messages";
-import type { DialogPort, DocumentPorts, FileSystemPort, PickKind } from "./ports";
+import type { DialogPort, DocumentPorts, FileSystemPort } from "./ports";
 
 const READ_CHUNK_BYTES = 64 * 1024;
 const DIALOG_TITLE = "JustPaper";
-const DOCUMENT_FILTERS = [
-  { name: "Markdown", extensions: ["md"] },
-  { name: "Typst", extensions: ["typ"] },
-  { name: "Text", extensions: ["txt"] },
-];
-const PICK_FILTERS: Record<PickKind, typeof DOCUMENT_FILTERS> = {
-  document: DOCUMENT_FILTERS,
-  typst: [{ name: "Typst", extensions: ["typ"] }],
-};
+const TYPST_FILTERS = [{ name: "Typst", extensions: ["typ"] }];
 
 /**
  * Reads strict UTF-8 text in chunks, failing fast above `MAX_DOCUMENT_BYTES`.
@@ -73,6 +65,17 @@ const tauriFileSystem: FileSystemPort = {
     }),
 };
 
+/**
+ * Lets the app save a picked file atomically and watch its folder, even in
+ * dot folders such as `~/.config`, which the static file scope leaves out.
+ */
+async function withAccess(path: string | null): Promise<string | null> {
+  if (path !== null) {
+    await invoke("grant_document_access", { path });
+  }
+  return path;
+}
+
 const tauriDialogs: DialogPort = {
   showError: async (text) => {
     await message(text, { title: DIALOG_TITLE, kind: "error" });
@@ -99,14 +102,15 @@ const tauriDialogs: DialogPort = {
     return choice === reload ? "reload" : "keep";
   },
   pickFile: async (kind) => {
-    const path = await open({ multiple: false, directory: false, filters: PICK_FILTERS[kind] });
-    return typeof path === "string" ? path : null;
+    const filters = kind === "typst" ? TYPST_FILTERS : undefined;
+    const path = await open({ multiple: false, directory: false, filters });
+    return withAccess(typeof path === "string" ? path : null);
   },
   pickFolder: async () => {
     const path = await open({ multiple: false, directory: true, recursive: true });
     return typeof path === "string" ? path : null;
   },
-  pickSavePath: (defaultPath) => save({ filters: DOCUMENT_FILTERS, defaultPath }),
+  pickSavePath: async (defaultPath) => withAccess(await save({ defaultPath })),
 };
 
 /**

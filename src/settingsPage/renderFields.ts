@@ -1,4 +1,4 @@
-import { button, el } from "./dom";
+import { button, el } from "../dom";
 import type { ActionField, ChoiceField, InfoField, SettingsField, ToggleField } from "./fields";
 
 /**

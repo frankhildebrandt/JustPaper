@@ -11,7 +11,7 @@ import type { SessionStore } from "./sessionStore";
 import type { WriteQueue } from "./writeQueue";
 
 const AUTOSAVE_DELAY_MS = 800;
-const UNTITLED_FILE = "Untitled.md";
+const UNTITLED_FILE = "Unbenannt.md";
 
 type WriteOrigin = "user" | "autosave";
 type WriteOutcome = "saved" | "failed" | "diverged";

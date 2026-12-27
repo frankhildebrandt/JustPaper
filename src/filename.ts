@@ -1,5 +1,5 @@
 import { baseName, dirName, normalizeFsPath } from "./projectPath";
-const UNTITLED = "Untitled";
+const UNTITLED = "Unbenannt";
 
 /**
  * Returns the paper header label for a document path.
@@ -59,7 +59,7 @@ function nextFileName(
   if (hasFileExtension(typed)) {
     return typed;
   }
-  return `${typed}${extensionOf(currentPath)}`;
+  return `${typed}${dottedExtension(currentPath)}`;
 }
 
 function isValidBaseName(name: string): boolean {
@@ -89,7 +89,7 @@ export function hasFileExtension(name: string): boolean {
   return FILE_EXTENSION.test(suffix) && HAS_LETTER.test(suffix);
 }
 
-function extensionOf(path: string): string {
+function dottedExtension(path: string): string {
   const name = baseName(path);
   const dot = name.lastIndexOf(".");
   if (dot <= 0) {

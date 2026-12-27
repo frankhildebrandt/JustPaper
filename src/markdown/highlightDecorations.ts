@@ -5,7 +5,7 @@ import { backendFor } from "./backendFor";
 import {
   featuresField,
   highlightModeField,
-  languageField,
+  kindField,
   typstFeaturesField,
 } from "./editorFields";
 import { docSource } from "./parsedDoc";
@@ -27,7 +27,7 @@ export const highlightDecorations = StateField.define<DecorationSet>({
       transaction.selection ||
       mode !== startState.field(highlightModeField) ||
       (mode === "headline" &&
-        (state.field(languageField) !== startState.field(languageField) ||
+        (state.field(kindField) !== startState.field(kindField) ||
           state.field(featuresField) !== startState.field(featuresField) ||
           state.field(typstFeaturesField) !==
             startState.field(typstFeaturesField)))

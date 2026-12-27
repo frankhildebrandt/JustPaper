@@ -281,3 +281,45 @@ describe("bindDocument: wiki links", () => {
     expect(h.ports.fs.files.get("/p/New Idea.md")?.text).toBe("");
   });
 });
+
+describe("bindDocument: several windows", () => {
+  const PROJECT_KEY = "justpaper.project";
+
+  it("shows the requested file instead of restoring the last one", async () => {
+    const ports = createFakePorts({ "/p/last.md": "last", "/etc/asked.lua": "one\ntwo" });
+    ports.storageData.set(PROJECT_KEY, storedSession("/p", "/p/last.md"));
+    const content = createFakeContent();
+    const doc = bindDocument(content, ports, { restore: false });
+    await settle();
+    expect(doc.path()).toBeNull();
+    await doc.openFile("/etc/asked.lua");
+    expect(doc.path()).toBe("/etc/asked.lua");
+    expect(content.getText()).toBe("one\ntwo");
+  });
+
+  it("keeps carets and recent files that another window stored meanwhile", async () => {
+    const h = await harness({ "/p/a.md": "aaaa", "/p/b.md": "bbbb" });
+    await openFile(h, "/p/a.md");
+    const recents = "justpaper.recentFiles";
+    h.ports.storageData.set(recents, JSON.stringify(["/p/b.md", "/p/a.md"]));
+    h.ports.storageData.set(
+      PROJECT_KEY,
+      JSON.stringify({ root: null, lastFile: "/p/b.md", carets: { "/p/b.md": 3 }, typstMain: null }),
+    );
+    h.doc.reloadRecents();
+    expect(h.doc.recents()).toEqual(["/p/b.md", "/p/a.md"]);
+    await h.doc.openRecent("/p/b.md");
+    expect(h.content.getCaretOffset()).toBe(3);
+  });
+
+  it("reports unsaved text and the save that follows", async () => {
+    const h = await harness({ "/p/a.md": "v1" });
+    await openFile(h, "/p/a.md");
+    const states: boolean[] = [];
+    h.doc.onStateChange(() => states.push(h.doc.isDirty()));
+    h.content.type("v2");
+    expect(h.doc.isDirty()).toBe(true);
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect(states).toEqual([false]);
+  });
+});

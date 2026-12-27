@@ -1,4 +1,4 @@
-import { button, el } from "./dom";
+import { button, el } from "../dom";
 import type { SettingsGroup, SettingsSection } from "./fields";
 import { renderField } from "./renderFields";
 

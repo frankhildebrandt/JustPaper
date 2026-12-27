@@ -11,7 +11,11 @@ function blockAt(source: string, blocks: readonly (Block | TypstBlock)[], pos: n
   });
 }
 
-/** Start a heading or raise its level without adding another space. */
+/**
+ * Turns the paragraph at the caret into a heading or raises a heading's level
+ * without adding another space. An empty line stays plain typing, so "# Title"
+ * and "#tag" come out as typed.
+ */
 export function addHeadingMark(
   source: string,
   blocks: readonly (Block | TypstBlock)[],
@@ -24,14 +28,7 @@ export function addHeadingMark(
     return { from: block.atxFrom, to: block.atxFrom, insert: mark, caret: pos + 1 };
   }
 
-  if (block) {
-    if (block.kind !== "paragraph" || pos !== block.from) return undefined;
-  } else {
-    const emptyLine =
-      (pos === 0 || source[pos - 1] === "\n") &&
-      (pos === source.length || source[pos] === "\n");
-    if (!emptyLine || (mark === "=" && source.length > 0)) return undefined;
-  }
+  if (block?.kind !== "paragraph" || pos !== block.from) return undefined;
   return { from: pos, to: pos, insert: mark + " ", caret: pos + 2 };
 }
 

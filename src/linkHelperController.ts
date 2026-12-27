@@ -2,14 +2,14 @@ import { fuzzyMatch } from "./fuzzyMatch";
 import type { LinkHelperAnchor, LinkHelperBinding } from "./linkHelper";
 import { openWikiQuery, type OpenWikiQuery } from "./openWikiQuery";
 import { noteStem } from "./wikiLink";
-import type { ParserModeBinding } from "./parserMode";
+import type { PaperEditor } from "./markdown/editor";
 
 const LINK_HELPER_LIMIT = 10;
 
 type LinkHelperControllerDeps = {
   editor: Pick<
-    ParserModeBinding,
-    "getParserMode" | "isSelectionEmpty" | "getDocument" | "getCaretOffset" | "replaceRange"
+    PaperEditor,
+    "kind" | "isReading" | "isSelectionEmpty" | "getDocument" | "getCaretOffset" | "replaceRange"
   >;
   hasProject: () => boolean;
   listFiles: () => Promise<string[]>;
@@ -25,7 +25,7 @@ type LinkHelperController = {
 
 /**
  * Drives the `[[` completion popup: opens on an unfinished wiki link in a
- * Markdown project, filters project files fuzzily, and inserts the pick.
+ * Markdown document of a project, filters project files fuzzily, and inserts the pick.
  * Escape dismisses the popup until the caret leaves that link; the project
  * file list is cached until `forgetFiles`.
  */
@@ -43,7 +43,8 @@ export function bindLinkHelperController(deps: LinkHelperControllerDeps): LinkHe
 
   const queryAtCaret = (): OpenWikiQuery | undefined => {
     if (
-      editor.getParserMode() !== "markdownEdit" ||
+      editor.kind() !== "markdown" ||
+      editor.isReading() ||
       !deps.hasProject() ||
       !editor.isSelectionEmpty()
     )

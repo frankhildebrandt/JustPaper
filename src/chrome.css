@@ -5,7 +5,6 @@
   z-index: 4;
   display: flex;
   align-items: center;
-  width: var(--margin-x);
   height: 40px;
   padding: 0 12px;
   pointer-events: none;

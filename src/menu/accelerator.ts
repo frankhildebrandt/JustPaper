@@ -50,6 +50,9 @@ export function matchesAccelerator(
   }
 
   const expected = key.toUpperCase();
+  if (expected === "NUMPADADD") {
+    return event.key === "+";
+  }
   if (event.key.toUpperCase() === expected) {
     return true;
   }

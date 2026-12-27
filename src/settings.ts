@@ -1,33 +1,30 @@
 import type { HighlightMode } from "./highlightMode";
-import {
-  DEFAULT_MARKDOWN_FEATURES,
-  type MarkdownFeature,
-  type MarkdownFeatures,
-} from "./markdown/features";
+import { DEFAULT_MARKDOWN_FEATURES, type MarkdownFeatures } from "./markdown/features";
 import type { Choice } from "./menu/spec";
 import {
   APPEARANCE_CHOICES,
   COLOR_CHOICES,
   FONT_CHOICES,
   HIGHLIGHT_CHOICES,
-  PARSER_CHOICES,
   VIEW_CHOICES,
 } from "./settingsChoices";
-import type { ParserMode } from "./parserMode";
-import { DEFAULT_TYPST_FEATURES, type TypstFeature, type TypstFeatures } from "./typst/features";
+import { DEFAULT_TYPST_FEATURES, type TypstFeatures } from "./typst/features";
 import type { ViewMode } from "./viewMode";
 
 export type FontSize = "xs" | "s" | "m" | "l" | "xl";
 export type HighlightColor = "blue" | "orange" | "red" | "pink" | "green";
-export type Appearance = "light" | "dark";
+export type Appearance = "system" | "light" | "dark";
 
 export type AppSettings = {
   fontSize: FontSize;
   highlightColor: HighlightColor;
   appearance: Appearance;
   viewMode: ViewMode;
-  parserMode: ParserMode;
+  /** Styled Markdown and Typst versus their raw source. */
+  formatted: boolean;
   highlightMode: HighlightMode;
+  paragraphNav: boolean;
+  statusBar: boolean;
   markdownFeatures: MarkdownFeatures;
   markdownGraphic: boolean;
   typstFeatures: TypstFeatures;
@@ -35,13 +32,15 @@ export type AppSettings = {
   autoInstallUpdates: boolean;
 };
 
-const DEFAULT_SETTINGS: AppSettings = {
-  fontSize: "l",
+export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
+  fontSize: "m",
   highlightColor: "blue",
-  appearance: "light",
-  viewMode: "typewriter",
-  parserMode: "plain",
+  appearance: "system",
+  viewMode: "normal",
+  formatted: true,
   highlightMode: "none",
+  paragraphNav: true,
+  statusBar: true,
   markdownFeatures: { ...DEFAULT_MARKDOWN_FEATURES },
   markdownGraphic: false,
   typstFeatures: { ...DEFAULT_TYPST_FEATURES },
@@ -49,17 +48,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   autoInstallUpdates: false,
 };
 
-const SETTINGS_STORAGE_KEY = "justpaper.settings";
-
-const FONT_SIZE_SCALE: Record<FontSize, number> = {
-  xs: 0.45,
-  s: 0.58,
-  m: 0.73,
-  l: 1,
-  xl: 1.37,
-};
-
-type ThemeRoot = Pick<HTMLElement, "setAttribute">;
+export const SETTINGS_STORAGE_KEY = "justpaper.settings";
 
 function storedChoice<T>(value: unknown, choices: readonly Choice<T>[], fallback: T): T {
   return choices.find((choice) => choice.value === value)?.value ?? fallback;
@@ -101,8 +90,10 @@ function loadSettings(): AppSettings {
     highlightColor: storedChoice(saved.highlightColor, COLOR_CHOICES, defaults.highlightColor),
     appearance: storedChoice(saved.appearance, APPEARANCE_CHOICES, defaults.appearance),
     viewMode: storedChoice(saved.viewMode, VIEW_CHOICES, defaults.viewMode),
-    parserMode: storedChoice(saved.parserMode, PARSER_CHOICES, defaults.parserMode),
+    formatted: storedBoolean(saved.formatted, defaults.formatted),
     highlightMode: storedChoice(saved.highlightMode, HIGHLIGHT_CHOICES, defaults.highlightMode),
+    paragraphNav: storedBoolean(saved.paragraphNav, defaults.paragraphNav),
+    statusBar: storedBoolean(saved.statusBar, defaults.statusBar),
     markdownFeatures: storedFeatures(saved.markdownFeatures, defaults.markdownFeatures),
     markdownGraphic: storedBoolean(saved.markdownGraphic, defaults.markdownGraphic),
     typstFeatures: storedFeatures(saved.typstFeatures, defaults.typstFeatures),
@@ -119,39 +110,14 @@ function saveSettings(settings: AppSettings): void {
   }
 }
 
-/** Returns the auto-fit multiplier for a named font size. L is 1. */
-export function fontSizeScale(size: FontSize): number {
-  return FONT_SIZE_SCALE[size];
-}
-
-function applyTheme(root: ThemeRoot, settings: AppSettings): void {
-  root.setAttribute("data-theme", settings.appearance);
-  root.setAttribute("data-accent", settings.highlightColor);
-}
-
-type SettingsApply = {
-  fontSize: (size: FontSize) => void;
-  viewMode: (mode: ViewMode) => void;
-  parserMode: (mode: ParserMode) => void;
-  highlightMode: (mode: HighlightMode) => void;
-  markdownFeatures: (features: MarkdownFeatures) => void;
-  markdownGraphic: (enabled: boolean) => void;
-  typstFeatures: (features: TypstFeatures) => void;
-};
+/** One optional effect per setting, run whenever its value changes. */
+type SettingsEffects = { [K in keyof AppSettings]?: (value: AppSettings[K]) => void };
 
 export type SettingsBinding = {
   get: () => AppSettings;
-  setFontSize: (size: FontSize) => void;
-  setHighlightColor: (color: HighlightColor) => void;
-  setAppearance: (appearance: Appearance) => void;
-  setViewMode: (mode: ViewMode) => void;
-  setParserMode: (mode: ParserMode) => void;
-  setHighlightMode: (mode: HighlightMode) => void;
-  setMarkdownFeature: (id: MarkdownFeature, enabled: boolean) => void;
-  setMarkdownGraphic: (enabled: boolean) => void;
-  setTypstFeature: (id: TypstFeature, enabled: boolean) => void;
-  setAutoCheckUpdates: (enabled: boolean) => void;
-  setAutoInstallUpdates: (enabled: boolean) => void;
+  update: (patch: Partial<AppSettings>) => void;
+  /** Adopts settings that another window saved. */
+  reload: () => void;
   onChange: (listener: (settings: AppSettings) => void) => () => void;
 };
 
@@ -159,64 +125,42 @@ export type SettingsBinding = {
  * Loads settings, applies them, and persists later changes. Every change is
  * reported to `onChange` listeners, so menus and the settings page stay in sync.
  */
-export function bindSettings(root: ThemeRoot, apply: SettingsApply): SettingsBinding {
+export function bindSettings(
+  applyTheme: (settings: AppSettings) => void,
+  effects: SettingsEffects,
+): SettingsBinding {
   let current = loadSettings();
-  applyTheme(root, current);
-  apply.fontSize(current.fontSize);
-  apply.viewMode(current.viewMode);
-  apply.parserMode(current.parserMode);
-  apply.highlightMode(current.highlightMode);
-  apply.markdownFeatures(current.markdownFeatures);
-  apply.markdownGraphic(current.markdownGraphic);
-  apply.typstFeatures(current.typstFeatures);
-
   const listeners = new Set<(settings: AppSettings) => void>();
-  const commit = (next: AppSettings, effect: () => void = () => undefined): void => {
+
+  const runEffect = <K extends keyof AppSettings>(key: K): void => {
+    effects[key]?.(current[key]);
+  };
+  const adopt = (next: AppSettings): void => {
+    const keys = Object.keys(next) as (keyof AppSettings)[];
+    const changed = keys.filter((key) => !sameValue(current[key], next[key]));
     current = next;
-    saveSettings(current);
-    applyTheme(root, current);
-    effect();
+    applyTheme(current);
+    changed.forEach(runEffect);
     for (const listener of listeners) {
       listener(current);
     }
   };
 
+  applyTheme(current);
+  (Object.keys(current) as (keyof AppSettings)[]).forEach(runEffect);
+
   return {
     get: () => current,
-    setFontSize: (fontSize) => {
-      commit({ ...current, fontSize }, () => apply.fontSize(fontSize));
+    update: (patch) => {
+      const next = { ...current, ...patch };
+      saveSettings(next);
+      adopt(next);
     },
-    setHighlightColor: (highlightColor) => {
-      commit({ ...current, highlightColor });
-    },
-    setAppearance: (appearance) => {
-      commit({ ...current, appearance });
-    },
-    setViewMode: (viewMode) => {
-      commit({ ...current, viewMode }, () => apply.viewMode(viewMode));
-    },
-    setParserMode: (parserMode) => {
-      commit({ ...current, parserMode }, () => apply.parserMode(parserMode));
-    },
-    setHighlightMode: (highlightMode) => {
-      commit({ ...current, highlightMode }, () => apply.highlightMode(highlightMode));
-    },
-    setMarkdownFeature: (id, enabled) => {
-      const markdownFeatures = { ...current.markdownFeatures, [id]: enabled };
-      commit({ ...current, markdownFeatures }, () => apply.markdownFeatures(markdownFeatures));
-    },
-    setMarkdownGraphic: (enabled) => {
-      commit({ ...current, markdownGraphic: enabled }, () => apply.markdownGraphic(enabled));
-    },
-    setTypstFeature: (id, enabled) => {
-      const typstFeatures = { ...current.typstFeatures, [id]: enabled };
-      commit({ ...current, typstFeatures }, () => apply.typstFeatures(typstFeatures));
-    },
-    setAutoCheckUpdates: (autoCheckUpdates) => {
-      commit({ ...current, autoCheckUpdates });
-    },
-    setAutoInstallUpdates: (autoInstallUpdates) => {
-      commit({ ...current, autoInstallUpdates });
+    reload: () => {
+      const stored = loadSettings();
+      if (!sameValue(stored, current)) {
+        adopt(stored);
+      }
     },
     onChange: (listener) => {
       listeners.add(listener);
@@ -225,4 +169,9 @@ export function bindSettings(root: ThemeRoot, apply: SettingsApply): SettingsBin
       };
     },
   };
+}
+
+/** Compares setting values; feature sets are flat JSON records in fixed order. */
+function sameValue(a: unknown, b: unknown): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
 }

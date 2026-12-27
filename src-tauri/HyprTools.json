@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "bundleIdentifier": "com.justpaper.app",
+  "commands": [
+    {
+      "name": "paper.status",
+      "description": "List JustPaper windows with title, file path and focus. Contains no document text.",
+      "fields": [],
+      "properties": {}
+    },
+    {
+      "name": "paper.open",
+      "description": "Open a file or project folder. Append :line to jump to a line. Reuses the window that already shows the file.",
+      "fields": ["path"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Absolute path or ~/path, such as ~/.config/hyprmac/config.lua:12"
+        }
+      }
+    },
+    {
+      "name": "paper.new",
+      "description": "Open a new window with an empty document.",
+      "fields": [],
+      "properties": {}
+    },
+    {
+      "name": "paper.show",
+      "description": "Bring JustPaper to the front.",
+      "fields": [],
+      "properties": {}
+    }
+  ]
+}

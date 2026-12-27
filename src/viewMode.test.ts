@@ -1,21 +1,20 @@
-import { expect, it } from "vitest";
-import { filenameFlowTopPx } from "./filenameLayout";
-import { verticalPaddingPx } from "./viewMode";
+// @vitest-environment happy-dom
+import { expect, it, onTestFinished } from "vitest";
+import { mountEditor } from "./markdown/editor.testkit";
+import { bindViewMode } from "./viewMode";
 
-it("reserves room for a wrapped filename in normal view and centers the text in typewriter mode", () => {
-  const height = 800;
-  const line = 16;
-  const filename = 40;
-  const normal = verticalPaddingPx("normal", height, line, filename);
-  expect(
-    filenameFlowTopPx({
-      paddingTopPx: normal.top,
-      scrollTopPx: 0,
-      filenameHeightPx: filename,
-      gapPx: line / 2,
-    }),
-  ).toBeGreaterThanOrEqual(0);
-  const centered = verticalPaddingPx("typewriter", height, line, filename);
-  expect(centered.top + line / 2).toBe(height / 2);
-  expect(centered.bottom).toBe(centered.top);
+it("centers prose in typewriter mode but keeps code and reading in the normal layout", () => {
+  const { editor, parent } = mountEditor();
+  const view = bindViewMode(parent, editor);
+  onTestFinished(view.disconnect);
+  const centered = () => parent.classList.contains("is-typewriter");
+  expect(centered()).toBe(false);
+  view.setViewMode("typewriter");
+  expect(centered()).toBe(true);
+  editor.setPath("/p/config.lua");
+  expect(centered()).toBe(false);
+  editor.setPath("/p/note.md");
+  expect(centered()).toBe(true);
+  editor.setReading(true);
+  expect(centered()).toBe(false);
 });

@@ -27,7 +27,6 @@ export function focusRange(
 ): SourceRange | undefined {
   if (mode === "none") return undefined;
   if (mode === "headline") {
-    // CodeMirror supplies cached headings. The plain textarea uses Markdown.
     const outline = headings ? headings() : sectionHeadings(parseMarkdown(source));
     return headlineRange(source, caret, outline);
   }

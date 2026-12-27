@@ -4,7 +4,7 @@ import { describeUpdateStatus, isBusy, type UpdateStatus } from "../updates/upda
 import type { ActionField, SettingsSection } from "./fields";
 
 type UpdatesSectionDeps = {
-  settings: Pick<SettingsBinding, "get" | "setAutoCheckUpdates" | "setAutoInstallUpdates">;
+  settings: Pick<SettingsBinding, "get" | "update">;
   updates: Pick<UpdateController, "status" | "check" | "installNow">;
   version: string;
 };
@@ -31,7 +31,7 @@ export function updatesSection(deps: UpdatesSectionDeps): SettingsSection {
             hint: "Beim Start und danach alle 6 Stunden.",
             checked: current.autoCheckUpdates,
             disabled: unsupported,
-            set: deps.settings.setAutoCheckUpdates,
+            set: (autoCheckUpdates) => deps.settings.update({ autoCheckUpdates }),
           },
           {
             kind: "toggle",
@@ -40,7 +40,7 @@ export function updatesSection(deps: UpdatesSectionDeps): SettingsSection {
             hint: "Lädt im Hintergrund und installiert beim Beenden, ohne zu fragen.",
             checked: current.autoInstallUpdates,
             disabled: unsupported,
-            set: deps.settings.setAutoInstallUpdates,
+            set: (autoInstallUpdates) => deps.settings.update({ autoInstallUpdates }),
           },
         ],
       },

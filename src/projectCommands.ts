@@ -1,16 +1,14 @@
-import { offsetAtLine } from "./caret";
 import type { DocumentBinding, SearchHit } from "./document";
 import { filterByQuery, fuzzyMatchNotes } from "./fuzzyMatch";
-import type { PaletteBinding, PaletteItem } from "./palette";
-import type { ParserModeBinding } from "./parserMode";
-import { relativeFromRoot } from "./projectPath";
+import type { PaletteBinding, PaletteItem, PickMode } from "./palette";
+import { isTextFile } from "./documentKind";
+import { joinRoot, relativeFromRoot } from "./projectPath";
 import { recentFileLabels } from "./recentFiles";
-import { searchLines } from "./searchLines";
 import { incomingTypstIncludes, outgoingTypstIncludes } from "./typst/includes";
 import { incomingWikiLinks, outgoingWikiLinks } from "./wikiLink";
 
 const NO_PROJECT_TEXT =
-  "Kein Projekt geöffnet – über „Datei › Ordner öffnen…“ einen Ordner wählen.";
+  "Kein Projekt geöffnet – über „Datei › Ordner öffnen …“ einen Ordner wählen.";
 
 export type ProjectCommands = {
   quickOpen: () => void;
@@ -18,7 +16,6 @@ export type ProjectCommands = {
   jumpOutgoing: () => void;
   jumpIncoming: () => void;
   lastOpened: () => void;
-  findInDocument: () => void;
 };
 
 /**
@@ -58,12 +55,23 @@ function searchable(item: PaletteItem): string {
  */
 export function bindProjectCommands(
   paperDoc: DocumentBinding,
-  parser: ParserModeBinding,
+  editor: { getDocument: () => string },
   palette: PaletteBinding,
+  openInNewWindow: (path: string, line?: number) => void,
 ): ProjectCommands {
-  const openLineHit = (item: PaletteItem): void => {
+  /** Opens a project file here, or in a new window when the pick asked for one. */
+  const openPicked = (relativePath: string, mode: PickMode, line?: number): void => {
+    const root = paperDoc.projectRoot();
+    if (mode.newWindow && root !== null) {
+      openInNewWindow(joinRoot(root, relativePath), line);
+    } else {
+      void paperDoc.openProjectFile(relativePath, line);
+    }
+  };
+
+  const openLineHit = (item: PaletteItem, mode: PickMode): void => {
     const hit = parseLineHitId(item.id);
-    void paperDoc.openProjectFile(hit.path, hit.line);
+    openPicked(hit.path, mode, hit.line);
   };
 
   /**
@@ -72,7 +80,7 @@ export function bindProjectCommands(
   const openProjectPalette = (
     placeholder: string,
     load: (query: string) => Promise<PaletteItem[]>,
-    onPick: (item: PaletteItem) => void,
+    onPick: (item: PaletteItem, mode: PickMode) => void,
   ): void => {
     if (paperDoc.projectRoot() === null) {
       palette.open({
@@ -95,23 +103,22 @@ export function bindProjectCommands(
   };
 
   const quickOpen = (): void => {
-    const notes = once(async () =>
-      (await paperDoc.listFiles()).map((path) => ({
+    const files = once(async () => {
+      const [notes, assets] = await Promise.all([paperDoc.listFiles(), paperDoc.listAssets()]);
+      return [...notes, ...assets.filter(isTextFile)].map((path) => ({
         path,
         tags: paperDoc.tagsFor(path),
-      })),
-    );
+      }));
+    });
     openProjectPalette(
       "Datei suchen",
       async (query) =>
-        fuzzyMatchNotes(await notes(), query).map((hit) => ({
+        fuzzyMatchNotes(await files(), query).map((hit) => ({
           id: hit.path,
           title: hit.path,
           tags: hit.matchedTags,
         })),
-      (item) => {
-        void paperDoc.openProjectFile(item.id);
-      },
+      (item, mode) => openPicked(item.id, mode),
     );
   };
 
@@ -124,7 +131,7 @@ export function bindProjectCommands(
   };
 
   const outgoingItems = async (): Promise<PaletteItem[]> => {
-    const source = parser.getDocument();
+    const source = editor.getDocument();
     const from = currentRelative();
     if (paperDoc.typstMain() !== null) {
       return from === undefined
@@ -198,27 +205,12 @@ export function bindProjectCommands(
       emptyText: "Noch keine Dateien geöffnet",
       load: (query) =>
         filterByQuery(items, query, (item) => `${item.title} ${item.id}`),
-      onPick: (item) => {
-        void paperDoc.openRecent(item.id);
-      },
-    });
-  };
-
-  const findInDocument = (): void => {
-    palette.open({
-      placeholder: "Im Dokument suchen",
-      load: (query) =>
-        searchLines(parser.getDocument(), query).map((hit) => ({
-          id: String(hit.line),
-          title: `Zeile ${hit.line}`,
-          detail: hit.text.trim(),
-        })),
-      onPick: (item) => {
-        parser.setCaretOffset(
-          offsetAtLine(parser.getDocument(), Number(item.id)),
-        );
-        parser.revealCaret();
-        parser.focus();
+      onPick: (item, mode) => {
+        if (mode.newWindow) {
+          openInNewWindow(item.id);
+        } else {
+          void paperDoc.openRecent(item.id);
+        }
       },
     });
   };
@@ -229,6 +221,5 @@ export function bindProjectCommands(
     jumpOutgoing,
     jumpIncoming,
     lastOpened,
-    findInDocument,
   };
 }

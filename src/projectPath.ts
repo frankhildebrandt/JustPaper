@@ -105,3 +105,12 @@ export function dirName(path: string): string {
   }
   return trimmed.slice(0, slash);
 }
+
+/**
+ * Returns the lowercase extension of the last path segment, or "" without one.
+ */
+export function extensionOf(path: string): string {
+  const name = baseName(path);
+  const dot = name.lastIndexOf(".");
+  return dot <= 0 ? "" : name.slice(dot + 1).toLowerCase();
+}

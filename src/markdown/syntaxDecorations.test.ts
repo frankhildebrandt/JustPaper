@@ -4,7 +4,8 @@ import {
   assetBaseField,
   featuresField,
   graphicField,
-  languageField,
+  formattedField,
+  kindField,
   pointerSelectingField,
   setGraphicEffect,
   setPointerSelecting,
@@ -22,7 +23,8 @@ const EXTENSIONS = [
   typstFeaturesField,
   assetBaseField,
   graphicField,
-  languageField,
+  formattedField,
+  kindField,
   syntaxDecorations,
 ];
 

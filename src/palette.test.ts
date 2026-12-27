@@ -51,7 +51,7 @@ it("flushes a changed query on Enter and resets selection before opening the res
   palette.type("ne");
   palette.key("Enter");
   await flush();
-  expect(search.onPick).toHaveBeenCalledWith(item("new"));
+  expect(search.onPick).toHaveBeenCalledWith(item("new"), { newWindow: false });
   expect(document.activeElement).toBe(palette.editor);
 });
 
@@ -93,7 +93,7 @@ it("waits for the initial results on Enter and leaves failed loads unselectable"
   await flush();
   resolve([item("loaded")]);
   await flush();
-  expect(search.onPick).toHaveBeenCalledWith(item("loaded"));
+  expect(search.onPick).toHaveBeenCalledWith(item("loaded"), { newWindow: false });
   const broken = options(() => {
     throw new Error("offline");
   });
@@ -119,12 +119,13 @@ function project(files: Record<string, string>) {
     ports,
   );
   onTestFinished(doc.disconnect);
-  const commands = bindProjectCommands(doc, editor, palette);
+  const openInNewWindow = vi.fn();
+  const commands = bindProjectCommands(doc, editor, palette, openInNewWindow);
   const openFolder = async () => {
     ports.dialogs.nextPick = "/p";
     await doc.openFolder();
   };
-  return { palette, ports, doc, commands, editor, openFolder };
+  return { palette, ports, doc, commands, editor, openFolder, openInNewWindow };
 }
 
 it("distinguishes a missing project from an unreadable one and retries on reopen", async () => {
@@ -174,4 +175,22 @@ it("opens a project search result at the right line when the path contains a col
   await flush();
   expect(doc.path()).toBe("/p/notes/a:b.md");
   expect(editor.getCaretOffset()).toBe(8);
+});
+
+it("finds source files but no images and opens a pick in a new window with Mod-Enter", async () => {
+  const { commands, ports, palette, doc, openFolder, openInNewWindow } = project({});
+  ports.projectFiles = ["note.md"];
+  ports.project.listAssets = async () => ["config.lua", "Makefile", "photo.png", "app.bin"];
+  await openFolder();
+  commands.quickOpen();
+  await flush();
+  const titles = Array.from(palette.results.children, (row) => row.textContent);
+  expect(titles).toEqual(["note.md", "config.lua", "Makefile"]);
+  palette.type("lua");
+  palette.root
+    .querySelector("input")!
+    .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true }));
+  await flush();
+  expect(openInNewWindow).toHaveBeenCalledWith("/p/config.lua", undefined);
+  expect(doc.path()).toBeNull();
 });

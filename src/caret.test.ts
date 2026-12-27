@@ -1,17 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { offsetAfterPage } from "./caret";
+import { expect, it } from "vitest";
+import { linesPerPage, offsetAtLine } from "./caret";
 
-describe("offsetAfterPage", () => {
-  it("keeps the column on the target line", () => {
-    expect(offsetAfterPage("aaa\nbbb\nccc", 2, 1, 1, 65)).toBe(6);
-  });
+it("finds the start of a line and clamps beyond both ends", () => {
+  expect(offsetAtLine("a\nbb\nc", 3)).toBe(5);
+  expect(offsetAtLine("a\nbb\nc", 0)).toBe(0);
+  expect(offsetAtLine("a\nbb\nc", 9)).toBe(6);
+});
 
-  it("clamps to the document start and end", () => {
-    expect(offsetAfterPage("a\nb", 2, -1, 9, 65)).toBe(0);
-    expect(offsetAfterPage("a\nb", 0, 1, 9, 65)).toBe(2);
-  });
-
-  it("counts wrapped segments as visual lines", () => {
-    expect(offsetAfterPage("abcdefgh\nxy", 0, 1, 1, 4)).toBe(4);
-  });
+it("moves at least one line per page and keeps one line of overlap", () => {
+  expect(linesPerPage(100, 20)).toBe(4);
+  expect(linesPerPage(10, 20)).toBe(1);
 });

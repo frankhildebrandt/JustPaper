@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,13 +14,13 @@
           type="button"
           class="app-menu-button"
           id="app-menu-button"
-          aria-label="Menu"
+          aria-label="Menü"
           aria-haspopup="menu"
         ></button>
         <div class="traffic-lights" id="traffic-lights">
-          <button type="button" class="light close" id="window-close" aria-label="Close"></button>
-          <button type="button" class="light minimize" id="window-minimize" aria-label="Minimize"></button>
-          <button type="button" class="light zoom" id="window-zoom" aria-label="Zoom"></button>
+          <button type="button" class="light close" id="window-close" aria-label="Schließen"></button>
+          <button type="button" class="light minimize" id="window-minimize" aria-label="Minimieren"></button>
+          <button type="button" class="light zoom" id="window-zoom" aria-label="Zoomen"></button>
         </div>
       </div>
       <div class="sheet" id="sheet">
@@ -34,7 +34,7 @@
             class="filename"
             spellcheck="false"
             autocomplete="off"
-            aria-label="Filename"
+            aria-label="Dateiname"
           />
           <div id="filename-peek-tags" class="tag-badges" hidden></div>
         </div>
@@ -47,13 +47,12 @@
             class="filename"
             spellcheck="false"
             autocomplete="off"
-            aria-label="Filename"
+            aria-label="Dateiname"
           />
           <div id="filename-tags" class="tag-badges" hidden></div>
         </div>
-        <div id="highlight" class="highlight-layer" aria-hidden="true" hidden></div>
-        <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
-        <div id="markdown" class="markdown-host" hidden></div>
+        <div id="markdown" class="markdown-host"></div>
+        <div id="start-hint" class="start-hint" hidden></div>
         <div class="margin margin-right" data-tauri-drag-region></div>
         <div id="paragraph-nav" class="paragraph-nav"></div>
         <div id="palette" class="palette" hidden>
@@ -66,6 +65,7 @@
           <ul id="palette-results" class="palette-results"></ul>
         </div>
       </div>
+      <footer id="status-bar" class="status-bar"></footer>
       <div
         id="settings"
         class="settings"
