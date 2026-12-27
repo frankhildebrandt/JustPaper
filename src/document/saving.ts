@@ -22,6 +22,8 @@ export type Saving = {
   writeTo: (path: string) => Promise<boolean>;
   /** Writes the text of this moment to `path`; only for use within a queue step. */
   overwrite: (path: string) => Promise<FollowUp>;
+  /** Tells the user that `path` cannot be read and was left alone. */
+  reportUnreadable: (path: string) => Promise<false>;
   save: () => Promise<boolean>;
   saveAs: (defaultPath?: string) => Promise<boolean>;
   autosave: Debounced;
@@ -35,8 +37,11 @@ type SavingDeps = {
   dialogs: DialogPort;
   buffer: EditorBuffer;
   queue: WriteQueue;
-  /** Takes over what changed on disk; undefined when the file may be written. */
-  reconcile: () => Promise<FollowUp | undefined>;
+  /**
+   * Takes over what changed on disk; undefined when the file may be written,
+   * "unreadable" when it must be left alone.
+   */
+  reconcile: () => Promise<FollowUp | "unreadable" | undefined>;
   openQuestion: () => Promise<boolean> | null;
 };
 
@@ -44,8 +49,8 @@ type SavingDeps = {
  * Owns every write of the open document: explicit saves, Save As, and
  * debounced autosave. Writes are atomic, and saving back is one queue step from
  * comparing to recording. Saving the open document to its own file never
- * overwrites a change made on disk since the last save; `reconcile` takes care
- * of it instead. Only `writeTo` and Save As overwrite.
+ * overwrites a change made on disk since the last save, nor a file that cannot
+ * be read; `reconcile` takes care of it instead. Only `writeTo` and Save As overwrite.
  */
 export function bindSaving(deps: SavingDeps): Saving {
   const { store, fs, dialogs, buffer, queue } = deps;
@@ -55,13 +60,20 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Shows a save failure once per path for autosaves, so a broken disk does not
    * pop a modal after every typing pause; explicit saves always report.
    */
-  const reportFailure = async (path: string, origin: WriteOrigin): Promise<false> => {
+  const reportFailure = async (
+    path: string,
+    origin: WriteOrigin,
+    message: string,
+  ): Promise<false> => {
     if (origin === "user" || reportedFailure !== path) {
       reportedFailure = path;
-      await dialogs.showError(messages.cannotSave(baseName(path)));
+      await dialogs.showError(message);
     }
     return false;
   };
+
+  const reportUnreadable = (path: string, origin: WriteOrigin = "user"): Promise<false> =>
+    reportFailure(path, origin, messages.unreadable(baseName(path)));
 
   const takeDraft = (): Draft => ({
     text: buffer.text(),
@@ -77,7 +89,7 @@ export function bindSaving(deps: SavingDeps): Saving {
     try {
       await writeTextAtomically(fs, path, withLineEnding(draft.text, draft.lineEnding));
     } catch {
-      return () => reportFailure(path, origin);
+      return () => reportFailure(path, origin, messages.cannotSave(baseName(path)));
     }
     reportedFailure = null;
     if (buffer.generation() === draft.generation) {
@@ -99,15 +111,21 @@ export function bindSaving(deps: SavingDeps): Saving {
 
   /**
    * Writes the open document back to its own file, as a queue step, unless that
-   * file changed on disk since the last save; then that is settled instead.
+   * file changed on disk since the last save or cannot be read; then that is
+   * settled or reported instead.
    */
   const writeBack = async (origin: WriteOrigin): Promise<FollowUp> => {
     const settled = await deps.reconcile();
-    const path = store.get().path;
-    if (settled !== undefined) {
+    if (typeof settled === "function") {
       return settled;
     }
-    return path === null ? () => false : write(path, origin, takeDraft());
+    const path = store.get().path;
+    if (path === null) {
+      return () => false;
+    }
+    return settled === "unreadable"
+      ? () => reportUnreadable(path, origin)
+      : write(path, origin, takeDraft());
   };
 
   const saveAs = async (defaultPath?: string): Promise<boolean> => {
@@ -158,5 +176,5 @@ export function bindSaving(deps: SavingDeps): Saving {
     return choice === "discard";
   };
 
-  return { writeTo, overwrite, save, saveAs, autosave, flushPending, confirmProceed };
+  return { writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
 }

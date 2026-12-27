@@ -12,8 +12,11 @@ export type EditorBuffer = {
   text: () => string;
   lineEnding: () => LineEnding;
   generation: () => number;
+  /** Rises with every change of the text, typed or loaded. */
+  revision: () => number;
   isApplying: () => boolean;
   load: (text: string, options: LoadOptions) => void;
+  disconnect: () => void;
 };
 
 /**
@@ -24,15 +27,21 @@ export type EditorBuffer = {
 export function createEditorBuffer(content: DocumentContent): EditorBuffer {
   let applying = false;
   let generation = 0;
+  let revision = 0;
   let lineEnding: LineEnding = "\n";
+  const disconnect = content.onChange(() => {
+    revision += 1;
+  });
   return {
     content,
     text: () => content.getText(),
     lineEnding: () => lineEnding,
     generation: () => generation,
+    revision: () => revision,
     isApplying: () => applying,
     load: (text, options) => {
       generation += 1;
+      revision += 1;
       lineEnding = options.lineEnding;
       applying = true;
       try {
@@ -44,5 +53,6 @@ export function createEditorBuffer(content: DocumentContent): EditorBuffer {
         applying = false;
       }
     },
+    disconnect,
   };
 }

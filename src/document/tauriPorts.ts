@@ -9,10 +9,17 @@ import {
   rename,
   watch,
   writeTextFile,
+  type FileHandle,
 } from "@tauri-apps/plugin-fs";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { ProjectNote, SearchHit } from "./types";
-import { DocumentTooLargeError, MAX_DOCUMENT_BYTES } from "./errors";
+import {
+  DocumentMissingError,
+  DocumentTooLargeError,
+  isAlreadyExists,
+  isNotFound,
+  MAX_DOCUMENT_BYTES,
+} from "./errors";
 import { messages } from "./messages";
 import type { DialogPort, DocumentPorts, FileSystemPort } from "./ports";
 
@@ -21,10 +28,21 @@ const DIALOG_TITLE = "JustPaper";
 const TYPST_FILTERS = [{ name: "Typst", extensions: ["typ"] }];
 
 /**
+ * Opens a file for reading, telling a missing one from one that is refused.
+ */
+async function openForReading(path: string): Promise<FileHandle> {
+  try {
+    return await openFile(path, { read: true });
+  } catch (error) {
+    throw isNotFound(error) ? new DocumentMissingError() : error;
+  }
+}
+
+/**
  * Reads strict UTF-8 text in chunks, failing fast above `MAX_DOCUMENT_BYTES`.
  */
 async function readBoundedText(path: string): Promise<string> {
-  const file = await openFile(path, { read: true });
+  const file = await openForReading(path);
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const chunks: string[] = [];
   let bytesRead = 0;
@@ -47,10 +65,25 @@ async function readBoundedText(path: string): Promise<string> {
   }
 }
 
+/**
+ * Creates an empty file without ever touching an existing one, even one that
+ * appears at the last moment.
+ */
+async function createFile(path: string): Promise<void> {
+  try {
+    await writeTextFile(path, "", { createNew: true });
+  } catch (error) {
+    if (!isAlreadyExists(error)) {
+      throw error;
+    }
+  }
+}
+
 const tauriFileSystem: FileSystemPort = {
   readText: readBoundedText,
   writeText: (path, text, mode) =>
     writeTextFile(path, text, mode === undefined ? undefined : { mode }),
+  createFile,
   exists: (path) => exists(path),
   lstat: async (path) => {
     const info = await lstat(path);

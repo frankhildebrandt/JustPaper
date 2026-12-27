@@ -1,48 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ATOMIC_TEMP_SUFFIX } from "./atomicWrite";
-import {
-  createFakeContent,
-  createFakePorts,
-  type FakeContent,
-  type FakePorts,
-} from "./fakePorts.testkit";
+import { createFakeContent, createFakePorts } from "./fakePorts.testkit";
+import { AUTOSAVE_MS, harness, openFile, settle, storedSession, type Harness } from "./harness.testkit";
 import { bindDocument } from "./index";
 import type { ConflictChoice } from "./ports";
-import type { DocumentBinding } from "./types";
-
-const AUTOSAVE_MS = 800;
-
-type Harness = { ports: FakePorts; content: FakeContent; doc: DocumentBinding };
-
-function storedSession(root: string | null, lastFile: string | null): string {
-  return JSON.stringify({ root, lastFile, carets: {}, typstMain: null });
-}
-
-async function settle(): Promise<void> {
-  await vi.advanceTimersByTimeAsync(0);
-}
-
-async function harness(
-  files: Record<string, string>,
-  project?: { root: string; lastFile?: string },
-): Promise<Harness> {
-  const ports = createFakePorts(files);
-  if (project) {
-    ports.storageData.set(
-      "justpaper.project",
-      storedSession(project.root, project.lastFile ?? null),
-    );
-  }
-  const content = createFakeContent();
-  const doc = bindDocument(content, ports);
-  await settle();
-  return { ports, content, doc };
-}
-
-async function openFile(h: Harness, path: string): Promise<void> {
-  h.ports.dialogs.nextPick = path;
-  await h.doc.open();
-}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -103,8 +64,9 @@ it("leaves a document alone that was opened while another one is being renamed",
   const renaming = h.doc.rename("c");
   await settle();
   slowOpen.release();
-  await opening;
+  await settle();
   finishMove();
+  await opening;
   expect(await renaming).toBe(true);
   expect(h.doc.path()).toBe("/p/b.md");
   expect(h.ports.fs.files.get("/p/b.md")?.text).toBe("b");
@@ -431,10 +393,11 @@ describe("bindDocument: saving over a file changed outside the app", () => {
   it("keeps saving another file while the question about the previous one is open", async () => {
     const h = await harness({ [PATH]: "base", "/p/b.md": "other" });
     await openFile(h, PATH);
+    h.content.type("mine");
+    vi.spyOn(h.ports.fs, "writeText").mockRejectedValueOnce(new Error("disk full"));
     const slowPick = h.ports.fs.gateRead("/p/b.md");
     const switching = h.doc.openRecent("/p/b.md");
     await settle();
-    h.content.type("mine");
     h.ports.fs.files.get(PATH)!.text = "external";
     holdQuestion(h);
     h.ports.fs.emit(PATH);
