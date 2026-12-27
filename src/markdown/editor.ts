@@ -7,6 +7,7 @@ import { codeExtensions } from "../code/codeExtensions";
 import { documentKind, type DocumentKind } from "../documentKind";
 import type { HighlightMode } from "../highlightMode";
 import type { SectionHeading, SourceRange } from "../highlightRange";
+import { createSpellingPort } from "../spelling/spellingPort";
 import { revealCaretLine, type TypewriterTarget } from "../typewriter";
 import { backendFor } from "./backendFor";
 import { loadDocument } from "./documentLoad";
@@ -41,6 +42,7 @@ import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
 import { searchExtensions } from "./search";
+import { wholeTextSpelling } from "./spelling/wholeTextSpelling";
 import { syntaxDecorations } from "./syntaxDecorations";
 import { headingKeymap, toggleTodoKey } from "./syntaxKeymap";
 import { tabKey } from "./tabKey";
@@ -118,12 +120,16 @@ export type PaperEditor = {
  * text, and source code. The language backend supplies decorations and links;
  * source files add line numbers and highlighting.
  */
-export function bindPaperEditor(parent: HTMLElement): PaperEditor {
+export function bindPaperEditor(
+  parent: HTMLElement,
+  spellingPort = createSpellingPort(),
+): PaperEditor {
   applyHeadingCssVars(parent);
   const editable = new Compartment();
   const undoHistory = new Compartment();
   const codeSupport = new Compartment();
   const spellcheck = new Compartment();
+  const ownSpelling = spellingPort ? wholeTextSpelling(spellingPort) : [];
   const caretListeners = new Set<() => void>();
   const changeListeners = new Set<() => void>();
   const surfaceListeners = new Set<() => void>();
@@ -166,7 +172,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         EditorView.lineWrapping,
         EditorState.tabSize.of(4),
         EditorView.contentAttributes.of({ "aria-label": "Text" }),
-        spellcheck.of(spellcheckOf(false)),
+        spellcheck.of(webSpellcheck(false)),
         codeSupport.of([]),
         editable.of(editability(true)),
         paperTheme,
@@ -205,8 +211,8 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
 
   const onCaretOrDoc = (listener: () => void): (() => void) => subscribe(caretListeners, listener);
 
-  const spellcheckAttribute = (kind = view.state.field(kindField)) =>
-    spellcheckOf(spelling && kind !== "code");
+  const spellingSupport = (kind = view.state.field(kindField)) =>
+    spelling && kind !== "code" ? [webSpellcheck(true), ownSpelling] : webSpellcheck(false);
 
   return {
     setPath: (path) => {
@@ -214,7 +220,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
       view.dispatch({
         effects: [
           setKindEffect.of(kind),
-          spellcheck.reconfigure(spellcheckAttribute(kind)),
+          spellcheck.reconfigure(spellingSupport(kind)),
           codeSupport.reconfigure(
             kind === "code" && path !== null ? codeExtensions(path, docSource(view.state.doc)) : [],
           ),
@@ -303,7 +309,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
     },
     setSpelling: (enabled) => {
       spelling = enabled;
-      view.dispatch({ effects: spellcheck.reconfigure(spellcheckAttribute()) });
+      view.dispatch({ effects: spellcheck.reconfigure(spellingSupport()) });
     },
     setWritingAid: (aid, enabled) => {
       const aids = { ...view.state.field(writingAidsField), [aid]: enabled };
@@ -397,7 +403,8 @@ function editability(enabled: boolean) {
   ];
 }
 
-function spellcheckOf(enabled: boolean) {
+/** Whether the web view itself checks what is typed. */
+function webSpellcheck(enabled: boolean) {
   return EditorView.contentAttributes.of({ spellcheck: String(enabled) });
 }
 

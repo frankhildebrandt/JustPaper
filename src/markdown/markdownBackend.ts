@@ -10,11 +10,11 @@ import {
 import { graphicField, showMarksField } from "./editorFields";
 import type { LanguageBackend, SyntaxPass } from "./languageBackend";
 import { linkAt } from "./linkAt";
+import { markdownMarkup, markdownNonProse } from "./markdownMarkup";
 import type { Block } from "./parse";
-import { docSource, markdownBlocks, markdownParse } from "./parsedDoc";
+import { docSource, markdownBlocks, markdownBlocksAt, markdownParse } from "./parsedDoc";
 import { atomicRangesOf, type RevealTrace } from "./syntaxReveal";
 
-const NON_PROSE = new Set<Block["kind"]>(["codeblock", "frontmatter", "table"]);
 const ATOMIC_KINDS = new Set<DecorationKind>(["hide"]);
 
 /** The cached markdown blocks of `state`. */
@@ -58,9 +58,12 @@ export const markdownBackend: LanguageBackend = {
 
   linkAt: (state, offset) => linkAt(blocksOf(state), offset),
 
-  headings: (state) => sectionHeadings(blocksOf(state)),
+  headings: (state, range) =>
+    sectionHeadings(range ? markdownBlocksAt(state.doc, range) : blocksOf(state)),
 
-  nonProse: (state) => blocksOf(state).filter((block) => NON_PROSE.has(block.kind)),
+  nonProse: (state, range) => markdownNonProse(state.doc, range),
+
+  inlineMarkup: (state, range) => markdownMarkup(state.doc, range),
 
   graphicBlocks: (state) =>
     blocksOf(state).filter(

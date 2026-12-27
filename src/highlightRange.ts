@@ -8,6 +8,11 @@ export type SourceRange = {
   to: number;
 };
 
+/** Whether two ranges overlap or meet. */
+export function touches(a: SourceRange, b: SourceRange): boolean {
+  return a.from <= b.to && b.from <= a.to;
+}
+
 export type SectionHeading = {
   level: number;
   from: number;
