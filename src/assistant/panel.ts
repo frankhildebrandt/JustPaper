@@ -27,7 +27,8 @@ const VERDICTS: Record<Verdict, string> = {
 /**
  * Shows the assistant below the text instead of over it. The panel takes the
  * focus when it opens and passes it on to new content only while it still has
- * it, so it never interrupts someone who went back to writing. Escape closes it.
+ * it, so it never interrupts someone who went back to writing. The arrow keys
+ * walk through its buttons, which Tab skips on macOS by default. Escape closes it.
  */
 export function bindAssistantPanel(root: HTMLElement, onClose: () => void): AssistantPanel {
   let cancelWork: (() => void) | undefined;
@@ -62,11 +63,26 @@ export function bindAssistantPanel(root: HTMLElement, onClose: () => void): Assi
     }
   };
 
+  /** Focuses the button `step` places further, together with what it belongs to. */
+  const moveFocus = (step: number): void => {
+    const buttons = [...root.querySelectorAll<HTMLElement>(".assistant-body button")];
+    const next = buttons[buttons.findIndex((candidate) => candidate === document.activeElement) + step];
+    next?.focus();
+    next?.closest(".assistant-card")?.scrollIntoView({ block: "nearest" });
+  };
+
+  const keys: Record<string, () => void> = {
+    Escape: close,
+    ArrowDown: () => moveFocus(1),
+    ArrowUp: () => moveFocus(-1),
+  };
+
   root.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
+    const run = keys[event.key];
+    if (run) {
       event.preventDefault();
       event.stopPropagation();
-      close();
+      run();
     }
   });
 

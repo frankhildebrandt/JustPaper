@@ -25,7 +25,7 @@ The status line counts words and estimates the speaking time, for the selection 
 
 ## An editor at your side
 
-The **Lektorat** menu asks an AI about the selected passage, or the paragraph at the caret. It suggests and explains; the text changes only when you pick something.
+The **Lektorat** menu asks an AI about the selected passage, or the paragraph at the caret. It suggests and explains; the text changes only when you pick something. **↑** and **↓** walk through the answer, **↩** picks, **Esc** closes.
 
 - **Improve a passage:** up to three versions in your own voice, for speeches, lyrics, and prose.
 - **Check facts, find sources:** a web search on demand. JustPaper drops every source that the search did not really return, and calls a claim unclear if none is left. Pick a source to add it as a footnote.
