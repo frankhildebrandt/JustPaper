@@ -5,7 +5,7 @@ export type DocumentSession = {
   path: string | null;
   /** The text as it is on disk; null when its file is gone. */
   lastSaved: string | null;
-  /** Whether the last attempt to save failed or the file is gone. */
+  /** Whether the last attempt to save came to nothing or the file is gone for good. */
   hasSaveFailed: boolean;
   recents: string[];
   projectRoot: string | null;
@@ -73,6 +73,13 @@ export function recordSnapshot(
     hasSaveFailed: false,
     recents: rememberRecent(session.recents, path),
   };
+}
+
+/**
+ * Notes that saving to `path` came to nothing, if that is still the open file.
+ */
+export function applySaveFailed(session: DocumentSession, path: string): DocumentSession {
+  return session.path === path ? { ...session, hasSaveFailed: true } : session;
 }
 
 /**

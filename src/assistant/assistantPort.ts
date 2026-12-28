@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { confirm } from "@tauri-apps/plugin-dialog";
+import { askBeforeLoss } from "../askBeforeLoss";
 import { isTauriRuntime } from "../runtime";
 
 /** Who pays for the answers: the ChatGPT plan or an OpenAI API key. */
@@ -73,13 +73,14 @@ const tauriPort: AssistantPort = {
   readInstruction: (title) => invoke("read_instruction", { title }),
   openInstruction: (title, builtIn) => invoke("open_instruction", { title, builtIn }),
   resetInstruction: (title) => invoke("reset_instruction", { title }),
-  confirmReset: (title) =>
-    confirm(`Deine eigene Fassung von „${title}“ wird gelöscht. Danach gilt wieder die eingebaute.`, {
-      title: "JustPaper",
-      kind: "warning",
-      okLabel: "Zurücksetzen",
-      cancelLabel: "Behalten",
-    }),
+  confirmReset: async (title) => {
+    const isReset = await askBeforeLoss(
+      `Deine eigene Fassung von „${title}“ wird gelöscht. Danach gilt wieder die eingebaute.`,
+      { label: "Behalten", value: false },
+      { label: "Zurücksetzen", value: true },
+    );
+    return isReset === true;
+  },
 };
 
 const unavailable = (): Promise<never> => Promise.reject({ kind: "missing" } satisfies Failure);

@@ -1,5 +1,5 @@
 import { bindDebounce, type Debounced } from "../debounce";
-import { recordSnapshot, isDirty } from "../documentSession";
+import { applySaveFailed, recordSnapshot, isDirty } from "../documentSession";
 import { withLineEnding, type LineEnding } from "../lineEndings";
 import { baseName } from "../projectPath";
 import { writeTextAtomically } from "./atomicWrite";
@@ -68,9 +68,7 @@ export function bindSaving(deps: SavingDeps): Saving {
     origin: WriteOrigin,
     message: string,
   ): Promise<false> => {
-    if (store.get().path === path) {
-      store.set({ ...store.get(), hasSaveFailed: true });
-    }
+    store.set(applySaveFailed(store.get(), path));
     if (origin === "user" || reportedFailure !== path) {
       reportedFailure = path;
       await dialogs.showError(message);

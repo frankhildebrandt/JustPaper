@@ -1,4 +1,4 @@
-import { recordSnapshot, diskChangeAction, isDirty } from "../documentSession";
+import { applySaveFailed, recordSnapshot, diskChangeAction, isDirty } from "../documentSession";
 import { detectLineEnding } from "../lineEndings";
 import { bindOpenFileWatch, OPEN_FILE_WATCH_DELAY_MS } from "../openFileWatch";
 import { baseName, dirName } from "../projectPath";
@@ -83,7 +83,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
    */
   const settleConflict = async (
     path: string,
-    choice: ConflictChoice,
+    choice: "keep" | "reload",
     answered: string,
   ): Promise<FollowUp> => {
     const disk = await readDisk(fs, path);
@@ -101,7 +101,8 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
 
   /**
    * Asks whether an external edit or the unsaved buffer wins and carries out
-   * the answer as the next step; true when that worked.
+   * the answer as the next step; true when that worked. Without an answer both
+   * stay as they are, and the next attempt to save asks again.
    */
   const resolveConflict = async (path: string): Promise<boolean> => {
     let choice: ConflictChoice;
@@ -109,6 +110,10 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       choice = await dialogs.askReloadExternalChange(baseName(path));
     } finally {
       question = null;
+    }
+    if (choice === "cancel") {
+      store.set(applySaveFailed(store.get(), path));
+      return false;
     }
     const answered = buffer.text();
     return runStep(queue, () => settleConflict(path, choice, answered));
