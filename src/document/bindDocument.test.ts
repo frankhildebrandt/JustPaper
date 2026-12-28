@@ -654,6 +654,15 @@ it("searches unsaved Typst includes, reads each file once and stops at the resul
   expect(read.mock.calls).toEqual([["/p/first.typ"], ["/p/last.typ"]]);
 });
 
+it("searches the unsaved text of a Typst document picked with Windows separators", async () => {
+  const main = "C:\\p\\main.typ";
+  const h = await harness({ [main]: "= Last save", "C:/p/main.typ": "= Last save" });
+  h.ports.dialogs.nextPick = main;
+  await h.doc.openTypstDocument();
+  h.content.type("typed just now");
+  expect(await h.doc.search("just now")).toEqual([{ path: "main.typ", line: 1, text: "typed just now" }]);
+});
+
 describe("bindDocument: wiki links", () => {
   it("opens viewer-safe attachments with the OS", async () => {
     const h = await harness(

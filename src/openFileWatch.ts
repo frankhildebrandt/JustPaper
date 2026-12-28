@@ -1,3 +1,5 @@
+import { isSamePath } from "./projectPath";
+
 type StartWatch = (
   path: string,
   onEvent: (eventPaths: string[]) => void,
@@ -36,7 +38,7 @@ export function bindOpenFileWatch(
       if (my !== generation) {
         return;
       }
-      if (!eventPaths.includes(path)) {
+      if (!eventPaths.some((eventPath) => isSamePath(eventPath, path))) {
         return;
       }
       onFileChanged();
