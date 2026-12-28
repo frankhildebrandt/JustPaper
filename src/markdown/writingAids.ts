@@ -80,7 +80,7 @@ function syllableCount(lineFrom: number, count: number): Range<Decoration> {
 }
 
 /** Lines that are sung: everything but headings. */
-function verses(state: EditorState, lines: readonly SourceRange[]): SourceRange[] {
+export function verses(state: EditorState, lines: readonly SourceRange[]): SourceRange[] {
   if (lines.length === 0) {
     return [];
   }

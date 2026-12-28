@@ -1,7 +1,12 @@
 import type { findRhymes } from "../rhymes/dictionaries";
+import type { findStanzaRhymes } from "../rhymes/stanzaRhymes";
 import type { findSynonyms } from "../synonyms/thesaurus";
 
-export type Searches = { rhymes: typeof findRhymes; synonyms: typeof findSynonyms };
+export type Searches = {
+  rhymes: typeof findRhymes;
+  stanzaRhymes: typeof findStanzaRhymes;
+  synonyms: typeof findSynonyms;
+};
 
 export type Question = { id: number; name: keyof Searches; args: readonly unknown[] };
 export type Answer = { id: number } & ({ found: unknown } | { error: string });
@@ -54,6 +59,7 @@ export function createSearches(start: () => SearchWorker = startWorker): Searche
 
   return {
     rhymes: (...args) => ask("rhymes", args),
+    stanzaRhymes: (...args) => ask("stanzaRhymes", args),
     synonyms: (...args) => ask("synonyms", args),
   };
 }

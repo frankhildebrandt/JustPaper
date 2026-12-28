@@ -104,6 +104,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     isReading: editor.isReading,
     isDrafting: editor.isDrafting,
   });
+  const searches = createSearches();
   const settings = bindSettings(bindTheme(document.documentElement), {
     viewMode: bindViewMode(host, editor).setViewMode,
     formatted: editor.setFormatted,
@@ -117,6 +118,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     repeatedWords: (on) => editor.setWritingAid("repeatedWords", on),
     longSentences: (on) => editor.setWritingAid("longSentences", on),
     syllables: (on) => editor.setWritingAid("syllables", on),
+    rhymeColors: (on) => editor.setRhymeFinder(on ? searches.stanzaRhymes : undefined),
     dailyGoal: status.setDailyGoal,
   });
   bindDailyGoal(editor, status.refreshDailyGoal);
@@ -150,7 +152,6 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   const textPanelRoot = requiredElement("text-panel");
   const textPanel = bindTextPanel(textPanelRoot, () => resumeWriting(editor));
   keepCaretAbove(textPanelRoot, editor, host);
-  const searches = createSearches();
   const rhymes = bindRhymes(editor, createWordPanel(textPanel, "Reime"), settings, searches.rhymes);
   const synonyms = bindSynonyms(editor, createWordPanel(textPanel, "Synonyme"), settings, searches.synonyms);
   const assistant = createAssistant({
