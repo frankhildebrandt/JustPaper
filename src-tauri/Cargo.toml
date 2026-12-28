@@ -32,7 +32,7 @@ tokio = { version = "1.55.0", default-features = false, features = ["io-util", "
 block2 = "0.6.2"
 objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["block2", "NSSpellChecker"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSArray", "NSDictionary", "NSOrthography", "NSRange", "NSSpellServer", "NSString", "NSTextCheckingResult", "NSUserDefaults", "NSValue"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSAppleEventDescriptor", "NSAppleEventManager", "NSArray", "NSDictionary", "NSOrthography", "NSRange", "NSSpellServer", "NSString", "NSTextCheckingResult", "NSUserDefaults", "NSValue"] }
 
 [dev-dependencies]
 tauri = { version = "2.13.1", features = ["test"] }
