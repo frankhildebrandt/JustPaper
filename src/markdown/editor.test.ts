@@ -224,6 +224,21 @@ it("marks filler words and counts syllables in prose, but not in code or heading
   expect(syllables()).toEqual([]);
 });
 
+it.each([
+  ["rede.md", "Das ist ein [Text](https://beispiel.de/eigentlich) `eigentlich` und eigentlich"],
+  ["rede.typ", "Das ist ein #link(\"https://beispiel.de/eigentlich\")[Text] `eigentlich` und eigentlich"],
+])("reads neither addresses nor code for writing aids in %s", (path, document) => {
+  const { editor, view, parent } = mountEditor();
+  editor.setPath(path);
+  editor.setDocument(`${document}\n\nEnde`, 3, true);
+  editor.setWritingAid("fillerWords", true);
+  editor.setWritingAid("syllables", true);
+  const fillers = parent.querySelectorAll(".style-filler");
+  expect(Array.from(fillers, (node) => node.textContent)).toEqual(["eigentlich"]);
+  expect(view.posAtDOM(fillers[0])).toBe(document.lastIndexOf("eigentlich"));
+  expect(parent.querySelector<HTMLElement>(".syllable-line")?.dataset.syllables).toBe("8");
+});
+
 it("asks the system to check spelling in prose only", () => {
   const { editor, view } = mountEditor();
   const checked = () => view.contentDOM.getAttribute("spellcheck");
