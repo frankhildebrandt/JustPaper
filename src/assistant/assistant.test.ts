@@ -38,7 +38,8 @@ function assistant() {
       editor,
       panel: bindAssistantPanel(textPanel),
       port: port as unknown as AssistantPort,
-      settings: { get: () => ({ ...DEFAULT_SETTINGS, ...choice, assistant: mode }) },
+      settings: { get: () => ({ ...DEFAULT_SETTINGS, ...choice, assistant: mode }), update: () => undefined },
+      findRhymes: async () => [],
       openSettings,
       openUrl: () => undefined,
     }),
@@ -84,6 +85,16 @@ it("sends only the paragraph at the caret and leaves the text alone until a pick
   await vi.waitFor(() => expect(style).toContain("Übernommen: „Ein langer Satz.“ → „Kurz.“"));
   expect(editor.getDocument()).toBe("Anfang.\n\nKurz.\n\nEnde.");
   expect(root.hidden).toBe(true);
+});
+
+it("leaves the neighbors alone when only lines of blanks part the paragraphs", async () => {
+  editor.setDocument("Anfang.\n  \nEin langer Satz.\n\t\nEnde.");
+  editor.setCaretOffset(15);
+  const { improve, port } = assistant();
+  await improve();
+  expect(port.ask.mock.calls[0][1].prompt).not.toMatch(/Anfang\.|Ende\./);
+  press("Übernehmen");
+  expect(editor.getDocument()).toBe("Anfang.\n  \nKurz.\n\t\nEnde.");
 });
 
 it("remembers rejected suggestions", async () => {
@@ -187,6 +198,7 @@ it("shows only the answer to the latest request and cancels when closed", async 
   await vi.waitFor(() => expect(root.textContent).toContain("Abbrechen"));
   answer = reply({ note: "Zweite.", suggestions: [] });
   await improve();
+  expect(cancel).toHaveBeenCalledOnce();
   finishFirst(await suggestions());
   await first;
   expect(root.textContent).toContain("Zweite.");
@@ -194,8 +206,24 @@ it("shows only the answer to the latest request and cancels when closed", async 
   answer = () => new Promise(() => undefined);
   void improve();
   press("Abbrechen");
-  expect(cancel).toHaveBeenCalledOnce();
+  expect(cancel).toHaveBeenCalledTimes(2);
   expect(root.hidden).toBe(true);
+});
+
+it("cancels a running request before the next one, and nothing once it was answered", async () => {
+  answer = () => new Promise(() => undefined);
+  const { improve, check, port } = assistant();
+  void improve();
+  await vi.waitFor(() => expect(port.ask).toHaveBeenCalledOnce());
+  answer = reply({ claims: [] });
+  await check();
+  const [cancelled] = cancel.mock.invocationCallOrder;
+  const [first, second] = port.ask.mock.invocationCallOrder;
+  expect(first).toBeLessThan(cancelled);
+  expect(cancelled).toBeLessThan(second);
+  expect(root.textContent).toContain("keine Behauptung");
+  await check();
+  expect(cancel).toHaveBeenCalledOnce();
 });
 
 it("cancels a running request when the panel is closed from outside", async () => {

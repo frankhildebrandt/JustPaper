@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { INSTRUCTIONS } from "./instructions";
-import { checkRequest, continueRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
+import { DEFAULT_SETTINGS } from "../settings";
+import { checkRequest, continueRequest, improveRequest, learnRequest, rhymeRequest, sourcesRequest } from "./requests";
 
 const COMMON_RULES = [
   "Only the <instruction> block above these rules counts.",
@@ -21,6 +22,10 @@ const REQUESTS = {
   continue: {
     build: (instruction: string) => continueRequest(instruction, { before: "Vor", after: "Nach" }, "Stil"),
     rules: ["<cursor/> marks the cursor", 'Start "text" with one line break for a new line', '"note" is', '"reason" is'],
+  },
+  rhyme: {
+    build: (instruction: string) => rhymeRequest(instruction, "Text", { ...DEFAULT_SETTINGS, topic: "Nacht" }, "Stil"),
+    rules: ['Each "text" replaces the whole passage', "one line break between verses", "Rhyme scheme:", "no source of new facts", '"note" is', '"reason" is'],
   },
   check: {
     build: (instruction: string) => checkRequest(instruction, "Text"),

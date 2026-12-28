@@ -4,7 +4,7 @@ import type { FollowedRange } from "../markdown/followedRange";
 import type { Suggestions } from "./answers";
 import { failureText, type AssistantPort } from "./assistantPort";
 import { continuationChange } from "./continuation";
-import type { AssistantPanel, NoticeOptions } from "./panel";
+import type { AssistantPanel, NoticeOptions, SuggestionView } from "./panel";
 import { withDecisions, type Decision } from "./styleProfile";
 
 type SuggestionDeps = {
@@ -16,7 +16,15 @@ type SuggestionDeps = {
   interrupt: (notice: NoticeOptions) => void;
 };
 
-type ShowSuggestions = (passage: string, place: FollowedRange["place"], result: Suggestions, continues?: boolean) => void;
+/** `continues` tells that the suggestions go on after the passage instead of replacing it. */
+type SuggestionOptions = SuggestionView & { continues?: boolean };
+
+export type ShowSuggestions = (
+  passage: string,
+  place: FollowedRange["place"],
+  result: Suggestions,
+  options?: SuggestionOptions,
+) => void;
 
 /**
  * Offers other versions of a passage, or texts that go on after it. Puts the
@@ -33,7 +41,7 @@ export function bindSuggestions({ editor, panel, port, editAt, interrupt }: Sugg
     }
   };
 
-  return (passage, place, result, continues = false) => {
+  return (passage, place, result, { continues = false, ...view } = {}) => {
     const decision = (accepted: boolean, suggestion: string): Decision => ({ accepted, passage, suggestion, continues });
     const insert = (text: string, from: number, to: number): void => {
       if (continues) {
@@ -56,6 +64,7 @@ export function bindSuggestions({ editor, panel, port, editAt, interrupt }: Sugg
         panel.close();
         void remember(result.suggestions.map(({ text }) => decision(false, text)));
       },
+      view,
     );
   };
 }

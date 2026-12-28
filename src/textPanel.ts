@@ -18,7 +18,8 @@ export type TextPanel = {
  * The panel below the text, shared by all helpers, so only one is open at a
  * time. It takes the focus when a helper opens and passes it on to new content
  * only while it still has it, so it never interrupts someone who went back to
- * writing. The arrow keys walk through its buttons, which Tab skips on macOS by
+ * writing. New content starts at its top, even if the focus lands further down.
+ * The arrow keys walk through its buttons, which Tab skips on macOS by
  * default. Escape closes it.
  */
 export function bindTextPanel(root: HTMLElement, onClose: () => void): TextPanel {
@@ -70,7 +71,7 @@ export function bindTextPanel(root: HTMLElement, onClose: () => void): TextPanel
           el("div", { className: "text-panel-body" }, body),
         );
         if (takesFocus) {
-          (stopsIn(root)[0] ?? root).focus();
+          (stopsIn(root)[0] ?? root).focus({ preventScroll: true });
         }
       },
       close: () => {
@@ -87,14 +88,14 @@ export function panelTitle(text: string): HTMLElement {
   return el("h2", { className: "text-panel-title", text });
 }
 
-/** Everything the arrow keys stop at. */
+/** Everything the arrow keys stop at. A group of options is one stop, the chosen one. */
 function stopsIn(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>("input, button:not(.text-panel-close)")];
+  return [...root.querySelectorAll<HTMLElement>("input:not([type=radio]), input:checked, button:not(.text-panel-close)")];
 }
 
 /**
  * Left and right go one stop further, up and down to the closest one in the
- * next row. Down from an input leads to the first stop below the heading.
+ * next row. Down from the input in the heading leads to the first stop below it.
  */
 function nextStop(root: HTMLElement, { key, target }: KeyboardEvent): HTMLElement | undefined {
   const stops = stopsIn(root);
@@ -106,7 +107,7 @@ function nextStop(root: HTMLElement, { key, target }: KeyboardEvent): HTMLElemen
     case "ArrowLeft":
       return movesInText(target, -1) ? undefined : inFront[0];
     case "ArrowDown":
-      return target instanceof HTMLInputElement
+      return target instanceof HTMLInputElement && target.closest(".text-panel-header")
         ? behind.find((stop) => stop.closest(".text-panel-body"))
         : closestInNextRow(target, behind);
     case "ArrowUp":
@@ -116,13 +117,13 @@ function nextStop(root: HTMLElement, { key, target }: KeyboardEvent): HTMLElemen
   }
 }
 
-/** Whether an arrow key still has text to go through in an input. */
+/** Whether an arrow key still has text to go through in an input, or options in their group. */
 function movesInText(target: EventTarget | null, step: 1 | -1): boolean {
   if (!(target instanceof HTMLInputElement)) {
     return false;
   }
-  const { selectionStart, selectionEnd, value } = target;
-  return selectionStart !== selectionEnd || selectionEnd !== (step === 1 ? value.length : 0);
+  const { type, selectionStart, selectionEnd, value } = target;
+  return type === "radio" || selectionStart !== selectionEnd || selectionEnd !== (step === 1 ? value.length : 0);
 }
 
 /** Takes the first of `stops` that is not beside `target`, and looks for a closer one in its row. */

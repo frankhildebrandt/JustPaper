@@ -160,6 +160,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     panel: bindAssistantPanel(textPanel),
     port: assistantPort,
     settings,
+    findRhymes: searches.stanzaRhymes,
     openSettings: openAssistantSettings,
     openUrl: (url) => void openExternalUrl(url),
   });

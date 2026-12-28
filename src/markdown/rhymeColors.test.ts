@@ -33,6 +33,12 @@ it("asks about stanzas only, without headings, names of parts, code, and markup"
   expect(asked()).toEqual(["Im Haus\nDie Maus", "    Eins\nZwei"]);
 });
 
+it("ends a stanza at a line of spaces or tabs", async () => {
+  const { asked } = mount("Im Haus\nDie Maus\n \t\nEins\nZwei");
+  await settle();
+  expect(asked()).toEqual(["Im Haus\nDie Maus", "Eins\nZwei"]);
+});
+
 it("colors the rhymes and starts over after the last color", async () => {
   const { colored, parent } = mount("Im Haus\nDie Maus");
   await settle();

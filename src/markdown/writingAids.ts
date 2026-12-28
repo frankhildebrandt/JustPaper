@@ -7,7 +7,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import type { SourceRange } from "../highlightRange";
-import { guessLanguage } from "../writing/language";
+import { guessLanguage, type Language } from "../writing/language";
 import { countSyllables } from "../writing/syllables";
 import { styleMarks, type StyleChecks } from "../writing/styleMarks";
 import { backendFor } from "./backendFor";
@@ -65,9 +65,7 @@ function aidDecorations({ state, viewport }: EditorView): DecorationSet {
     MARKS[check].range(from, to),
   );
   const counts = aids.syllables
-    ? verses(state, lines).map(({ from, to }) =>
-        syllableCount(from, countSyllables(source.slice(from, to), language)),
-      )
+    ? syllablesIn(state, source, lines, language).map(({ from, count }) => syllableCount(from, count))
     : [];
   return Decoration.set([...counts, ...marks], true);
 }
@@ -77,6 +75,16 @@ function syllableCount(lineFrom: number, count: number): Range<Decoration> {
     class: "syllable-line",
     attributes: { "data-syllables": String(count) },
   }).range(lineFrom);
+}
+
+/** Counts the syllables of each of the `lines` that is sung; `source` has blanks in place of markup. */
+export function syllablesIn(
+  state: EditorState,
+  source: string,
+  lines: readonly SourceRange[],
+  language: Language,
+): { from: number; count: number }[] {
+  return verses(state, lines).map(({ from, to }) => ({ from, count: countSyllables(source.slice(from, to), language) }));
 }
 
 /** Lines that are sung: everything but headings. */

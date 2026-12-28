@@ -33,7 +33,8 @@ function mount(marked: string, texts: string[], { path = "rede.md", mode = "subs
     editor,
     panel: bindAssistantPanel(bindTextPanel(root, () => undefined)),
     port: port as unknown as AssistantPort,
-    settings: { get: () => ({ ...DEFAULT_SETTINGS, assistant: mode }) },
+    settings: { get: () => ({ ...DEFAULT_SETTINGS, assistant: mode }), update: () => undefined },
+    findRhymes: async () => [],
     openSettings,
     openUrl: () => undefined,
   });
