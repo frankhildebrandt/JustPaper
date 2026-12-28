@@ -92,9 +92,9 @@ On macOS and Linux a running JustPaper also answers newline-delimited JSON-RPC o
 
 ## Install
 
-Release binaries are published for **macOS** (Apple Silicon), **Windows**, **Ubuntu** (`.deb`), and generic Linux (**AppImage**, also the Arch path).
+Release binaries are published for **macOS** (Apple Silicon), **Windows**, **Ubuntu** (`.deb`), **Fedora** (`.rpm`), and other Linux systems (**AppImage**). For Arch there is a source package.
 
-The macOS, Windows, and AppImage builds update themselves: JustPaper checks for a signed release a few seconds after launch and every six hours, then asks before installing. Under **Settings → Updates** (**⌘,** / **Ctrl+,**) you can turn the checks off, check by hand, or let updates download in the background and install when you quit. `.deb` and Arch installs update through their package manager.
+The macOS, Windows, and AppImage builds update themselves: JustPaper checks for a signed release a few seconds after launch and every six hours, then asks before installing. Under **Settings → Updates** (**⌘,** / **Ctrl+,**) you can turn the checks off, check by hand, or let updates download in the background and install when you quit. The `.deb`, `.rpm`, and Arch packages do not look for updates; install the new version the same way as the first one.
 
 ### macOS (Homebrew Cask)
 
@@ -125,7 +125,7 @@ You can also run the **AppImage** from Releases.
 
 ### Windows
 
-Download the NSIS installer (`*-setup.exe`) from [Releases](https://github.com/frankhildebrandt/JustPaper/releases).
+Download the installer (`*-setup.exe`) from [Releases](https://github.com/frankhildebrandt/JustPaper/releases). It is not signed for Windows, so Windows may warn you. It makes JustPaper the app for Markdown and Typst files and leaves all others alone.
 
 ### From source
 

@@ -1,12 +1,12 @@
 # Maintainer: Frank Hildebrandt
 
 pkgname=justpaper
-pkgver=0.3.2
+pkgver=0.4.0
 pkgrel=1
 pkgdesc="A frameless typewriter on a sheet of paper"
 arch=('x86_64' 'aarch64')
 url="https://github.com/frankhildebrandt/JustPaper"
-license=('AGPL-3.0-only' 'OFL-1.1')
+license=('AGPL-3.0-only' 'BSD-2-Clause' 'CC-BY-4.0' 'CC-BY-SA-4.0' 'CC0-1.0' 'LicenseRef-WordNet' 'OFL-1.1')
 depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'librsvg')
 makedepends=('cargo' 'nodejs' 'npm' 'pkgconf')
 options=('!lto')
@@ -19,12 +19,13 @@ prepare() {
   cd "JustPaper-$pkgver"
   export CARGO_HOME="$srcdir/cargo"
   npm ci
+  cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 }
 
 build() {
   cd "JustPaper-$pkgver"
   export CARGO_HOME="$srcdir/cargo"
-  npx tauri build --no-bundle -- --locked
+  npx tauri build --no-bundle -- --frozen
 }
 
 package() {
@@ -35,4 +36,6 @@ package() {
   install -Dm644 src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/justpaper.png"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 licenses/CourierPrime.txt "$pkgdir/usr/share/licenses/$pkgname/CourierPrimeLicense.txt"
+  install -Dm644 src/rhymes/data/SOURCES.md "$pkgdir/usr/share/licenses/$pkgname/RhymeSources.md"
+  install -Dm644 src/synonyms/data/SOURCES.md "$pkgdir/usr/share/licenses/$pkgname/SynonymSources.md"
 }
