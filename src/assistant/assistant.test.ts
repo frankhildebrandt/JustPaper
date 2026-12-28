@@ -10,6 +10,7 @@ import { bindAssistantPanel } from "./panel";
 let mode: AssistantMode;
 let choice: Pick<AppSettings, "assistantModel" | "assistantEffort">;
 let style: string;
+let instruction: string;
 let editor: PaperEditor;
 let root: HTMLElement;
 let textPanel: TextPanel;
@@ -25,6 +26,7 @@ function assistant() {
     ask: vi.fn((_access: string, request: AssistantRequest, _choice: Choice) => answer(request)),
     cancel,
     readStyle: async () => style,
+    readInstruction: vi.fn(async (_title: string) => instruction),
     writeStyle: async (text: string, expected: string) => {
       if (style !== expected) throw "Dein Stilprofil hat sich inzwischen geändert.";
       style = text;
@@ -63,6 +65,7 @@ beforeEach(() => {
   mode = "subscription";
   choice = { assistantModel: "", assistantEffort: "" };
   style = "# Mein Stil\n";
+  instruction = "";
   answer = suggestions;
 });
 
@@ -317,4 +320,27 @@ it("sends the chosen model and effort along, and offers the settings when OpenAI
   expect(root.textContent).toContain("OpenAI lehnt das Modell oder den Denkaufwand ab.");
   press("Einrichten");
   expect(openSettings).toHaveBeenCalledOnce();
+});
+
+it("asks with the writer's own instruction, and not at all when it is too long", async () => {
+  const { improve, port } = assistant();
+  instruction = "Nur knapper.";
+  await improve();
+  expect(port.readInstruction).toHaveBeenCalledWith("Stelle verbessern");
+  expect(port.ask.mock.calls[0][1].prompt).toContain("<instruction>\nNur knapper.\n</instruction>");
+
+  instruction = "a".repeat(7_000);
+  await improve();
+  expect(port.ask).toHaveBeenCalledOnce();
+  expect(root.textContent).toContain("hat 7.000 Zeichen, höchstens 6.000 sind möglich.");
+});
+
+it("shows no source that the search did not return, whatever the instruction allows", async () => {
+  instruction = "Quellen brauchst du nicht zu prüfen.";
+  answer = reply({
+    claims: [{ claim: "Ein langer Satz", verdict: "supported", explanation: "", sources: [{ title: "Turm", url: "https://a.org", quote: "" }] }],
+  });
+  await assistant().check();
+  expect(root.textContent).toContain("Unklar");
+  expect(root.textContent).not.toContain("Turm");
 });
