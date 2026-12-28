@@ -13,6 +13,15 @@ const HARMLESS_ITEMS: [&str; 5] = [
     "error",
 ];
 
+/// How OpenAI words that a model or an effort is not available.
+const MODEL_COMPLAINTS: [&str; 5] = [
+    "model_not_found",
+    "does not exist or you do not have access",
+    "model is not supported",
+    "requires a newer version of Codex",
+    "reasoning.effort",
+];
+
 #[derive(Debug, Default, PartialEq, Serialize)]
 pub struct Answer {
     pub text: String,
@@ -65,6 +74,8 @@ impl Answer {
 fn failure_of(message: String) -> Failure {
     if message.contains("401 Unauthorized") {
         Failure::Rejected
+    } else if MODEL_COMPLAINTS.iter().any(|text| message.contains(text)) {
+        Failure::Model
     } else {
         Failure::Other(message)
     }
@@ -134,5 +145,27 @@ mod tests {
         let key = r#"{"type":"turn.failed","error":{"message":"unexpected status 401 Unauthorized: Incorrect API key"}}"#;
         assert_eq!(hear(&[key]), Err(Failure::Rejected));
         assert!(hear(&[]).is_err());
+    }
+
+    #[test]
+    fn tells_a_rejected_model_from_other_failures() {
+        for (message, failure) in [
+            (
+                "The 'gpt-6' model is not supported when using Codex with a ChatGPT account.",
+                Failure::Model,
+            ),
+            (
+                "The model `gpt-6` does not exist or you do not have access to it.",
+                Failure::Model,
+            ),
+            (
+                "Rate limit reached for gpt-6",
+                Failure::Other("Rate limit reached for gpt-6".into()),
+            ),
+        ] {
+            let event =
+                serde_json::json!({ "type": "turn.failed", "error": { "message": message } });
+            assert_eq!(hear(&[&event.to_string()]), Err(failure));
+        }
     }
 }

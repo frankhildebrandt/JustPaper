@@ -52,6 +52,7 @@ fn run_app(targets: Vec<Target>) {
             assistant::assistant_ask,
             assistant::assistant_cancel,
             assistant::assistant_account,
+            assistant::assistant_models,
             assistant::assistant_sign_in,
             assistant::assistant_sign_out,
             assistant::style::read_style,

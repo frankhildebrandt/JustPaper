@@ -1,6 +1,7 @@
 mod answer;
 mod codex;
 mod failure;
+mod model;
 pub mod style;
 
 use std::{collections::HashMap, future::Future, sync::Mutex, time::Duration};
@@ -11,8 +12,11 @@ use tokio::{sync::oneshot, time};
 use answer::Answer;
 use codex::{Access, Account, Codex, Request};
 use failure::Failure;
+use model::{Choice, Model};
 
-const TIME_LIMIT: Duration = Duration::from_secs(300);
+const TIME_LIMIT: Duration = Duration::from_secs(600);
+/// Codex may refresh its list online, but nobody waits for that.
+const MODELS_TIME_LIMIT: Duration = Duration::from_secs(20);
 
 /// The running request of each window. Dropping a sender cancels its request.
 #[derive(Default)]
@@ -47,11 +51,12 @@ pub async fn assistant_ask(
     window: WebviewWindow,
     requests: State<'_, Requests>,
     access: Access,
+    choice: Choice,
     request: Request,
 ) -> Result<Answer, Failure> {
     let codex = codex(window.app_handle(), access)?;
     let name = window.label();
-    requests.run(name, codex.ask(&request, name)).await
+    requests.run(name, codex.ask(&request, &choice, name)).await
 }
 
 #[tauri::command]
@@ -66,6 +71,13 @@ pub async fn assistant_account(app: AppHandle, access: Access) -> Result<Account
         Err(Failure::Missing) => Ok(Account::Missing),
         Err(failure) => Err(failure),
     }
+}
+
+/// The models to choose from. Only the settings ask for them.
+#[tauri::command]
+pub async fn assistant_models(app: AppHandle, access: Access) -> Result<Vec<Model>, Failure> {
+    let codex = codex(&app, access)?;
+    time::timeout(MODELS_TIME_LIMIT, codex.models(access)).await?
 }
 
 #[tauri::command]

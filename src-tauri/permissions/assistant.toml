@@ -5,6 +5,7 @@ commands.allow = [
   "assistant_ask",
   "assistant_cancel",
   "assistant_account",
+  "assistant_models",
   "assistant_sign_in",
   "assistant_sign_out",
   "read_style",

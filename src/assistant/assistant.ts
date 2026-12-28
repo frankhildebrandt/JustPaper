@@ -71,7 +71,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     use: (answer: AssistantAnswer, isCurrent: () => boolean, place: Place) => void | Promise<void>,
     range: SourceRange = { from: 0, to: 0 },
   ): Promise<void> => {
-    const access = settings.get().assistant;
+    const { assistant: access, assistantModel, assistantEffort } = settings.get();
     if (access === "off") {
       openSettings();
       return;
@@ -88,7 +88,10 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     try {
       const request = await build();
       if (!isCurrent()) return;
-      const answer = await port.ask(access, request);
+      const answer = await port.ask(access, request, {
+        model: assistantModel || null,
+        effort: assistantEffort || null,
+      });
       if (isCurrent()) await use(answer, isCurrent, place);
     } catch (error) {
       if (isCurrent()) showFailure(title, error);
@@ -112,7 +115,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
       panel.close();
       return;
     }
-    const needsSetup = ["missing", "signedOut", "rejected"].includes(kind);
+    const needsSetup = ["missing", "signedOut", "rejected", "model"].includes(kind);
     panel.showNotice({
       title,
       text: failureText(error),

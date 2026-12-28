@@ -9,6 +9,8 @@ pub enum Failure {
     SignedOut,
     /// OpenAI does not accept the key or the sign-in.
     Rejected,
+    /// OpenAI does not accept the model or how long it should think.
+    Model,
     Cancelled,
     TimedOut,
     Other(String),
