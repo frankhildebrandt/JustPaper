@@ -78,16 +78,17 @@ export function bindLeaving({ store, fs, dialogs, buffer, queue, saving }: Leavi
   const isDecided = (request: LeaveRequest): boolean => request.decided === buffer.revision();
 
   /**
-   * Lands pending writes, then asks about unsaved changes; true means go ahead.
+   * Lands pending writes, then asks about unsaved changes unless the text stays
+   * in the editor; true means go ahead.
    * Text given up or saved to another place by that is decided about; text
    * saved to its own file is still looked for.
    */
-  const settle = async (request: LeaveRequest): Promise<boolean> => {
+  const settle = async (request: LeaveRequest, isReplaced: () => boolean): Promise<boolean> => {
     await saving.flushPending();
     if (!request.isLatest()) {
       return false;
     }
-    if (isDecided(request) || !isDirty(store.get(), buffer.text())) {
+    if (!isReplaced() || isDecided(request) || !isDirty(store.get(), buffer.text())) {
       return true;
     }
     const { path } = store.get();
@@ -145,7 +146,7 @@ export function bindLeaving({ store, fs, dialogs, buffer, queue, saving }: Leavi
     prepare: Prepare,
     isReplaced = () => true,
   ): Promise<boolean> => {
-    while (await settle(request)) {
+    while (await settle(request, isReplaced)) {
       const isUnchanged = watchForChanges();
       const isCurrent = (): boolean => request.isLatest() && isUnchanged();
       const exchange = await prepare();
