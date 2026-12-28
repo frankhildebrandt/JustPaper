@@ -1,3 +1,4 @@
-# The app splits these lists at "\n", so they keep it on Windows too.
+# The app expects "\n" in these texts, so they keep it on Windows too.
+src/assistant/instructions/*.md text eol=lf
 src/rhymes/data/*.txt text eol=lf
 src/synonyms/data/*.txt text eol=lf
