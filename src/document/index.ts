@@ -11,6 +11,7 @@ import { createDefaultPorts } from "./defaultPorts";
 import { bindDiskSync } from "./diskSync";
 import { createEditorBuffer } from "./editorBuffer";
 import { bindFileOps } from "./fileOps";
+import { bindLeaving } from "./leaving";
 import { bindNavigationHistory } from "./navigationHistory";
 import { loadRecents, loadStoredSession, saveRecents } from "./persistence";
 import type { DocumentPorts } from "./ports";
@@ -102,6 +103,7 @@ export function bindDocument(
     reconcile: diskSync.reconcile,
     openQuestion: diskSync.openQuestion,
   });
+  const leaving = bindLeaving({ store, fs, dialogs, buffer, queue, saving });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
   const fileOps = bindFileOps({
@@ -111,6 +113,7 @@ export function bindDocument(
     buffer,
     queue,
     saving,
+    leaving,
     carets,
     history,
     onSwitch: () => switchListeners.forEach((listener) => listener()),
@@ -157,7 +160,7 @@ export function bindDocument(
   });
   const stopCaret = content.onCaretOrDoc(carets.onCaretMoved);
 
-  const prepareToQuit = createQuitPreparation(carets, saving);
+  const prepareToQuit = createQuitPreparation(carets, leaving);
   const quitTasks = new Set<QuitTask>();
   let unlistenClose: (() => void) | undefined;
   void bindCloseGuard(ports.window, prepareToQuit, quitTasks).then((unlisten) => {

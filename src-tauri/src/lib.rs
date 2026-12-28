@@ -48,6 +48,7 @@ fn run_app(targets: Vec<Target>) {
         .manage(assistant::Requests::default())
         .invoke_handler(tauri::generate_handler![
             access::grant_document_access,
+            access::is_file_there,
             assistant::assistant_ask,
             assistant::assistant_cancel,
             assistant::assistant_account,

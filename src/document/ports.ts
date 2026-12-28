@@ -23,6 +23,8 @@ export type FileSystemPort = {
   /** Creates an empty file; one that is already there stays as it is. */
   createFile: (path: string) => Promise<void>;
   exists: (path: string) => Promise<boolean>;
+  /** Whether a file is seen at `path`; may take long on a drive that is gone. */
+  isThere: (path: string) => Promise<boolean>;
   lstat: (path: string) => Promise<FileInfo>;
   mkdir: (path: string) => Promise<void>;
   rename: (from: string, to: string) => Promise<void>;
@@ -43,6 +45,8 @@ export type PickKind = "document" | "typst";
 export type DialogPort = {
   showError: (text: string) => Promise<void>;
   askSaveChanges: () => Promise<SaveChoice>;
+  /** Asks about text whose file is gone; "save" means choosing a place for it. */
+  askSaveMissing: (fileName: string) => Promise<SaveChoice>;
   askReloadExternalChange: (fileName: string) => Promise<ConflictChoice>;
   pickFile: (kind: PickKind) => Promise<string | null>;
   pickFolder: () => Promise<string | null>;

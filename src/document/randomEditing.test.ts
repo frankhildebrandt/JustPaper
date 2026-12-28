@@ -5,6 +5,7 @@ const FILES = ["/p/a.md", "/p/b.md", "/q/c.md"];
 const RUNS = 200;
 const STEPS = 12;
 const LONGEST_WAIT_MS = 1000;
+const LOOK_MS = 1000;
 
 /** Returns a repeatable source of whole numbers below `limit` (mulberry32). */
 function createRandom(seed: number): (limit: number) => number {
@@ -17,42 +18,100 @@ function createRandom(seed: number): (limit: number) => number {
   };
 }
 
-/** Edits and switches at random on a slow disk and checks that no text gets lost. */
+/**
+ * Edits, switches, renames and closes at random on a slow disk, while another
+ * program deletes the open file and puts it back, and checks that no text gets
+ * lost. The answer whether a file is there may come late or never, which is no
+ * excuse.
+ */
 async function run(seed: number): Promise<void> {
   const random = createRandom(seed);
   const pause = () => new Promise((resolve) => setTimeout(resolve, random(LONGEST_WAIT_MS)));
   const h = await harness(Object.fromEntries(FILES.map((path) => [path, path])));
   const { fs, dialogs } = h.ports;
-  const { readText, writeText } = fs;
+  const { readText, writeText, isThere } = fs;
   const { setText } = h.content;
   const onDisk = () => fs.files.get(h.doc.path() ?? "")?.text ?? "";
+  const deleted = new Map<string, NonNullable<ReturnType<typeof fs.files.get>>>();
+  const lost: string[] = [];
   let givenUp: string | undefined;
   let target: string | null | undefined;
+  const expectCopy = (what: string) => {
+    if (![onDisk(), givenUp].includes(h.content.getText())) {
+      lost.push(`${what} ${h.content.getText()}`);
+    }
+  };
+  const answer = async () => {
+    const choice = (["save", "discard", "cancel"] as const)[random(3)]!;
+    givenUp = choice === "discard" ? h.content.getText() : givenUp;
+    target = choice === "cancel" || target === h.doc.path() ? undefined : target;
+    return choice;
+  };
   fs.readText = (path) => readText(path).finally(pause);
   fs.writeText = (path, text, mode) => pause().then(() => writeText(path, text, mode));
-  dialogs.pickSavePath = async () => `/p/new-${random(1e9)}.md`;
-  dialogs.askSaveChanges = async () => {
-    const discards = random(2) === 0;
-    givenUp = discards ? h.content.getText() : givenUp;
-    return discards ? "discard" : "save";
+  fs.isThere = async (path) => {
+    const delay = [0, random(LOOK_MS), LOOK_MS + 1 + random(LOOK_MS), Infinity][random(4)]!;
+    await new Promise((resolve) => delay < Infinity && setTimeout(resolve, delay));
+    return isThere(path);
   };
+  dialogs.pickSavePath = async () => `/p/new-${random(1e9)}.md`;
+  dialogs.askSaveChanges = answer;
+  dialogs.askSaveMissing = () => pause().then(answer);
   h.content.setText = (...args) => {
-    expect([onDisk(), givenUp], `replaced text, seed ${seed}`).toContain(h.content.getText());
+    expectCopy("replaced");
     setText(...args);
   };
-  const open = (path: string) => ((target = path), h.doc.openRecent(path));
+  const open = (path: string) => {
+    target = fs.files.has(path) ? path : undefined;
+    return h.doc.openRecent(path);
+  };
+  const deleteOpenFile = () => {
+    const path = h.doc.path() ?? "";
+    const file = fs.files.get(path);
+    if (file) {
+      target = target === path ? undefined : target;
+      deleted.set(path, file);
+      fs.files.delete(path);
+      fs.emit(path);
+    }
+  };
+  const putBack = () => {
+    for (const [path, file] of deleted) {
+      if (!fs.files.has(path)) {
+        fs.files.set(path, file);
+        fs.emit(path);
+      }
+    }
+    deleted.clear();
+  };
+  const close = async () => {
+    target = undefined;
+    if (await h.ports.close()) {
+      expectCopy("closed");
+    }
+  };
+  const rename = async (step: number) => {
+    target = undefined;
+    await h.doc.rename(`renamed ${step}`);
+    target = undefined;
+  };
   const steps = [
     (step: number) => h.content.type(`text ${step}`),
     () => open(FILES[random(FILES.length)]!),
     () => ((target = null), h.doc.newDocument()),
     () => ((target = undefined), h.doc.openRoot(random(2) === 0 ? "/p" : "/q")),
+    rename,
+    close,
+    deleteOpenFile,
+    putBack,
   ];
   for (let step = 0; step < STEPS; step += 1) {
     void steps[random(steps.length)]!(step);
     await vi.advanceTimersByTimeAsync(random(LONGEST_WAIT_MS));
   }
   await vi.advanceTimersByTimeAsync(60 * LONGEST_WAIT_MS);
-  if (!h.doc.isDirty()) {
+  expect(lost, `lost text, seed ${seed}`).toEqual([]);
+  if (!h.doc.isDirty() && fs.files.has(h.doc.path() ?? "")) {
     expect(h.content.getText(), `saved text, seed ${seed}`).toBe(onDisk());
   }
   if (target !== undefined) {

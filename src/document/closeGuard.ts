@@ -1,19 +1,19 @@
 import type { CaretMemory } from "./caretMemory";
+import type { Leaving } from "./leaving";
 import type { WindowPort } from "./ports";
-import type { Saving } from "./saving";
 
 /**
  * Returns a check that lands carets and pending writes and then asks about
- * unsaved changes; it resolves to true when the app may quit.
+ * unsaved changes and about a file that is gone; it resolves to true when the
+ * app may quit.
  */
 export function createQuitPreparation(
   carets: CaretMemory,
-  saving: Saving,
+  leaving: Leaving,
 ): () => Promise<boolean> {
   return async () => {
     carets.persist();
-    await saving.flushPending();
-    return saving.confirmProceed();
+    return leaving.release(leaving.startRequest());
   };
 }
 
@@ -22,6 +22,7 @@ export type QuitTask = () => Promise<void>;
 /**
  * Runs `prepareToQuit` before the window closes and cancels the close when it
  * says no. Once quitting is approved, runs every task in `quitTasks` in order.
+ * Closing again meanwhile joins the first attempt, so nothing is asked twice.
  * Resolves to the unlisten function.
  */
 export function bindCloseGuard(
@@ -29,7 +30,8 @@ export function bindCloseGuard(
   prepareToQuit: () => Promise<boolean>,
   quitTasks: ReadonlySet<QuitTask>,
 ): Promise<() => void> {
-  return window.onCloseRequested(async () => {
+  let closing: Promise<boolean> | null = null;
+  const mayClose = async (): Promise<boolean> => {
     if (!(await prepareToQuit())) {
       return false;
     }
@@ -37,5 +39,11 @@ export function bindCloseGuard(
       await task();
     }
     return true;
+  };
+  return window.onCloseRequested(() => {
+    closing ??= mayClose().finally(() => {
+      closing = null;
+    });
+    return closing;
   });
 }

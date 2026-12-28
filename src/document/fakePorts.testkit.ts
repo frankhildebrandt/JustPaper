@@ -105,6 +105,7 @@ export function createFakeFileSystem(
       }
     },
     exists: async (path) => key(path) !== undefined,
+    isThere: async (path) => key(path) !== undefined,
     lstat: async (path): Promise<FileInfo> => {
       const found = key(path);
       if (found === undefined) {
@@ -145,6 +146,8 @@ export function createFakeFileSystem(
 export type FakeDialogs = DocumentPorts["dialogs"] & {
   errors: string[];
   saveChoice: SaveChoice;
+  missingChoice: SaveChoice;
+  missingAsked: string[];
   conflictChoice: ConflictChoice;
   conflictsAsked: string[];
   nextPick: string | null;
@@ -157,6 +160,8 @@ export function createFakeDialogs(): FakeDialogs {
   const dialogs: FakeDialogs = {
     errors: [],
     saveChoice: "discard",
+    missingChoice: "discard",
+    missingAsked: [],
     conflictChoice: "keep",
     conflictsAsked: [],
     nextPick: null,
@@ -164,6 +169,10 @@ export function createFakeDialogs(): FakeDialogs {
       dialogs.errors.push(text);
     },
     askSaveChanges: async () => dialogs.saveChoice,
+    askSaveMissing: async (name) => {
+      dialogs.missingAsked.push(name);
+      return dialogs.missingChoice;
+    },
     askReloadExternalChange: async (name) => {
       dialogs.conflictsAsked.push(name);
       return dialogs.conflictChoice;
