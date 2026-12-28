@@ -50,6 +50,7 @@ fn run_app(targets: Vec<Target>) {
         .invoke_handler(tauri::generate_handler![
             access::grant_document_access,
             access::is_file_there,
+            access::wait_for_access,
             assistant::assistant_ask,
             assistant::assistant_cancel,
             assistant::assistant_account,

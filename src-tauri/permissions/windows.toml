@@ -12,3 +12,8 @@ commands.allow = ["grant_document_access"]
 identifier = "allow-is-file-there"
 description = "Ask whether the open document is still there."
 commands.allow = ["is_file_there"]
+
+[[permission]]
+identifier = "allow-wait-for-access"
+description = "Wait until the system lets the app use a file or folder."
+commands.allow = ["wait_for_access"]
