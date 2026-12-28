@@ -18,6 +18,8 @@ type WriteOrigin = "user" | "autosave";
 type Draft = { text: string; lineEnding: LineEnding; generation: number };
 
 export type Saving = {
+  /** Takes the text as it is now, for a later `saveAs`. */
+  takeDraft: () => Draft;
   /** Writes to `path` whatever is there; the caller has settled that with the user. */
   writeTo: (path: string) => Promise<boolean>;
   /** Writes the text of this moment to `path`; only for use within a queue step. */
@@ -25,7 +27,8 @@ export type Saving = {
   /** Tells the user that `path` cannot be read and was left alone. */
   reportUnreadable: (path: string) => Promise<false>;
   save: () => Promise<boolean>;
-  saveAs: (defaultPath?: string) => Promise<boolean>;
+  /** Asks for a place and saves the open text there, or `chosen` if that is not open anymore. */
+  saveAs: (defaultPath?: string, chosen?: Draft) => Promise<boolean>;
   autosave: Debounced;
   flushPending: () => Promise<void>;
   confirmProceed: () => Promise<boolean>;
@@ -107,10 +110,8 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Writes the text the user just chose a place for, even when the open file
    * is reloaded before the write gets its turn.
    */
-  const writeTo = (path: string): Promise<boolean> => {
-    const draft = takeDraft();
-    return runStep(queue, () => write(path, "user", draft));
-  };
+  const writeTo = (path: string, draft = takeDraft()): Promise<boolean> =>
+    runStep(queue, () => write(path, "user", draft));
 
   /**
    * Writes the open document back to its own file, as a queue step, unless that
@@ -131,9 +132,16 @@ export function bindSaving(deps: SavingDeps): Saving {
       : write(path, origin, takeDraft());
   };
 
-  const saveAs = async (defaultPath?: string): Promise<boolean> => {
+  /**
+   * Saves the text the user wants to have elsewhere, along with what was typed
+   * while the place was chosen, but never another text opened by then.
+   */
+  const saveAs = async (defaultPath?: string, chosen = takeDraft()): Promise<boolean> => {
     const path = await dialogs.pickSavePath(defaultPath ?? store.get().path ?? UNTITLED_FILE);
-    return path === null ? false : writeTo(path);
+    if (path === null) {
+      return false;
+    }
+    return writeTo(path, buffer.generation() === chosen.generation ? takeDraft() : chosen);
   };
 
   const save = (): Promise<boolean> =>
@@ -179,5 +187,5 @@ export function bindSaving(deps: SavingDeps): Saving {
     return choice === "discard";
   };
 
-  return { writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
+  return { takeDraft, writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
 }
