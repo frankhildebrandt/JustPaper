@@ -1,7 +1,4 @@
-use std::{
-    fs, io,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Runtime};
 
@@ -27,10 +24,11 @@ pub async fn open_instruction(
     documents::show(&app, path)
 }
 
-/// Deletes the user's own instruction, so the built-in one applies again.
+/// Empties the user's own instruction, so the built-in one applies again. A
+/// window that still shows a deleted one would save it anew.
 #[tauri::command]
 pub fn reset_instruction(app: AppHandle, title: &str) -> Result<(), String> {
-    delete(&path_of(&app, title)?)
+    empty(&path_of(&app, title)?)
 }
 
 fn fill(path: &Path, built_in: &str) -> Result<(), String> {
@@ -40,11 +38,11 @@ fn fill(path: &Path, built_in: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn delete(path: &Path) -> Result<(), String> {
-    match fs::remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error.to_string()),
-        _ => Ok(()),
+fn empty(path: &Path) -> Result<(), String> {
+    if path.try_exists().map_err(|error| error.to_string())? {
+        documents::write(path, "")?;
     }
+    Ok(())
 }
 
 /// Takes only words for a title, so no path leads out of the folder.
@@ -58,6 +56,7 @@ fn path_of<R: Runtime>(app: &AppHandle<R>, title: &str) -> Result<PathBuf, Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use tempfile::tempdir;
 
     #[test]
@@ -74,10 +73,17 @@ mod tests {
         fs::write(&path, " \n").unwrap();
         fill(&path, "built in").unwrap();
         assert_eq!(read(), "built in");
+    }
 
-        delete(&path).unwrap();
-        assert_eq!(read(), "");
-        delete(&path).unwrap();
+    #[test]
+    fn empties_what_the_user_wrote_but_creates_nothing() {
+        let folder = tempdir().unwrap();
+        let path = folder.path().join("Stil lernen.md");
+        empty(&path).unwrap();
+        assert!(!path.exists());
+        fs::write(&path, "my own").unwrap();
+        empty(&path).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "");
     }
 
     #[test]

@@ -51,6 +51,7 @@ export type AssistantPort = {
   readInstruction: (title: string) => Promise<string>;
   /** Shows the instruction as a document, at first with the `builtIn` text. */
   openInstruction: (title: string, builtIn: string) => Promise<void>;
+  /** Empties the writer's own instruction, so the built-in one applies again. */
   resetInstruction: (title: string) => Promise<void>;
   /** Asks the writer whether their own instruction may be deleted. */
   confirmReset: (title: string) => Promise<boolean>;
