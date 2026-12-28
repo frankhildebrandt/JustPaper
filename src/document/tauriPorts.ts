@@ -107,6 +107,7 @@ const tauriFileSystem: FileSystemPort = {
     const info = await lstat(path);
     return { isSymlink: info.isSymlink, ino: info.ino, dev: info.dev, mode: info.mode };
   },
+  findRenamed: (path, { dev, ino }) => invoke<string | null>("find_document", { path, dev, ino }),
   mkdir: (path) => mkdir(path, { recursive: true }),
   rename: (from, to) => rename(from, to),
   watch: async (path, options, onEvent) => {

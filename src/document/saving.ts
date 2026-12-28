@@ -42,11 +42,13 @@ type SavingDeps = StepOrder & {
   buffer: EditorBuffer;
   /**
    * Takes over what changed on disk; undefined when the file may be written,
-   * "unreadable" when it must be left alone. Asks about a version the user put
-   * off only when `mayAskAgain` is set.
+   * "unreadable" when it must be left alone, "moved" when it has a new path.
+   * Asks about a version the user put off only when `mayAskAgain` is set.
    */
-  reconcile: (mayAskAgain: boolean) => Promise<FollowUp | "unreadable" | undefined>;
+  reconcile: (mayAskAgain: boolean) => Promise<FollowUp | "unreadable" | "moved" | undefined>;
   openQuestion: () => Promise<boolean> | null;
+  /** Remembers which file is at `path`, the one of the open document. */
+  noteFile: (path: string) => Promise<void>;
 };
 
 /**
@@ -101,6 +103,7 @@ export function bindSaving(deps: SavingDeps): Saving {
     reportedFailure = null;
     if (buffer.generation() === draft.generation) {
       store.set(recordSnapshot(store.get(), path, draft.text));
+      await deps.noteFile(path);
     }
     return () => true;
   };
@@ -118,12 +121,15 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Writes the open document back to its own file, as a queue step, unless that
    * file changed on disk since the last save or cannot be read; then that is
    * settled or reported instead. An autosave leaves a conflict alone that the
-   * user put off.
+   * user put off. A renamed file is saved in a step under its new path.
    */
   const writeBack = async (origin: WriteOrigin): Promise<FollowUp> => {
     const settled = await deps.reconcile(origin === "user");
     if (typeof settled === "function") {
       return settled;
+    }
+    if (settled === "moved") {
+      return () => runStep(deps, openPath, () => writeBack(origin));
     }
     const path = store.get().path;
     if (path === null) {

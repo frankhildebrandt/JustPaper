@@ -31,6 +31,7 @@
     "allow-windows",
     "allow-grant-document-access",
     "allow-is-file-there",
+    "allow-find-document",
     "allow-wait-for-access",
     "allow-assistant",
     "allow-spelling",

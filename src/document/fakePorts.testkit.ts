@@ -116,6 +116,12 @@ export function createFakeFileSystem(
       const file = files.get(found)!;
       return { isSymlink: file.symlink === true, ino: file.ino, dev: 1, mode: file.mode };
     },
+    findRenamed: async (path, { ino }) => {
+      const folder = (file: string): string => file.slice(0, file.lastIndexOf("/"));
+      const names = key(path) === undefined ? [...files.keys()] : [key(path)!];
+      const found = names.find((name) => files.get(name)!.ino === ino && folder(name) === folder(path));
+      return found === undefined || found === path ? null : found;
+    },
     mkdir: async () => undefined,
     rename: async (from, to) => {
       const source = key(from);

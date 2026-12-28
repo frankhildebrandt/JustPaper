@@ -1,13 +1,11 @@
 import { applyFileGone, isDirty } from "../documentSession";
 import { baseName } from "../projectPath";
 import type { EditorBuffer } from "./editorBuffer";
+import { isFileSeen } from "./fileSeen";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
 import type { SessionStore } from "./sessionStore";
 import type { WriteQueue } from "./writeQueue";
-
-const LOOK_FOR_MS = 1000;
-const LOOK_AGAIN_MS = 100;
 
 export type LeaveRequest = {
   /** Whether no later request has taken the place of this one. */
@@ -36,43 +34,23 @@ type LeavingDeps = {
   buffer: EditorBuffer;
   queue: WriteQueue;
   saving: Saving;
+  /** Goes on with the new path of a file that is gone; false when it has none. */
+  followRename: () => Promise<boolean>;
 };
-
-const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Guards the open text when it is replaced: unsaved changes are asked about,
  * and so is a file deleted outside the app, which leaves the only copy in the
  * editor.
  */
-export function bindLeaving({ store, fs, dialogs, buffer, queue, saving }: LeavingDeps): Leaving {
+export function bindLeaving(deps: LeavingDeps): Leaving {
+  const { store, fs, dialogs, buffer, queue, saving } = deps;
   let latestRequest: LeaveRequest | undefined;
 
   const startRequest = (): LeaveRequest => {
     const request: LeaveRequest = { isLatest: () => request === latestRequest };
     latestRequest = request;
     return request;
-  };
-
-  /**
-   * Looks for the open file for a second at most, as some programs delete it to
-   * save it anew. No answer counts as not seen.
-   */
-  const isFileSeen = async (): Promise<boolean> => {
-    const { path } = store.get();
-    let isOver = false;
-    const look = async (): Promise<boolean> => {
-      while (!isOver) {
-        if (path === null || (await fs.isThere(path).catch(() => false))) {
-          return true;
-        }
-        await pause(LOOK_AGAIN_MS);
-      }
-      return false;
-    };
-    const isSeen = await Promise.race([look(), pause(LOOK_FOR_MS)]);
-    isOver = true;
-    return isSeen === true;
   };
 
   const isDecided = (request: LeaveRequest): boolean => request.decided === buffer.revision();
@@ -154,8 +132,9 @@ export function bindLeaving({ store, fs, dialogs, buffer, queue, saving }: Leavi
         return false;
       }
       const outcome = await queue.run(async () => {
-        const needsFile = isCurrent() && isReplaced() && !isDecided(request);
-        const isMissing = needsFile && !(await isFileSeen());
+        const { path } = store.get();
+        const needsFile = path !== null && isCurrent() && isReplaced() && !isDecided(request);
+        const isMissing = needsFile && !(await isFileSeen(fs, path)) && !(await deps.followRename());
         if (!isCurrent()) {
           return "changed";
         }

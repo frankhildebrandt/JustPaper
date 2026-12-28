@@ -17,3 +17,8 @@ commands.allow = ["is_file_there"]
 identifier = "allow-wait-for-access"
 description = "Wait until the system lets the app use a file or folder."
 commands.allow = ["wait_for_access"]
+
+[[permission]]
+identifier = "allow-find-document"
+description = "Find the open document again after it was renamed in its folder."
+commands.allow = ["find_document"]

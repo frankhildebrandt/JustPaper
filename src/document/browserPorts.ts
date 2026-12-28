@@ -27,6 +27,7 @@ export function createBrowserPorts(): DocumentPorts {
       exists: async () => false,
       isThere: async () => false,
       lstat: unavailable,
+      findRenamed: async () => null,
       mkdir: unavailable,
       rename: unavailable,
       watch: unavailable,

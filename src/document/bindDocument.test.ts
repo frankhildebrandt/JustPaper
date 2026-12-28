@@ -609,7 +609,9 @@ describe("bindDocument: saving over a file changed outside the app", () => {
     const h = await harness({ [PATH]: "base" });
     await openFile(h, PATH);
     h.ports.fs.files.delete(PATH);
-    expect(await h.doc.save()).toBe(true);
+    const saving = h.doc.save();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await saving).toBe(true);
     expect(h.ports.dialogs.conflictsAsked).toEqual([]);
     expect(diskText(h)).toBe("base");
   });

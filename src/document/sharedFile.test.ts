@@ -126,7 +126,7 @@ it("refuses a name that another window is writing to", async () => {
   first.content.type("first");
   const write = first.ports.fs.gate(`${PATH}${ATOMIC_TEMP_SUFFIX}`);
   const saving = first.doc.save();
-  await settle();
+  await vi.advanceTimersByTimeAsync(1000);
   const naming = second.doc.rename("a");
   await settle();
   write.release();

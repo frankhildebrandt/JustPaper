@@ -26,6 +26,11 @@ export type FileSystemPort = {
   /** Whether a file is seen at `path`; may take long on a drive that is gone. */
   isThere: (path: string) => Promise<boolean>;
   lstat: (path: string) => Promise<FileInfo>;
+  /**
+   * The new path of a file that was renamed within its folder; null when there is
+   * none. While something is at `path`, only the case of its name can be new.
+   */
+  findRenamed: (path: string, file: FileInfo) => Promise<string | null>;
   mkdir: (path: string) => Promise<void>;
   rename: (from: string, to: string) => Promise<void>;
   watch: (

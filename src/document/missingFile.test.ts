@@ -10,7 +10,7 @@ async function opened(): Promise<Harness> {
   return h;
 }
 
-/** Changes the file outside the app: other text, or null to delete it. */
+/** Changes the file outside the app, other text or null to delete it, and lets it be looked for. */
 async function changeOutside(h: Harness, text: string | null): Promise<void> {
   if (text === null) {
     h.ports.fs.files.delete(PATH);
@@ -18,7 +18,7 @@ async function changeOutside(h: Harness, text: string | null): Promise<void> {
     h.ports.fs.files.set(PATH, { text, ino: 99, mode: 0o100644 });
   }
   h.ports.fs.emit(PATH);
-  await settle();
+  await vi.advanceTimersByTimeAsync(1000);
 }
 
 beforeEach(() => void vi.useFakeTimers());
