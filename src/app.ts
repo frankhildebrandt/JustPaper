@@ -408,6 +408,7 @@ function installStartHint(
       { text: "Ordner öffnen", shortcut: label("Shift+CmdOrCtrl+O"), run: () => void paperDoc.openFolder() },
       { text: "Datei im Projekt suchen", shortcut: label("CmdOrCtrl+P"), run: project.quickOpen },
     ],
+    focusText: editor.focus,
   });
 }
 
