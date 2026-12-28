@@ -4,6 +4,8 @@ export type Decision = {
   accepted: boolean;
   passage: string;
   suggestion: string;
+  /** Whether the suggestion goes on after the passage instead of replacing it. */
+  continues?: boolean;
 };
 
 const HEADING = "## Entscheidungen";
@@ -44,11 +46,20 @@ function withoutOuterBlanks(lines: readonly string[]): readonly string[] {
   return lines.filter((_, index) => lines.slice(0, index + 1).some(isWritten) && lines.slice(index).some(isWritten));
 }
 
-function decisionLine({ accepted, passage, suggestion }: Decision): string {
-  return `- ${accepted ? "Übernommen" : "Abgelehnt"}: ${quoted(passage)} → ${quoted(suggestion)}`;
+function decisionLine({ accepted, passage, suggestion, continues }: Decision): string {
+  const change = continues ? `${quoted(passage, lastWords)} weiter mit` : `${quoted(passage)} →`;
+  return `- ${accepted ? "Übernommen" : "Abgelehnt"}: ${change} ${quoted(suggestion)}`;
 }
 
-function quoted(text: string): string {
+function quoted(text: string, shorten = firstLetters): string {
   const line = text.trim().replace(/\s*\n\s*/g, " / ");
-  return `„${line.length > MAX_QUOTE ? `${line.slice(0, MAX_QUOTE)} …` : line}“`;
+  return `„${line.length > MAX_QUOTE ? shorten(line) : line}“`;
+}
+
+function firstLetters(line: string): string {
+  return `${line.slice(0, MAX_QUOTE)} …`;
+}
+
+function lastWords(line: string): string {
+  return `… ${line.slice(-MAX_QUOTE).replace(/^\S*\s+/, "")}`;
 }
