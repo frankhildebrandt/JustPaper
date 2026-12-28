@@ -15,8 +15,9 @@ export type AssistantAccount = {
 };
 
 /**
- * Follows whether Codex is ready for the access chosen in the settings. An
- * answer for an access that is no longer chosen is ignored.
+ * Follows whether Codex is ready for the access chosen in the settings. Only
+ * the answer to the latest question counts, and none once a sign-in started or
+ * the AI was turned off.
  */
 export function bindAccount(
   port: Pick<AssistantPort, "account" | "signIn" | "signOut" | "cancel">,
@@ -25,6 +26,7 @@ export function bindAccount(
   let access = settings.get().assistant;
   let status: AccountStatus = "unknown";
   let problem: string | undefined;
+  let latest: Promise<AccountState> | undefined;
   const listeners = new Set<() => void>();
 
   const set = (next: AccountStatus, nextProblem?: string): void => {
@@ -36,16 +38,18 @@ export function bindAccount(
   };
 
   const load = async (afterProblem?: string): Promise<void> => {
-    const asked = access;
-    if (asked === "off") {
+    if (access === "off") {
+      latest = undefined;
       set("unknown");
       return;
     }
+    const asked = port.account(access);
+    latest = asked;
     try {
-      const state = await port.account(asked);
-      if (asked === access) set(state, afterProblem);
+      const state = await asked;
+      if (latest === asked) set(state, afterProblem);
     } catch (error) {
-      if (asked === access) set("unknown", failureText(error));
+      if (latest === asked) set("unknown", failureText(error));
     }
   };
 
@@ -76,6 +80,7 @@ export function bindAccount(
       if (status !== "signingIn") await load();
     },
     signIn: async (key) => {
+      latest = undefined;
       set("signingIn");
       await change((chosen) => port.signIn(chosen, key));
     },
