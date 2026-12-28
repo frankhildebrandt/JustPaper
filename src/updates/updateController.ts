@@ -46,6 +46,7 @@ export type UpdateController = {
  * throws into the editor. Unsaved work lands before installing, because the
  * Windows installer quits the app itself, and again before the relaunch, because
  * installing takes a while. Once installed, only the restart is left to do.
+ * Quitting waits for an installation that is already running.
  */
 export function createUpdateController(
   ports: UpdatePorts,
@@ -55,6 +56,7 @@ export function createUpdateController(
   let pending: AvailableUpdate | null = null;
   let declinedVersion: string | null = null;
   let working = false;
+  let installing: Promise<void> | null = null;
   const listeners = new Set<(status: UpdateStatus) => void>();
 
   const setStatus = (next: UpdateStatus): void => {
@@ -82,6 +84,17 @@ export function createUpdateController(
     return true;
   };
 
+  /** Runs the installer, or joins it when it is already running. */
+  const runInstaller = (update: AvailableUpdate, options: InstallOptions): Promise<void> => {
+    installing ??= update
+      .install(options)
+      .then(() => setStatus({ kind: "installed", version: update.version }))
+      .finally(() => {
+        installing = null;
+      });
+    return installing;
+  };
+
   const install = async (update: AvailableUpdate): Promise<void> => {
     if (status.kind !== "ready" && !(await download(update))) {
       return;
@@ -90,12 +103,11 @@ export function createUpdateController(
       return;
     }
     try {
-      await update.install({ relaunch: true });
+      await runInstaller(update, { relaunch: true });
     } catch (error) {
       fail(error);
       return;
     }
-    setStatus({ kind: "installed", version: update.version });
     await restart();
   };
 
@@ -177,14 +189,10 @@ export function createUpdateController(
         }
       }),
     installOnQuit: async () => {
-      if (pending === null || status.kind !== "ready" || !policy.autoInstall()) {
-        return;
+      const isDue = installing !== null || (status.kind === "ready" && policy.autoInstall());
+      if (pending !== null && isDue) {
+        await runInstaller(pending, { relaunch: false }).catch(() => undefined);
       }
-      const { version } = pending;
-      await pending.install({ relaunch: false }).then(
-        () => setStatus({ kind: "installed", version }),
-        () => undefined,
-      );
     },
   };
 }

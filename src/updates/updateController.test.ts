@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AvailableUpdate, UpdatePorts } from "./updateController";
 import { createUpdateController } from "./updateController";
 import type { UpdateStatus } from "./updateStatus";
@@ -171,6 +171,32 @@ describe("an installed update", () => {
     await updates.installOnQuit();
     expect(p.log).toEqual(["download", "install on quit"]);
     expect(updates.status()).toEqual({ kind: "installed", version: "0.4.0" });
+  });
+
+  it.each([true, false])("is waited for, not installed twice, when the app quits meanwhile (auto-install: %s)", async (auto) => {
+    let finish = (): void => undefined;
+    const p = ports({
+      check: async () =>
+        fakeUpdate(p.log, {
+          install: () => {
+            p.log.push("install");
+            return new Promise((resolve) => (finish = resolve));
+          },
+        }),
+      prepareToQuit: async () => true,
+    });
+    const updates = controller(p, auto);
+    await updates.check("manual");
+    const installing = updates.installNow();
+    await vi.waitFor(() => expect(p.log).toContain("install"));
+    const quitting = updates.installOnQuit().then(() => p.log.push("quit"));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(p.log).toEqual(["download", "install"]);
+    finish();
+    await Promise.all([installing, quitting]);
+    expect(p.log.filter((entry) => entry === "install")).toHaveLength(1);
+    expect(updates.status().kind).toBe("installed");
   });
 
   it("stays installed when the restart fails", async () => {
