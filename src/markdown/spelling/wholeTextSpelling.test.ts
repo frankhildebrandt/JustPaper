@@ -112,13 +112,15 @@ it("keeps the mark of a word that the writer types in front of", async () => {
 
 it("keeps the text out of every element that draws a line", async () => {
   const { editor, marked, parent, view } = mountSpelling(
-    "- [x] Ein Fexxler ist halt erledigt.\n\nEin [Fexxler halt](https://example.com) wie der Fexxler.",
+    "- [x] Ein Fexxler ist halt erledigt.\n\nEin [Fexxler halt](https://example.com) wie der Fexxler.\n\n" +
+      "This are a test.\n\nTexxt",
   );
   editor.setWritingAid("fillerWords", true);
   editor.setWritingAid("repeatedWords", true);
   await settle();
-  expect(marked()).toContain("Fexxler");
-  for (const line of [".spelling-mark", ".style-filler", ".style-repeated", ".md-link", ".md-todo-done"]) {
+  expect(marked()).toEqual(["Fexxler", "Fexxler", "Fexxler", "Texxt"]);
+  expect(marked("grammar")).toEqual(["are"]);
+  for (const line of [".is-spelling", ".is-grammar", ".style-filler", ".style-repeated", ".md-link", ".md-todo-done"]) {
     const holders = Array.from(parent.querySelectorAll(line));
     const nodes = holders.flatMap(({ childNodes }) => Array.from(childNodes));
     expect(nodes, line).not.toEqual([]);
