@@ -38,7 +38,7 @@ function writtenWords(tr: Transaction): number {
   return isTyping(tr) ? Math.max(0, wordDifference(tr)) : 0;
 }
 
-/** Letters and Enter; Enter is the plain "input" event. */
+/** Letters and Enter; Enter is the plain "input" event, unless it continues a list. */
 function isTyping(tr: Transaction): boolean {
   return tr.isUserEvent("input.type") || tr.annotation(Transaction.userEvent) === "input";
 }

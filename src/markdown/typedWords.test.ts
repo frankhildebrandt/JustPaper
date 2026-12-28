@@ -79,6 +79,22 @@ it("follows a word that is split and joined", () => {
   expect(words()).toBe(1);
 });
 
+it("does not count the number that Enter puts in front of the next list item", () => {
+  const { editor, view, words } = mountCounter("1. ");
+  type(view, "Eins");
+  press(view, "Enter");
+  expect(editor.getDocument()).toBe("1. Eins\n2. ");
+  expect(words()).toBe(1);
+  undo(view);
+  expect(editor.getDocument()).toBe("1. Eins");
+  redo(view);
+  type(view, "Zwei");
+  press(view, "Enter");
+  press(view, "Enter");
+  expect(editor.getDocument()).toBe("1. Eins\n2. Zwei\n");
+  expect(words()).toBe(2);
+});
+
 it("never charges for typing over a selection", () => {
   const { editor, view, words } = mountCounter();
   type(view, "one two three");

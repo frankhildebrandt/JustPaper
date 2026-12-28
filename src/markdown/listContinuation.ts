@@ -37,7 +37,8 @@ function nextMarker(line: string): { length: number; next: string } | undefined 
 }
 
 /**
- * Enter continues Markdown lists, tasks, and quotes.
+ * Enter continues Markdown lists, tasks, and quotes. Its own user event tells
+ * the marker apart from what the writer typed.
  */
 export const continueListKey: KeyBinding = {
   key: "Enter",
@@ -57,7 +58,7 @@ export const continueListKey: KeyBinding = {
       changes: { from, to: line.from + edit.to, insert: edit.insert },
       selection: { anchor: from + edit.insert.length },
       scrollIntoView: true,
-      userEvent: "input",
+      userEvent: "input.list",
     });
     return true;
   },
