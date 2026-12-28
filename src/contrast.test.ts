@@ -7,12 +7,21 @@ const ACCENTS = ["blue", "orange", "red", "pink", "green"];
 type Color = number[];
 
 const css = readFileSync("src/paper.css", "utf8");
+const markdownCss = readFileSync("src/markdown.css", "utf8");
 const light = css.slice(css.indexOf(":root {"), css.indexOf("}"));
 const dark = css.slice(css.indexOf('[data-theme="dark"] {'));
 
+function rgb(hex: string): Color {
+  return [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16));
+}
+
 function hex(block: string, name: string): Color {
-  const [, value] = new RegExp(`--${name}: #(\\w{6});`).exec(block)!;
-  return [0, 2, 4].map((at) => parseInt(value.slice(at, at + 2), 16));
+  return rgb(new RegExp(`--${name}: #(\\w{6});`).exec(block)![1]);
+}
+
+/** The text color that the rule of `selector` sets. */
+function textColor(sheet: string, selector: string): string {
+  return new RegExp(`\\n\\${selector} \\{[^}]*\\n  color: ([^;]+);`).exec(sheet)![1];
 }
 
 /** How much of the first color `--name` mixes in. */
@@ -35,10 +44,12 @@ function contrast(text: Color, ground: Color): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-it.each([
+const THEMES = [
   { theme: "light", block: light },
   { theme: "dark", block: dark },
-])("keeps small print and accents readable on $theme paper", ({ block }) => {
+];
+
+it.each(THEMES)("keeps small print and accents readable on $theme paper", ({ block }) => {
   const paper = hex(block, "paper");
   const ink = hex(block, "ink");
   const segment = mix(ink, paper, 0.06);
@@ -49,6 +60,22 @@ it.each([
     expect(contrast(mix(ink, tinted, share("ink-soft")), tinted)).toBeGreaterThan(LEAST_CONTRAST);
     expect(contrast(mix(accent, ink, share("accent-text")), tinted)).toBeGreaterThan(LEAST_CONTRAST);
   }
+});
+
+it.each(THEMES)("keeps the titles of all callouts readable on $theme paper", ({ block }) => {
+  const paper = hex(block, "paper");
+  const ink = hex(block, "ink");
+  const part = Number(/(\d+)%/.exec(textColor(markdownCss, ".md-callout-title"))?.[1] ?? 100) / 100;
+  const own = [...markdownCss.matchAll(/--callout-color: #(\w{6});/g)].map(([, value]) => rgb(value));
+  const quote = mix(ink, paper, 0.55);
+  expect(own).toHaveLength(6);
+  for (const color of [...own, quote, ...ACCENTS.map((name) => hex(block, `accent-${name}`))]) {
+    expect(contrast(mix(color, ink, part), mix(color, paper, 0.12))).toBeGreaterThan(LEAST_CONTRAST);
+  }
+});
+
+it("writes tags in the accent that is readable on a picked row", () => {
+  expect(textColor(css, ".tag-badge")).toBe("var(--accent-text)");
 });
 
 it("uses the pale ink for no text but the one out of focus", () => {
