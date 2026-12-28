@@ -45,6 +45,8 @@ export type ActionField = {
   buttonText: string;
   disabled?: boolean;
   run: () => void;
+  /** A second button, in front of the first one. */
+  other?: { buttonText: string; run: () => void };
 };
 
 /** A value that is handed over once and never shown again. */

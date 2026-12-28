@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { confirm } from "@tauri-apps/plugin-dialog";
 import { isTauriRuntime } from "../runtime";
 
 /** Who pays for the answers: the ChatGPT plan or an OpenAI API key. */
@@ -46,6 +47,14 @@ export type AssistantPort = {
   /** Replaces the profile; rejects if it is no longer the one that was `expected`. */
   writeStyle: (text: string, expected: string) => Promise<void>;
   openStyle: () => Promise<void>;
+  /** The writer's own instruction for the command called `title`; empty if there is none. */
+  readInstruction: (title: string) => Promise<string>;
+  /** Shows the instruction as a document, at first with the `builtIn` text. */
+  openInstruction: (title: string, builtIn: string) => Promise<void>;
+  /** Empties the writer's own instruction, so the built-in one applies again. */
+  resetInstruction: (title: string) => Promise<void>;
+  /** Asks the writer whether their own instruction may be deleted. */
+  confirmReset: (title: string) => Promise<boolean>;
 };
 
 const tauriPort: AssistantPort = {
@@ -58,6 +67,16 @@ const tauriPort: AssistantPort = {
   readStyle: () => invoke("read_style"),
   writeStyle: (text, expected) => invoke("write_style", { text, expected }),
   openStyle: () => invoke("open_style"),
+  readInstruction: (title) => invoke("read_instruction", { title }),
+  openInstruction: (title, builtIn) => invoke("open_instruction", { title, builtIn }),
+  resetInstruction: (title) => invoke("reset_instruction", { title }),
+  confirmReset: (title) =>
+    confirm(`Deine eigene Fassung von „${title}“ wird gelöscht. Danach gilt wieder die eingebaute.`, {
+      title: "JustPaper",
+      kind: "warning",
+      okLabel: "Zurücksetzen",
+      cancelLabel: "Behalten",
+    }),
 };
 
 const unavailable = (): Promise<never> => Promise.reject({ kind: "missing" } satisfies Failure);
@@ -72,6 +91,10 @@ const browserPort: AssistantPort = {
   readStyle: async () => "",
   writeStyle: async () => undefined,
   openStyle: async () => undefined,
+  readInstruction: async () => "",
+  openInstruction: async () => undefined,
+  resetInstruction: async () => undefined,
+  confirmReset: async () => false,
 };
 
 export function createAssistantPort(): AssistantPort {

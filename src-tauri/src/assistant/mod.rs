@@ -1,6 +1,8 @@
 mod answer;
 mod codex;
+mod documents;
 mod failure;
+pub mod instructions;
 mod model;
 pub mod style;
 

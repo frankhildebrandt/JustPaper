@@ -2,21 +2,28 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { AccountStatus, AssistantAccount } from "../assistant/account";
 import type { Model } from "../assistant/assistantPort";
+import type { InstructionName } from "../assistant/instructions";
 import { DEFAULT_SETTINGS, type AppSettings, type AssistantMode } from "../settings";
 import { assistantSection } from "./assistantSection";
 import { renderSettings } from "./renderSettings";
 
 afterEach(() => void vi.restoreAllMocks());
 
-type Extras = { problem?: string; models?: Model[]; failed?: boolean; saved?: Partial<AppSettings> };
+type Extras = { problem?: string; models?: Model[]; failed?: boolean; own?: InstructionName; instructionProblem?: string; saved?: Partial<AppSettings> };
 
-function render(assistant: AssistantMode, status: AccountStatus, { problem, models, failed = false, saved }: Extras = {}) {
+function render(assistant: AssistantMode, status: AccountStatus, { problem, models, failed = false, own, instructionProblem, saved }: Extras = {}) {
   const root = document.createElement("div");
   const signIn = vi.fn(async () => undefined);
   const account = { status: () => status, problem: () => problem, signIn } as unknown as AssistantAccount;
   const settings = { get: () => ({ ...DEFAULT_SETTINGS, ...saved, assistant }), update: vi.fn() };
   const catalog = { models: () => models, failed: () => failed };
-  const section = assistantSection({ settings, account, catalog, openStyle: () => undefined });
+  const instructions = {
+    isOwn: (name: InstructionName) => name === own,
+    problem: () => instructionProblem,
+    open: vi.fn(async () => undefined),
+    reset: vi.fn(async () => undefined),
+  };
+  const section = assistantSection({ settings, account, catalog, instructions, openStyle: () => undefined });
   renderSettings(root, [section], { activeId: section.id, navigate: () => undefined, close: () => undefined });
   const select = (id: string): HTMLSelectElement => root.querySelector<HTMLSelectElement>(`select[data-focus="${id}"]`)!;
   const texts = (id: string): (string | null)[] => [...select(id).options].map(({ text }) => text);
@@ -24,7 +31,7 @@ function render(assistant: AssistantMode, status: AccountStatus, { problem, mode
     select(id).value = value;
     select(id).dispatchEvent(new Event("change"));
   };
-  return { root, signIn, select, texts, pick, update: settings.update };
+  return { root, signIn, select, texts, pick, instructions, update: settings.update };
 }
 
 const MODELS: Model[] = [
@@ -91,6 +98,28 @@ it("stays automatic when Codex names no models", () => {
 
 it.each(["off", "subscription"] as const)("offers no model before the sign-in (%s)", (mode) => {
   expect(render(mode, "signedOut").root.querySelector("select")).toBeNull();
+});
+
+it("shows which instructions are the writer's own and offers a way back only for those", () => {
+  const { root, instructions } = render("subscription", "signedIn", { own: "check" });
+  const row = (name: string): HTMLElement => root.querySelector<HTMLElement>(`[data-focus="instruction-${name}"]`)!.closest(".settings-row")!;
+  const buttons = (name: string): HTMLButtonElement[] => [...row(name).querySelectorAll("button")];
+  expect(row("improve").textContent).toBe("Stelle verbessernEingebautBearbeiten");
+  expect(row("check").textContent).toBe("Fakten prüfenEigene FassungZurücksetzenBearbeiten");
+  buttons("improve")[0].click();
+  expect(instructions.open).toHaveBeenCalledWith("improve");
+  buttons("check")[0].click();
+  expect(instructions.reset).toHaveBeenCalledWith("check");
+});
+
+it("shows below the instructions that one of them could not be opened", () => {
+  const { root } = render("subscription", "signedIn", { instructionProblem: "Sie lässt sich nicht öffnen." });
+  const groups = [...root.querySelectorAll(".settings-group")].map(({ textContent }) => textContent ?? "");
+  expect(groups.find((text) => text.includes("Stelle verbessern"))).toContain("Das hat nicht geklapptSie lässt sich nicht öffnen.");
+});
+
+it("shows no instructions while the AI is off", () => {
+  expect(render("off", "unknown").root.textContent).not.toContain("Anweisungen");
 });
 
 it("leaves the model to Codex again when the access changes", () => {

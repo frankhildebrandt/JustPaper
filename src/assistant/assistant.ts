@@ -6,6 +6,7 @@ import { readClaims, readLesson, readSuggestions, type Source } from "./answers"
 import { asFailure, failureText, type AssistantAnswer, type AssistantPort, type AssistantRequest } from "./assistantPort";
 import { contextAt } from "./continuation";
 import { footnoteChanges } from "./footnote";
+import { INSTRUCTIONS, instructionFor, type InstructionName } from "./instructions";
 import type { AssistantPanel, NoticeOptions } from "./panel";
 import { partSaying, passageAt, trimmed, type Passage } from "./passage";
 import { checkRequest, continueRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
@@ -168,14 +169,28 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     });
   };
 
-  const research = async (title: string, request: (text: string) => AssistantRequest): Promise<void> => {
+  /** Brings back the profile from before the assistant `learned` another one. */
+  const restoreStyle = async (previous: string, learned: string): Promise<void> => {
+    panel.close();
+    try {
+      await port.writeStyle(previous, learned);
+    } catch (error) {
+      interrupt({ title: "Stilprofil", text: failureText(error) });
+    }
+  };
+
+  const research = async (
+    name: InstructionName,
+    request: (instruction: string, text: string) => AssistantRequest,
+  ): Promise<void> => {
+    const { title } = INSTRUCTIONS[name];
     const passage = takePassage(title);
     if (passage === undefined) {
       return;
     }
     await ask(
       title,
-      async () => request(passage.text),
+      async () => request(await instructionFor(name, port), passage.text),
       (answer, _isCurrent, place) => {
         const claims = readClaims(answer);
         if (claims.length === 0) {
@@ -194,20 +209,20 @@ export function createAssistant(deps: AssistantDeps): Assistant {
 
   return {
     improve: async () => {
-      const title = "Stelle verbessern";
+      const { title } = INSTRUCTIONS.improve;
       const passage = takePassage(title);
       if (passage === undefined) {
         return;
       }
       await ask(
         title,
-        async () => improveRequest(passage.text, await port.readStyle()),
+        async () => improveRequest(await instructionFor("improve", port), passage.text, await port.readStyle()),
         (answer, _isCurrent, place) => showSuggestions(passage.text, place, readSuggestions(answer, passage.text)),
         passage,
       );
     },
     continueText: async () => {
-      const title = "Fortsetzung vorschlagen";
+      const { title } = INSTRUCTIONS.continue;
       const { to } = editor.getSelection();
       const context = contextAt(editor.getDocument(), to);
       const { before } = context;
@@ -217,15 +232,15 @@ export function createAssistant(deps: AssistantDeps): Assistant {
       }
       await ask(
         title,
-        async () => continueRequest(context, await port.readStyle()),
+        async () => continueRequest(await instructionFor("continue", port), context, await port.readStyle()),
         (answer, _isCurrent, place) => showSuggestions(before, place, readSuggestions(answer, before), true),
         { from: to, to },
       );
     },
-    check: () => research("Fakten prüfen", checkRequest),
-    findSources: () => research("Quellen suchen", sourcesRequest),
+    check: () => research("check", checkRequest),
+    findSources: () => research("sources", sourcesRequest),
     learn: async () => {
-      const title = "Stil lernen";
+      const { title } = INSTRUCTIONS.learn;
       const source = editor.getDocument();
       const { from, to } = editor.getSelection();
       const { text } = trimmed(source, from === to ? { from: 0, to: source.length } : { from, to });
@@ -237,7 +252,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
         title,
         async () => {
           known = await port.readStyle();
-          return learnRequest(text, known);
+          return learnRequest(await instructionFor("learn", port), text, known);
         },
         async (answer, isCurrent) => {
           const { profile, summary } = readLesson(answer);
@@ -246,7 +261,10 @@ export function createAssistant(deps: AssistantDeps): Assistant {
           panel.showNotice({
             title: "Stilprofil aktualisiert",
             text: summary,
-            actions: [{ text: "Ansehen", run: () => void port.openStyle() }],
+            actions: [
+              { text: "Ansehen", run: () => void port.openStyle() },
+              { text: "Zurücknehmen", run: () => void restoreStyle(known, profile) },
+            ],
           });
         },
       );

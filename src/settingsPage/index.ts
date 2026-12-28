@@ -1,6 +1,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 import type { AssistantAccount } from "../assistant/account";
 import type { AssistantPort } from "../assistant/assistantPort";
+import { bindInstructions } from "../assistant/instructions";
 import { bindModels } from "../assistant/models";
 import { isTauriRuntime } from "../runtime";
 import type { SettingsBinding } from "../settings";
@@ -17,6 +18,8 @@ type SettingsPageDeps = {
   updates: UpdateController;
   account: AssistantAccount;
   port: AssistantPort;
+  /** Runs `listener` whenever the window gets the focus. */
+  onFocus: (listener: () => void) => void;
   onClose: () => void;
 };
 
@@ -29,25 +32,33 @@ export function installSettingsPage(deps: SettingsPageDeps): SettingsPage {
   let version = "…";
   const refreshAssistant = (): void => page.refresh(ASSISTANT_SECTION);
   const catalog = bindModels(port, settings, account, refreshAssistant);
-  const loadAssistant = (): void => {
+  const instructions = bindInstructions(port, refreshAssistant);
+  const loadInstructions = (): void => {
+    if (page.shows(ASSISTANT_SECTION)) void instructions.load();
+  };
+  const loadModels = (): void => {
     if (page.shows(ASSISTANT_SECTION)) void catalog.load();
   };
   const page = bindSettingsPage(deps.root, {
     sections: () => [
       writingSection(settings),
-      assistantSection({ settings, account, catalog, openStyle: () => void port.openStyle() }),
+      assistantSection({ settings, account, catalog, instructions, openStyle: () => void port.openStyle() }),
       appearanceSection(settings),
       updatesSection({ settings, updates, version }),
     ],
     background: deps.background,
-    onShow: loadAssistant,
+    onShow: () => {
+      loadModels();
+      loadInstructions();
+    },
     onClose: deps.onClose,
   });
   settings.onChange(() => page.refresh());
+  deps.onFocus(loadInstructions);
   updates.onStatusChange(() => page.refresh(UPDATES_SECTION));
   account.onChange(() => {
     refreshAssistant();
-    loadAssistant();
+    loadModels();
   });
   void readAppVersion().then((installed) => {
     version = installed;

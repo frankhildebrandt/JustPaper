@@ -11,6 +11,8 @@ import { UPDATES_SECTION } from "./updatesSection";
 
 function install(accountStatus: AccountStatus) {
   const root = document.createElement("div");
+  const readInstruction = vi.fn(async (_title: string) => "");
+  let focus = (): void => undefined;
   const models = vi.fn(async (): Promise<Model[]> => []);
   let accountChanged = (): void => undefined;
   let status: UpdateStatus = { kind: "idle" };
@@ -35,7 +37,10 @@ function install(accountStatus: AccountStatus) {
         accountChanged = listener;
       },
     } as unknown as AssistantAccount,
-    port: { models } as unknown as AssistantPort,
+    port: { models, readInstruction } as unknown as AssistantPort,
+    onFocus: (listener) => {
+      focus = listener;
+    },
     onClose: () => undefined,
   });
   const download = (progress: number): void => {
@@ -43,7 +48,7 @@ function install(accountStatus: AccountStatus) {
     report(status);
   };
 
-  return { root, page, models, download, accountChanged: () => accountChanged() };
+  return { root, page, models, readInstruction, focus: () => focus(), download, accountChanged: () => accountChanged() };
 }
 
 it("redraws without emptying the API key that is being typed", () => {
@@ -73,4 +78,18 @@ it("asks Codex for its models only while the AI section is shown", () => {
   page.open(ASSISTANT_SECTION);
   expect(models).toHaveBeenCalledOnce();
   page.close();
+});
+
+it("sees an instruction that was changed in another window", async () => {
+  const { root, page, readInstruction, focus } = install("signedOut");
+  page.open(ASSISTANT_SECTION);
+  root.querySelector<HTMLInputElement>(".settings-secret")!.value = "sk-half";
+  readInstruction.mockResolvedValue("Nur knapper.");
+  focus();
+  await vi.waitFor(() => expect(root.textContent).toContain("Eigene Fassung"));
+  expect(root.querySelector<HTMLInputElement>(".settings-secret")!.value).toBe("sk-half");
+  page.close();
+  readInstruction.mockClear();
+  focus();
+  expect(readInstruction).not.toHaveBeenCalled();
 });

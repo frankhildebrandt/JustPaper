@@ -27,7 +27,7 @@ function mount(marked: string, texts: string[], { path = "rede.md", mode = "subs
     text: JSON.stringify({ note: "Es geht nach vorn.", suggestions }),
     found: [],
   }));
-  const port = { ask, cancel: vi.fn(), readStyle: async () => style, writeStyle: async (text: string) => void (style = text) };
+  const port = { ask, cancel: vi.fn(), readStyle: async () => style, readInstruction: async () => "", writeStyle: async (text: string) => void (style = text) };
   const openSettings = vi.fn();
   const { continueText } = createAssistant({
     editor,
