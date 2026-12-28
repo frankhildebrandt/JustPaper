@@ -13,6 +13,10 @@
 
 .word-panel-query {
   flex: 0 1 16em;
+}
+
+.word-panel-query,
+.rhyme-input {
   min-width: 8em;
   padding: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);

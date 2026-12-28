@@ -125,3 +125,59 @@
     animation: none;
   }
 }
+
+/* The form for rhymes: names on the left, choices on the right. */
+
+.rhyme-form {
+  --settings-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --ink-muted: color-mix(in srgb, var(--ink) 68%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.rhyme-passage {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rhyme-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.rhyme-label {
+  flex: 0 0 104px;
+}
+
+.rhyme-input {
+  flex: 1 1 200px;
+}
+
+.rhyme-input.is-short {
+  flex: 0 1 164px;
+}
+
+.rhyme-input[aria-invalid="true"] {
+  border-color: var(--accent-red);
+}
+
+.rhyme-hint {
+  color: var(--accent-red);
+}
+
+/* The radio button is invisible, but it takes the clicks and shows the focus. */
+.rhyme-choice {
+  position: relative;
+}
+
+.rhyme-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border-radius: inherit;
+  appearance: none;
+}

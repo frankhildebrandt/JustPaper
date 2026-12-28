@@ -1,4 +1,5 @@
 import type { Access, Effort } from "./assistant/assistantPort";
+import { parseScheme } from "./assistant/rhymeOrder";
 import type { HighlightMode } from "./highlightMode";
 import type { Choice } from "./menu/spec";
 import {
@@ -9,6 +10,8 @@ import {
   EFFORT_CHOICES,
   FONT_CHOICES,
   HIGHLIGHT_CHOICES,
+  RHYME_PURITY_CHOICES,
+  RHYME_SYLLABLE_CHOICES,
   VIEW_CHOICES,
 } from "./settingsChoices";
 import type { ViewMode } from "./viewMode";
@@ -22,6 +25,12 @@ export type AssistantMode = "off" | Access;
 
 /** How long the AI thinks; empty leaves it to JustPaper. */
 export type AssistantEffort = Effort | "";
+
+/** How many syllables rhyme, from the stressed vowel on; 4 stands for more as well. */
+export type RhymeSyllables = 1 | 2 | 3 | 4;
+
+/** The loosest rhymes that will do: pure, off by a sound, or only alike in their vowels. */
+export type RhymePurity = "pure" | "rough" | "vowels";
 
 export type AppSettings = {
   fontSize: FontSize;
@@ -52,6 +61,11 @@ export type AppSettings = {
   /** The name of a model; empty leaves it to Codex. */
   assistantModel: string;
   assistantEffort: AssistantEffort;
+  /** The last choices for putting a passage into rhyme; an empty scheme leaves it to the AI. */
+  rhymeScheme: string;
+  innerRhymes: boolean;
+  rhymeSyllables: RhymeSyllables;
+  rhymePurity: RhymePurity;
   autoCheckUpdates: boolean;
   autoInstallUpdates: boolean;
 };
@@ -78,6 +92,10 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   assistant: "off",
   assistantModel: "",
   assistantEffort: "",
+  rhymeScheme: "",
+  innerRhymes: false,
+  rhymeSyllables: 2,
+  rhymePurity: "rough",
   autoCheckUpdates: true,
   autoInstallUpdates: false,
 };
@@ -126,6 +144,10 @@ function loadSettings(): AppSettings {
     assistant: storedChoice(saved.assistant, ASSISTANT_CHOICES, defaults.assistant),
     assistantModel: typeof saved.assistantModel === "string" ? saved.assistantModel : defaults.assistantModel,
     assistantEffort: storedChoice(saved.assistantEffort, EFFORT_CHOICES, defaults.assistantEffort),
+    rhymeScheme: (typeof saved.rhymeScheme === "string" && parseScheme(saved.rhymeScheme)) || defaults.rhymeScheme,
+    innerRhymes: storedBoolean(saved.innerRhymes, defaults.innerRhymes),
+    rhymeSyllables: storedChoice(saved.rhymeSyllables, RHYME_SYLLABLE_CHOICES, defaults.rhymeSyllables),
+    rhymePurity: storedChoice(saved.rhymePurity, RHYME_PURITY_CHOICES, defaults.rhymePurity),
     autoCheckUpdates: storedBoolean(saved.autoCheckUpdates, defaults.autoCheckUpdates),
     autoInstallUpdates: storedBoolean(saved.autoInstallUpdates, defaults.autoInstallUpdates),
   };

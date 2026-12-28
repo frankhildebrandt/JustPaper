@@ -9,6 +9,20 @@ export function passageAt(source: string, selection: SourceRange): Passage {
   return trimmed(source, range);
 }
 
+/**
+ * The same, but on a blank line it is the last paragraph in front of the caret,
+ * where lyrics often wait for the next line.
+ */
+export function passageBefore(source: string, selection: SourceRange): Passage {
+  const { from, to } = selection;
+  const isOnBlankLine = from === to && /(?:^|\n)[^\S\n]*$/.test(source.slice(0, from)) && /^[^\S\n]*(?:\n|$)/.test(source.slice(from));
+  if (!isOnBlankLine) {
+    return passageAt(source, selection);
+  }
+  const written = source.slice(0, from).trimEnd();
+  return passageAt(written, { from: written.length, to: written.length });
+}
+
 export function trimmed(source: string, { from, to }: SourceRange): Passage {
   const raw = source.slice(from, to);
   const text = raw.trim();

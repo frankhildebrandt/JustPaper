@@ -41,7 +41,7 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
             kind: "info",
             id: "assistant-privacy",
             label: "Was gesendet wird",
-            hint: "Nur auf deine Anfrage sendet JustPaper Text an OpenAI. Beim Lernen ist das deine Auswahl oder, wenn nichts markiert ist, der ganze Text. Bei einer Fortsetzung ist es der Text rund um den Cursor oder das Ende der Auswahl: höchstens 6.000 Zeichen davor und 1.000 dahinter. Sonst ist es die Auswahl oder der aktuelle Absatz. Dein Stilprofil wird beim Verbessern, Fortsetzen und Lernen mitgesendet, die Anweisung zum Befehl immer.",
+            hint: "Nur auf deine Anfrage sendet JustPaper Text an OpenAI. Beim Lernen ist das deine Auswahl oder, wenn nichts markiert ist, der ganze Text. Bei einer Fortsetzung ist es der Text rund um den Cursor oder das Ende der Auswahl: höchstens 6.000 Zeichen davor und 1.000 dahinter. Sonst ist es die Auswahl oder der aktuelle Absatz. Beim Reimen kommen dein Thema und deine Vorgaben dazu; auf einer leeren Zeile geht es um den Absatz davor. Dein Stilprofil wird beim Verbessern, Fortsetzen, Reimen und Lernen mitgesendet, die Anweisung zum Befehl immer.",
           },
         ],
       },

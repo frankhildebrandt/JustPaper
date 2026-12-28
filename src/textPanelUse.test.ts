@@ -79,18 +79,18 @@ it("leaves Escape to the link helper", async () => {
 
 it("opens no helper behind the settings", async () => {
   const run = vi.fn();
-  const assistant = { improve: run, continueText: run, check: run, findSources: run, learn: run } as unknown as Assistant;
+  const assistant = { improve: run, continueText: run, rhyme: run, check: run, findSources: run, learn: run } as unknown as Assistant;
   let isCovered = true;
   const commands = panelCommands({ rhymes: { open: run }, synonyms: { open: run }, assistant }, () => isCovered);
   const all = async () => {
     commands.openRhymes();
     commands.openSynonyms();
-    const { improve, continueText, check, findSources, learn } = commands.assistant;
-    await Promise.all([improve(), continueText(), check(), findSources(), learn()]);
+    const { improve, continueText, rhyme, check, findSources, learn } = commands.assistant;
+    await Promise.all([improve(), continueText(), rhyme(), check(), findSources(), learn()]);
   };
   await all();
   expect(run).not.toHaveBeenCalled();
   isCovered = false;
   await all();
-  expect(run).toHaveBeenCalledTimes(7);
+  expect(run).toHaveBeenCalledTimes(8);
 });

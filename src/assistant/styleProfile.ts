@@ -51,7 +51,8 @@ function decisionLine({ accepted, passage, suggestion, continues }: Decision): s
   return `- ${accepted ? "Übernommen" : "Abgelehnt"}: ${change} ${quoted(suggestion)}`;
 }
 
-function quoted(text: string, shorten = firstLetters): string {
+/** Quotes `text` in one line, cut where it gets long. */
+export function quoted(text: string, shorten = firstLetters): string {
   const line = text.trim().replace(/\s*\n\s*/g, " / ");
   return `„${line.length > MAX_QUOTE ? shorten(line) : line}“`;
 }

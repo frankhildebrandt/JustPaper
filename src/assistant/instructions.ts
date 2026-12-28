@@ -4,12 +4,14 @@ import check from "./instructions/check.md?raw";
 import continueText from "./instructions/continue.md?raw";
 import improve from "./instructions/improve.md?raw";
 import learn from "./instructions/learn.md?raw";
+import rhyme from "./instructions/rhyme.md?raw";
 import sources from "./instructions/sources.md?raw";
 
 /** What each command asks for. The title also names the file of the writer's own version. */
 export const INSTRUCTIONS = {
   improve: { title: "Stelle verbessern", builtIn: improve },
   continue: { title: "Fortsetzung vorschlagen", builtIn: continueText },
+  rhyme: { title: "In Reime bringen", builtIn: rhyme },
   check: { title: "Fakten prüfen", builtIn: check },
   sources: { title: "Quellen suchen", builtIn: sources },
   learn: { title: "Stil lernen", builtIn: learn },

@@ -10,6 +10,7 @@ export function assistantMenuSpec(assistant: Assistant, openSettings: () => void
     entries: [
       { kind: "action", id: "assistant-improve", text: "Stelle verbessern", accelerator: "Shift+CmdOrCtrl+E", run: () => void assistant.improve() },
       { kind: "action", id: "assistant-continue", text: "Fortsetzung vorschlagen", accelerator: "Shift+CmdOrCtrl+Enter", run: () => void assistant.continueText() },
+      { kind: "action", id: "assistant-rhyme", text: "In Reime bringen …", run: () => void assistant.rhyme() },
       { kind: "action", id: "assistant-check", text: "Fakten prüfen", accelerator: "Shift+CmdOrCtrl+B", run: () => void assistant.check() },
       { kind: "action", id: "assistant-sources", text: "Quellen suchen", run: () => void assistant.findSources() },
       separator,

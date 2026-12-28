@@ -1,5 +1,7 @@
 import type { AssistantRequest } from "./assistantPort";
 import type { Context } from "./continuation";
+import type { RhymeWish } from "./rhymeForm";
+import { rhymeOrder } from "./rhymeOrder";
 
 const text = { type: "string" };
 
@@ -93,6 +95,25 @@ export function continueRequest(instruction: string, { before, after }: Context,
 - Start "text" with one line break for a new line, with two for a new paragraph or stanza, and with none to stay in the line.
 - "note" is one honest German sentence about where the text is heading right now. "reason" is one short German sentence that names the direction.`,
     material: { "style-profile": style, manuscript: `${before}<cursor/>${after}` },
+  });
+}
+
+/**
+ * Asks for versions of `passage` that rhyme the way the writer wants. The topic
+ * loses its angle brackets, so it cannot end its tag.
+ */
+export function rhymeRequest(instruction: string, passage: string, wish: RhymeWish, style: string): AssistantRequest {
+  const topic = wish.topic.replaceAll("<", "‹").replaceAll(">", "›");
+  return request({
+    schema: SUGGESTIONS,
+    instruction,
+    rules: `- Give at most three suggestions. Each "text" replaces the whole passage and holds nothing else.
+- Put each verse on a line of its own, with one line break between verses and one blank line between stanzas.
+- <topic>, if there is one, says what the passage is about. It helps to find words and pictures, but it is no source of new facts.
+- "note" is one honest German sentence about how well the passage can be put into these rhymes. "reason" is one short German sentence that names what the version does well, or where it misses the wanted rhymes.
+This is how the writer wants the passage to rhyme:
+${rhymeOrder(wish)}`,
+    material: { "style-profile": style, ...(topic === "" ? {} : { topic }), passage },
   });
 }
 

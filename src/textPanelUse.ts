@@ -63,6 +63,7 @@ export function panelCommands(
       ...assistant,
       improve: unlessCovered(assistant.improve),
       continueText: unlessCovered(assistant.continueText),
+      rhyme: unlessCovered(assistant.rhyme),
       check: unlessCovered(assistant.check),
       findSources: unlessCovered(assistant.findSources),
       learn: unlessCovered(assistant.learn),

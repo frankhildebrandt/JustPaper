@@ -10,11 +10,16 @@ export type NoticeOptions = {
   actions?: PanelAction[];
 };
 
+/** How to show the versions, and what else to offer below them. */
+export type SuggestionView = { textOf?: (text: string) => HTMLElement; actions?: readonly PanelAction[] };
+
 export type AssistantPanel = {
   /** Shows that the assistant works on something. Closing the panel calls `cancel`. */
   showBusy: (title: string, cancel: () => void) => void;
   showNotice: (options: NoticeOptions) => void;
-  showSuggestions: (result: Suggestions, onPick: (index: number) => void, onReject: () => void) => void;
+  /** Asks for details before a request. */
+  showForm: (title: string, form: HTMLFormElement) => void;
+  showSuggestions: (result: Suggestions, onPick: (index: number) => void, onReject: () => void, view?: SuggestionView) => void;
   showClaims: (claims: readonly Claim[], onOpen: (source: Source) => void, onCite: (source: Source, claim: Claim) => void) => void;
   /** Runs `listener` whenever the panel closes or another helper takes its place. */
   onLeave: (listener: () => void) => void;
@@ -61,20 +66,21 @@ export function bindAssistantPanel(panel: TextPanel): AssistantPanel {
     showNotice: ({ title, text, actions }) => {
       show(title, [paragraph(text)], actions);
     },
-    showSuggestions: ({ note, suggestions }, onPick, onReject) => {
+    showForm: (title, form) => show(title, [form]),
+    showSuggestions: ({ note, suggestions }, onPick, onReject, { textOf = plainText, actions = [] } = {}) => {
       show(
         "Vorschläge",
         [
           paragraph(note),
           ...suggestions.map(({ text, reason }, index) =>
             card([
-              el("blockquote", { className: "assistant-text", text: text.trim() }),
+              textOf(text.trim()),
               el("p", { className: "assistant-detail", text: reason }),
               actionRow([{ text: "Übernehmen", run: () => onPick(index) }]),
             ]),
           ),
         ],
-        suggestions.length === 0 ? [] : [{ text: "Klingt nicht nach mir", run: onReject }],
+        [...(suggestions.length === 0 ? [] : [{ text: "Klingt nicht nach mir", run: onReject }]), ...actions],
       );
     },
     showClaims: (claims, onOpen, onCite) => {
@@ -82,7 +88,7 @@ export function bindAssistantPanel(panel: TextPanel): AssistantPanel {
         ...claims.map((claim) =>
           card([
             el("span", { className: `assistant-verdict is-${claim.verdict}`, text: VERDICTS[claim.verdict] }),
-            el("blockquote", { className: "assistant-text", text: claim.claim }),
+            plainText(claim.claim),
             el("p", { className: "assistant-detail", text: claim.explanation }),
             ...claim.sources.map((source) => sourceRow(source, onOpen, () => onCite(source, claim))),
           ]),
@@ -95,6 +101,10 @@ export function bindAssistantPanel(panel: TextPanel): AssistantPanel {
     },
     close: area.close,
   };
+}
+
+function plainText(text: string): HTMLElement {
+  return el("blockquote", { className: "assistant-text", text });
 }
 
 function paragraph(text: string): HTMLElement {
