@@ -1,5 +1,5 @@
 import type { AssistantAccount } from "./account";
-import type { Access, AssistantPort, Effort, Model } from "./assistantPort";
+import type { AssistantPort, Effort, Model } from "./assistantPort";
 import type { AppSettings, SettingsBinding } from "../settings";
 
 /** What nearly every model knows, for as long as Codex picks the model. */
@@ -17,18 +17,32 @@ export type ModelCatalog = {
 
 /**
  * Asks Codex which models the chosen access may use. A model or effort that is
- * gone from the list gives way to the automatic one.
+ * gone from the list gives way to the automatic one. A change of the access or
+ * its account forgets the list and any answer still on its way.
  */
 export function bindModels(
   port: Pick<AssistantPort, "models">,
-  settings: Pick<SettingsBinding, "get" | "update">,
-  account: Pick<AssistantAccount, "status">,
+  settings: Pick<SettingsBinding, "get" | "update" | "onChange">,
+  account: Pick<AssistantAccount, "status" | "onChange">,
   onChange: () => void,
 ): ModelCatalog {
-  let loaded: { access: Access; models?: Model[] } | undefined;
-  let loading: Access | undefined;
+  let access = settings.get().assistant;
+  let loaded: { models?: Model[] } | undefined;
+  let loading: Promise<Model[] | undefined> | undefined;
 
-  const current = () => (loaded?.access === settings.get().assistant ? loaded : undefined);
+  const forget = (): void => {
+    loaded = undefined;
+    loading = undefined;
+  };
+  settings.onChange((next) => {
+    if (next.assistant !== access) {
+      access = next.assistant;
+      forget();
+    }
+  });
+  account.onChange(() => {
+    if (account.status() !== "signedIn") forget();
+  });
 
   const adopt = (models: readonly Model[]): void => {
     const { assistantModel, assistantEffort } = settings.get();
@@ -39,20 +53,20 @@ export function bindModels(
   };
 
   return {
-    models: () => current()?.models,
-    failed: () => current() !== undefined && current()?.models === undefined,
+    models: () => loaded?.models,
+    failed: () => loaded !== undefined && loaded.models === undefined,
     load: async () => {
-      const access = settings.get().assistant;
-      if (access === "off" || access === loading || account.status() !== "signedIn") {
+      if (access === "off" || loading !== undefined || account.status() !== "signedIn") {
         return;
       }
-      loading = access;
-      const models = await port.models(access).catch(() => undefined);
+      const asked = port.models(access).catch(() => undefined);
+      loading = asked;
+      const models = await asked;
+      if (loading !== asked) {
+        return;
+      }
       loading = undefined;
-      if (access !== settings.get().assistant) {
-        return;
-      }
-      loaded = { access, models };
+      loaded = { models };
       if (models !== undefined) adopt(models);
       onChange();
     },
