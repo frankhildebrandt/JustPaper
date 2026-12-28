@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { popUpMenu, type MenuPoint, type PopUpEntry } from "../menu/popUpMenu";
-import { isTauriRuntime } from "../runtime";
+import { isMac, isTauriRuntime } from "../runtime";
 
 /** A passage the system marks, with positions inside the checked text. */
 export type SpellingIssue = {
@@ -35,5 +35,5 @@ const macPort: SpellingPort = {
  * issues on its own.
  */
 export function createSpellingPort(): SpellingPort | undefined {
-  return isTauriRuntime() && /Macintosh/.test(navigator.userAgent) ? macPort : undefined;
+  return isTauriRuntime() && isMac() ? macPort : undefined;
 }

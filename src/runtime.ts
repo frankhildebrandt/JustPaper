@@ -6,7 +6,7 @@ export function isTauriRuntime(): boolean {
 }
 
 /**
- * Returns whether the app runs on macOS, whose menus show shortcuts as symbols.
+ * Returns whether the app runs on macOS.
  */
 export function isMac(userAgent: string = typeof navigator !== "undefined" ? navigator.userAgent : ""): boolean {
   return /Macintosh/i.test(userAgent);
