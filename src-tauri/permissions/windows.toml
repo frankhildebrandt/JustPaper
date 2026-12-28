@@ -17,3 +17,8 @@ commands.allow = ["is_file_there"]
 identifier = "allow-spell-as-on-disk"
 description = "Ask for the upper and lower case of a changed file's name on disk."
 commands.allow = ["spell_as_on_disk"]
+
+[[permission]]
+identifier = "allow-wait-for-access"
+description = "Wait until the system lets the app use a file or folder."
+commands.allow = ["wait_for_access"]

@@ -177,15 +177,18 @@ export function bindSaving(deps: SavingDeps): Saving {
   const save = async (): Promise<boolean> =>
     store.get().path === null ? saveAs() : saveBack("user");
 
+  const hasChanges = (): boolean => isDirty(store.get(), buffer.text());
+
+  const autosaveStep = async (): Promise<FollowUp> =>
+    hasChanges() ? writeBack("autosave") : () => true;
+
   /**
    * Compares with the last save only once earlier writes have landed, as they
-   * may have saved text that was undone since.
+   * may have saved text that was undone since. Without changes there is no file
+   * to wait for, so the window can close at once.
    */
-  const autosaveStep = async (): Promise<FollowUp> =>
-    isDirty(store.get(), buffer.text()) ? writeBack("autosave") : () => true;
-
   const autosave = bindDebounce(async () => {
-    await runStep(deps, openPath, autosaveStep);
+    await runStep(deps, () => (hasChanges() ? openPath() : null), autosaveStep);
   }, AUTOSAVE_DELAY_MS);
 
   /**

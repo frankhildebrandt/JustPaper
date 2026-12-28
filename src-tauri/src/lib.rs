@@ -52,6 +52,7 @@ fn run_app(targets: Vec<Target>) {
             access::grant_document_access,
             access::is_file_there,
             disk_name::spell_as_on_disk,
+            access::wait_for_access,
             assistant::assistant_ask,
             assistant::assistant_cancel,
             assistant::assistant_account,

@@ -32,6 +32,7 @@
     "allow-grant-document-access",
     "allow-is-file-there",
     "allow-spell-as-on-disk",
+    "allow-wait-for-access",
     "allow-assistant",
     "allow-spelling",
     "updater:default",
