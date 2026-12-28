@@ -92,3 +92,15 @@ it("stays automatic when Codex names no models", () => {
 it.each(["off", "subscription"] as const)("offers no model before the sign-in (%s)", (mode) => {
   expect(render(mode, "signedOut").root.querySelector("select")).toBeNull();
 });
+
+it("leaves the model to Codex again when the access changes", () => {
+  const { root, update } = render("subscription", "signedIn", {
+    failed: true,
+    saved: { assistantModel: "gpt-plan", assistantEffort: "max" },
+  });
+  const choose = (access: string): void => root.querySelector<HTMLElement>(`[data-focus="assistant:${access}"]`)!.click();
+  choose("subscription");
+  expect(update).not.toHaveBeenCalled();
+  choose("api");
+  expect(update).toHaveBeenCalledExactlyOnceWith({ assistant: "api", assistantModel: "", assistantEffort: "" });
+});
