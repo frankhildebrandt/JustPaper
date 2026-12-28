@@ -34,7 +34,10 @@ export type Failure = {
   message?: string;
 };
 
-/** The native side of the assistant. Every rejection is a `Failure`. */
+/**
+ * The native side of the assistant. What asks Codex rejects with a `Failure`,
+ * what reads or writes a document with a plain text; `asFailure` takes both.
+ */
 export type AssistantPort = {
   ask: (access: Access, request: AssistantRequest, choice: Choice) => Promise<AssistantAnswer>;
   cancel: () => void;

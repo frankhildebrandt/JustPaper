@@ -197,6 +197,10 @@ impl Codex {
         Err(Failure::Other(error.trim().to_owned()))
     }
 
+    /**
+     * Prepares a command of Codex in its own folder. A key from the environment
+     * stays out of it, as it would bypass the access the user chose.
+     */
     fn command(&self, arguments: &[&str]) -> Result<Command, Failure> {
         let mut command = Command::new(&self.program);
         command
@@ -204,7 +208,6 @@ impl Codex {
             .current_dir(self.home.join("work"))
             .env("CODEX_HOME", &self.home)
             .env("PATH", env::join_paths(&self.search_path)?)
-            // A key from the environment would bypass the access the user chose.
             .env_remove("CODEX_API_KEY")
             .env_remove("OPENAI_API_KEY")
             .stdin(Stdio::piped())
@@ -234,7 +237,10 @@ async fn feed(codex: &mut Child, input: &str) -> Result<(), Failure> {
     }
 }
 
-/// Reads the events of `codex exec --json` up to the first one that ends the request.
+/**
+ * Reads the events of `codex exec --json` until Codex closes the pipe. A failed
+ * turn or a forbidden step ends the request at once.
+ */
 async fn listen(output: Option<ChildStdout>) -> Result<Answer, Failure> {
     let mut answer = Answer::default();
     if let Some(output) = output {
