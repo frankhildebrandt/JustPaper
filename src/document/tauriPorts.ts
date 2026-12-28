@@ -23,7 +23,14 @@ import {
 } from "./errors";
 import { createFileLock } from "./fileLock";
 import { messages } from "./messages";
-import type { ConflictChoice, DialogPort, DocumentPorts, FileSystemPort, SaveChoice } from "./ports";
+import type {
+  ConflictChoice,
+  DialogPort,
+  DocumentPorts,
+  FileLockPort,
+  FileSystemPort,
+  SaveChoice,
+} from "./ports";
 
 const READ_CHUNK_BYTES = 64 * 1024;
 const TYPST_FILTERS = [{ name: "Typst", extensions: ["typ"] }];
@@ -101,10 +108,7 @@ const tauriFileSystem: FileSystemPort = {
     return { isSymlink: info.isSymlink, ino: info.ino, dev: info.dev, mode: info.mode };
   },
   mkdir: (path) => mkdir(path, { recursive: true }),
-  rename: async (from, to) => {
-    await waitForAccess(dirName(to));
-    await rename(from, to);
-  },
+  rename: (from, to) => rename(from, to),
   watch: async (path, options, onEvent) => {
     await waitForAccess(path);
     return watch(path, (event) => onEvent(event.paths), {
@@ -113,6 +117,21 @@ const tauriFileSystem: FileSystemPort = {
     });
   },
 };
+
+/**
+ * Locks files between windows, but waits for access to the folder first, as a
+ * lock must not be held while the user is asked. Every rename happens under the
+ * lock of a file in the same folder, so none of them brings up the question.
+ */
+function createTauriFileLock(): FileLockPort {
+  const lock = createFileLock(navigator.locks);
+  return {
+    run: async (path, task) => {
+      await waitForAccess(dirName(path));
+      return lock.run(path, task);
+    },
+  };
+}
 
 /**
  * Runs a project command, which would otherwise hold one of the few threads
@@ -174,7 +193,7 @@ const tauriDialogs: DialogPort = {
 export function createTauriPorts(): DocumentPorts {
   return {
     fs: tauriFileSystem,
-    fileLock: createFileLock(navigator.locks),
+    fileLock: createTauriFileLock(),
     dialogs: tauriDialogs,
     project: {
       listFiles: (root) => askProject("list_project_files", root),

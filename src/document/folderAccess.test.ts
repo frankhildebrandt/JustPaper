@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open, rename, watch, type FileHandle } from "@tauri-apps/plugin-fs";
+import { exists, open, rename, watch, writeTextFile, type FileHandle } from "@tauri-apps/plugin-fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ATOMIC_TEMP_SUFFIX } from "./atomicWrite";
 import { createFakeContent, createFakePorts } from "./fakePorts.testkit";
 import { settle, storedSession } from "./harness.testkit";
 import { bindDocument } from "./index";
@@ -11,9 +12,12 @@ vi.mock("@tauri-apps/plugin-fs");
 
 const FOLDER = "/Users/me/Documents";
 const NOTE = `${FOLDER}/note.md`;
+const TEMP = `${NOTE}${ATOMIC_TEMP_SUFFIX}`;
 const REFUSED = `failed to open file at path: ${NOTE} with error: Operation not permitted (os error 1)`;
 
 let answer: () => void;
+let isFreelyReadable: (path: string) => boolean;
+const requestLock = vi.fn((_name: string, _options: LockOptions, task: () => unknown) => task());
 
 /** The paths macOS was made to ask about, in order. */
 const askedAbout = (): unknown[] =>
@@ -38,11 +42,13 @@ function fileWith(text: string): FileHandle {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("localStorage", {});
+  vi.stubGlobal("navigator", { locks: { request: requestLock } });
+  isFreelyReadable = () => false;
   const answered = new Promise<void>((resolve) => {
     answer = resolve;
   });
-  vi.mocked(invoke).mockImplementation(async (command) => {
-    if (command === "wait_for_access") {
+  vi.mocked(invoke).mockImplementation(async (command, args) => {
+    if (command === "wait_for_access" && !isFreelyReadable((args as { path: string }).path)) {
       await answered;
     }
     return [];
@@ -65,7 +71,6 @@ describe("before the file plugin can block the main thread", () => {
       watch,
       () => createTauriPorts().fs.watch(FOLDER, { delayMs: 1 }, () => undefined),
     ],
-    ["renaming", FOLDER, rename, () => createTauriPorts().fs.rename(`${NOTE}.tmp`, NOTE)],
   ] as const)("waits for the answer of macOS: %s", async (_, path, access, run) => {
     const done = run();
     await settle();
@@ -92,18 +97,48 @@ describe("before the file plugin can block the main thread", () => {
   });
 });
 
-describe("restoring a document while macOS asks", () => {
-  async function start() {
-    const ports = { ...createFakePorts(), fs: createTauriPorts().fs };
-    ports.storageData.set("justpaper.project", storedSession(FOLDER, NOTE));
-    const content = createFakeContent();
-    const doc = bindDocument(content, ports);
-    await settle();
-    return { ports, content, doc };
-  }
+/** Binds a document to the real file ports, with `lastFile` open in the last session. */
+async function start(root: string | null, lastFile: string | null) {
+  const { fs, fileLock } = createTauriPorts();
+  const ports = { ...createFakePorts(), fs, fileLock };
+  ports.storageData.set("justpaper.project", storedSession(root, lastFile));
+  const content = createFakeContent();
+  const doc = bindDocument(content, ports);
+  await settle();
+  return { ports, content, doc };
+}
 
+it("does not hold the file lock while the first save waits for the answer", async () => {
+  vi.mocked(exists).mockResolvedValue(false);
+  const { content, doc } = await start(FOLDER, null);
+  content.type("draft");
+  const naming = doc.rename("note");
+  await settle();
+  expect(askedAbout()).toContain(FOLDER);
+  for (const step of [requestLock, writeTextFile, rename]) {
+    expect(step).not.toHaveBeenCalled();
+  }
+  answer();
+  expect(await naming).toBe(true);
+  expect(requestLock.mock.calls.map(([name]) => name)).toEqual([`justpaper:file:${NOTE}`]);
+  expect(rename).toHaveBeenCalledExactlyOnceWith(TEMP, NOTE);
+});
+
+it("closes a file from the Finder whose changes were undone before the answer", async () => {
+  isFreelyReadable = (path) => path === NOTE;
+  const { ports, content, doc } = await start(null, NOTE);
+  expect(doc.path()).toBe(NOTE);
+  content.type("stored and more");
+  content.type("stored");
+  const closed = vi.fn();
+  void ports.close().then(closed);
+  await settle();
+  expect(closed).toHaveBeenCalledExactlyOnceWith(true);
+});
+
+describe("restoring a document while macOS asks", () => {
   it("opens and watches it once the user allows that", async () => {
-    const { content, doc } = await start();
+    const { content, doc } = await start(FOLDER, NOTE);
     expect(open).not.toHaveBeenCalled();
     expect(watch).not.toHaveBeenCalled();
     answer();
@@ -115,7 +150,7 @@ describe("restoring a document while macOS asks", () => {
 
   it("tells that it cannot be opened once the user refuses", async () => {
     vi.mocked(open).mockRejectedValue(REFUSED);
-    const { ports, doc } = await start();
+    const { ports, doc } = await start(FOLDER, NOTE);
     expect(ports.dialogs.errors).toEqual([]);
     answer();
     await settle();
@@ -124,7 +159,7 @@ describe("restoring a document while macOS asks", () => {
   });
 
   it("keeps text typed meanwhile", async () => {
-    const { content, doc } = await start();
+    const { content, doc } = await start(FOLDER, NOTE);
     content.type("typed early");
     answer();
     await settle();
@@ -134,7 +169,7 @@ describe("restoring a document while macOS asks", () => {
   });
 
   it("lets the window close", async () => {
-    const { ports } = await start();
+    const { ports } = await start(FOLDER, NOTE);
     await expect(ports.close()).resolves.toBe(true);
   });
 });
