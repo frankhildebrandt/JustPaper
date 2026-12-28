@@ -35,7 +35,13 @@ function withLatest(section: readonly string[], latest: readonly string[]): stri
   const surplus = section.filter((line) => DECISION.test(line)).length + latest.length - MAX_DECISIONS;
   let dropped = 0;
   const kept = section.filter((line) => !(DECISION.test(line) && dropped++ < surplus));
-  return `${kept.join("\n").trim()}\n${latest.join("\n")}`.trimStart();
+  return [...withoutOuterBlanks(kept), ...latest].join("\n");
+}
+
+/** Leaves out the blank lines at both ends. */
+function withoutOuterBlanks(lines: readonly string[]): readonly string[] {
+  const isWritten = (line: string): boolean => line.trim() !== "";
+  return lines.filter((_, index) => lines.slice(0, index + 1).some(isWritten) && lines.slice(index).some(isWritten));
 }
 
 function decisionLine({ accepted, passage, suggestion }: Decision): string {

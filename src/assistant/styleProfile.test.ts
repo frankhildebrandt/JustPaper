@@ -48,3 +48,8 @@ it("counts and adds only in its own section", () => {
     `${rules}- Übernommen: „Zeile eins / Zeile zwei“ → „Neu“\n${after}`,
   );
 });
+
+it("keeps the indentation of what the writer put first in the section", () => {
+  const profile = "# Mein Stil\n\n## Entscheidungen\n\n    Refrain\n      eingerückt\n";
+  expect(withDecisions(profile, [decision("Neu")])).toBe(`${profile}- Übernommen: „Zeile eins / Zeile zwei“ → „Neu“\n`);
+});
