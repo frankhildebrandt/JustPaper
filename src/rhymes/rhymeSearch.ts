@@ -28,7 +28,7 @@ const CHAIN_DISCOUNT = 3;
 /** Among the first few hundred words, being a little more frequent means nothing. */
 const COMMON_RANK = 1000;
 
-type Place = { sound: Sound; isSide: boolean };
+export type Place = { sound: Sound; isSide: boolean };
 type Entry = Place & { word: string; rank: number; syllables: number; isCrude: boolean };
 type Match = Entry & { kind: RhymeKind; price: number };
 
@@ -68,7 +68,7 @@ function entriesByVowels(lexicon: Lexicon): Map<string, Entry[]> {
 }
 
 /** Where the last word can rhyme; the vowels of the words in front lead up to it. */
-function placesOf(words: readonly string[], lexicon: Lexicon): Place[] {
+export function placesOf(words: readonly string[], lexicon: Lexicon): Place[] {
   const lead = words.slice(0, -1).reduce((vowels, word) => vowels + allVowels(word, lexicon), "");
   return lexicon.pronounce(words.at(-1) ?? "").flatMap((points) =>
     points.map((point, index) => ({
