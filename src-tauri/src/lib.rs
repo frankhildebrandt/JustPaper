@@ -79,6 +79,7 @@ fn run_app(targets: Vec<Target>) {
             windows::quit_app,
         ])
         .on_window_event(windows::forget_closed)
+        .on_window_event(assistant::cancel_closed)
         .on_menu_event(windows::run_menu_entry)
         .setup(|app| {
             open_all(app.handle(), targets);
