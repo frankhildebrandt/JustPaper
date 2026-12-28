@@ -46,3 +46,12 @@ it("stays plain when the search fails", async () => {
   expect(quote.textContent).toBe(SONG);
   expect(quote.querySelector(".rhyme")).toBeNull();
 });
+
+it("takes the language from the text, not from an address in it", () => {
+  const { editor, parent } = mountEditor();
+  const verse = "[Meine Hände](https://the.of/and/to/you/with/my)\nleise Worte";
+  editor.setFormatted(false);
+  editor.setDocument(verse, 1, true);
+  editor.setWritingAid("syllables", true);
+  expect(counts(verseText(verse, "markdown", findMice))).toEqual(counts(parent));
+});
