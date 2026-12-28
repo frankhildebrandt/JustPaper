@@ -1,4 +1,7 @@
-use std::path::{Path, PathBuf};
+use std::{
+    fs::File,
+    path::{Path, PathBuf},
+};
 
 use tauri::{async_runtime::spawn_blocking, scope::fs::Scope, AppHandle, Manager, Runtime};
 use tauri_plugin_fs::FsExt;
@@ -47,18 +50,40 @@ pub async fn is_file_there(app: AppHandle, path: PathBuf) -> bool {
         .unwrap_or(false)
 }
 
+/**
+ * Returns once the system lets the app use the file or folder at `path`, or
+ * refuses to. macOS asks the user when a protected folder is first opened and
+ * holds the caller until the answer, so this happens on a thread of its own,
+ * before the file plugin does the same on the main thread. The result is left
+ * for that access to report.
+ */
+#[tauri::command]
+pub async fn wait_for_access(app: AppHandle, path: PathBuf) {
+    let home = app.path().home_dir().ok();
+    let scope = app.fs_scope();
+    let _ = spawn_blocking(move || open(&scope, home.as_deref(), &path)).await;
+}
+
+/// Looking at a file does not make macOS ask, only opening or renaming it does.
+fn open(scope: &Scope, home: Option<&Path>, path: &Path) -> Option<File> {
+    File::open(within_reach(scope, home, path)?).ok()
+}
+
+fn is_there(scope: &Scope, home: Option<&Path>, path: &Path) -> bool {
+    within_reach(scope, home, path).is_some_and(|file| file.is_file())
+}
+
 /// Like the plugin when it opens a file, this follows links before it compares.
 /// The whole home folder is within reach, though: the capability file opens it
 /// too, but its exceptions are not repeated here.
-fn is_there(scope: &Scope, home: Option<&Path>, path: &Path) -> bool {
-    let Ok(file) = path.canonicalize() else {
-        return false;
-    };
+fn within_reach(scope: &Scope, home: Option<&Path>, path: &Path) -> Option<PathBuf> {
+    let target = path.canonicalize().ok()?;
     let is_at_home = || {
         home.and_then(|home| home.canonicalize().ok())
-            .is_some_and(|home| file.starts_with(home))
+            .is_some_and(|home| target.starts_with(home))
     };
-    path.is_absolute() && file.is_file() && (is_at_home() || scope.is_allowed(&file))
+    let is_allowed = path.is_absolute() && (is_at_home() || scope.is_allowed(&target));
+    is_allowed.then_some(target)
 }
 
 /// The file itself, its temporary sibling, and the bare folder path for the
@@ -115,6 +140,28 @@ mod tests {
 
         allow_document(&scope, &file).unwrap();
         assert!(is_there(&scope, Some(&home), &file));
+    }
+
+    #[test]
+    fn opens_only_files_and_folders_within_reach() {
+        let dir = tempdir().unwrap();
+        let home = dir.path().join("home");
+        let folder = dir.path().join("folder");
+        let file = folder.join("a.md");
+        fs::create_dir(&home).unwrap();
+        fs::create_dir(&folder).unwrap();
+        fs::write(&file, "text").unwrap();
+        let scope = empty_scope();
+        let opens = |path: &Path| open(&scope, Some(&home), path).is_some();
+        assert!(opens(&home));
+        assert!(!opens(&home.join("missing.md")));
+        assert!(!opens(&home.join("../folder/a.md")));
+        assert!(!opens(&file));
+        assert!(!opens(&folder));
+
+        allow_document(&scope, &file).unwrap();
+        assert!(opens(&file));
+        assert!(opens(&folder));
     }
 
     #[test]

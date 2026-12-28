@@ -13,7 +13,7 @@ import {
 } from "@tauri-apps/plugin-fs";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { askBeforeLoss, DIALOG_TITLE } from "../askBeforeLoss";
-import type { ProjectNote, SearchHit } from "./types";
+import { dirName } from "../projectPath";
 import {
   DocumentMissingError,
   DocumentTooLargeError,
@@ -29,9 +29,18 @@ const READ_CHUNK_BYTES = 64 * 1024;
 const TYPST_FILTERS = [{ name: "Typst", extensions: ["typ"] }];
 
 /**
+ * Waits while macOS asks whether the app may use the folder `path` is in. Goes
+ * before every access that can bring up that question, as the file plugin runs
+ * on the main thread and the app would hang until the answer. Without
+ * permission, that access fails as usual.
+ */
+const waitForAccess = (path: string): Promise<void> => invoke("wait_for_access", { path });
+
+/**
  * Opens a file for reading, telling a missing one from one that is refused.
  */
 async function openForReading(path: string): Promise<FileHandle> {
+  await waitForAccess(path);
   try {
     return await openFile(path, { read: true });
   } catch (error) {
@@ -92,13 +101,27 @@ const tauriFileSystem: FileSystemPort = {
     return { isSymlink: info.isSymlink, ino: info.ino, dev: info.dev, mode: info.mode };
   },
   mkdir: (path) => mkdir(path, { recursive: true }),
-  rename: (from, to) => rename(from, to),
-  watch: (path, options, onEvent) =>
-    watch(path, (event) => onEvent(event.paths), {
+  rename: async (from, to) => {
+    await waitForAccess(dirName(to));
+    await rename(from, to);
+  },
+  watch: async (path, options, onEvent) => {
+    await waitForAccess(path);
+    return watch(path, (event) => onEvent(event.paths), {
       delayMs: options.delayMs,
       recursive: options.recursive,
-    }),
+    });
+  },
 };
+
+/**
+ * Runs a project command, which would otherwise hold one of the few threads
+ * that window commands also need while macOS asks.
+ */
+async function askProject<T>(command: string, root: string, query?: string): Promise<T> {
+  await waitForAccess(root);
+  return invoke<T>(command, { root, query });
+}
 
 /**
  * Lets the app save a picked file atomically and watch its folder, even in
@@ -154,11 +177,11 @@ export function createTauriPorts(): DocumentPorts {
     fileLock: createFileLock(navigator.locks),
     dialogs: tauriDialogs,
     project: {
-      listFiles: (root) => invoke<string[]>("list_project_files", { root }),
-      listAssets: (root) => invoke<string[]>("list_project_assets", { root }),
-      readNotes: (root) => invoke<ProjectNote[]>("read_project_notes", { root }),
+      listFiles: (root) => askProject("list_project_files", root),
+      listAssets: (root) => askProject("list_project_assets", root),
+      readNotes: (root) => askProject("read_project_notes", root),
       search: async (root, query) =>
-        query.trim().length === 0 ? [] : invoke<SearchHit[]>("search_project", { root, query }),
+        query.trim().length === 0 ? [] : askProject("search_project", root, query),
     },
     opener: {
       openPath: (path) => openPath(path),
