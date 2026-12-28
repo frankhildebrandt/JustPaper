@@ -86,3 +86,64 @@ it.each([
 ])("keeps what follows apart at %j", (marked, text, expected) => {
   expect(goOn(marked, text)).toBe(expected);
 });
+
+it.each([
+  ["Ich glaube |", ", dass es klappt.", "Ich glaube, dass es klappt.|"],
+  ["„Wir gehen |", ".“ Dann war Ruhe.", "„Wir gehen.“ Dann war Ruhe.|"],
+  ["Er ging |", "... und kam.", "Er ging ... und kam.|"],
+  ["50 |", "% der Leute", "50 % der Leute|"],
+])("replaces the blank in front of punctuation at %j", (marked, text, expected) => {
+  expect(goOn(marked, text)).toBe(expected);
+});
+
+it.each([
+  ["Wir gingen|.", "nach Hause.", "Wir gingen nach Hause|."],
+  ["Wir gingen|, dann", "nach Hause.", "Wir gingen nach Hause|, dann"],
+  ["Halt|!", "an!", "Halt an|!"],
+  ["„Wir gingen|“, sagte sie.", "nach Hause.", "„Wir gingen nach Hause|“, sagte sie."],
+  ["“We go|,” she said.", "home.", "“We go home|,” she said."],
+  ["Er sagt|.", ": „Ich gehe heim.“", "Er sagt: „Ich gehe heim“|."],
+  ["Das ist *so|*.", "schön.", "Das ist *so schön|*."],
+  ["Wir gingen|...", "nach Hause.", "Wir gingen nach Hause|..."],
+])("ends a sentence only once at %j", (marked, text, expected) => {
+  expect(goOn(marked, text)).toBe(expected);
+});
+
+it.each([
+  ["„Kommst|“, fragte sie.", "du?", "„Kommst du?|“, fragte sie."],
+  ["Wer|!", "kommt da?", "Wer kommt da?|!"],
+  ["Wir gingen|.", "nach Hause ...", "Wir gingen nach Hause ...|."],
+  ["Eins.| Drei.", "Zwei.", "Eins. Zwei.| Drei."],
+])("keeps the marks that belong side by side at %j", (marked, text, expected) => {
+  expect(goOn(marked, text)).toBe(expected);
+});
+
+it.each([
+  ["Eins.| Drei.", "\n\nZwei.", "Eins.\n\nZwei.|\n\nDrei."],
+  ["Eins\n|  drei", "zwei", "Eins\nzwei|\n  drei"],
+  ["Eins\n  |", "\n  zwei", "Eins\n  zwei|"],
+  ["„Eins.|“", "\n\nZwei.", "„Eins.\n\nZwei.|“"],
+])("leaves no stray blank or mark on a new line at %j", (marked, text, expected) => {
+  expect(goOn(marked, text)).toBe(expected);
+});
+
+it.each([
+  ["Er sagt: |", "›Komm.‹", "Er sagt: ›Komm.‹|"],
+  ["Er sagt: ›|", "Komm.‹", "Er sagt: ›Komm.‹|"],
+  ["‹Wir gehen|› Dann", "heim.", "‹Wir gehen heim.|› Dann"],
+])("knows single guillemets at %j", (marked, text, expected) => {
+  expect(goOn(marked, text)).toBe(expected);
+});
+
+it.each([
+  ["Er kam, |", "sah und ging.", "Er kam, sah und ging.|"],
+  ["Er ging –|", "und kam nie zurück.", "Er ging – und kam nie zurück.|"],
+  ["(siehe |) Dann", "Seite 3", "(siehe Seite 3|) Dann"],
+  ["Das ist **|** wichtig.", "sehr", "Das ist **sehr|** wichtig."],
+  ["Zeile eins\n\n|\n\nStrophe drei", "\n\nStrophe zwei", "Zeile eins\n\nStrophe zwei|\n\nStrophe drei"],
+  ["- Eins\n- |", "Zwei", "- Eins\n- Zwei|"],
+  ["Text\n|* Eins", "\n* Null", "Text\n* Null|\n* Eins"],
+  ["# |", "Mein Titel", "# Mein Titel|"],
+])("reads well at %j", (marked, text, expected) => {
+  expect(goOn(marked, text)).toBe(expected);
+});
