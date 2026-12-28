@@ -106,7 +106,7 @@ export class SpellingMarks {
     }
   }
 
-  /** Waits for the answers to the visible text. Resolves to whether new ones came. */
+  /** Waits for the answers to the text in the viewport. Resolves to whether new ones came. */
   private request(): Promise<boolean> {
     const { state } = this.view;
     return this.cache.request(this.lines(this.view).map(({ from, to }) => state.sliceDoc(from, to)));

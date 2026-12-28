@@ -8,8 +8,9 @@ import { innermostText } from "./innermostText";
 import { SpellingMarks } from "./spellingMarks";
 
 /**
- * Checks the whole visible text with the system's checker and offers its
- * corrections, by right click or with Alt-Enter for the issue at the caret.
+ * Checks the text in the viewport with the system's checker, and more of it
+ * while scrolling. Offers its corrections, by right click or with Alt-Enter for
+ * the issue at the caret.
  * WebKit keeps checking what is typed, because its text replacement depends on
  * that; the class hides its marks (see writing.css). What the writer ignores
  * stays ignored until the window closes, also while the check is off.

@@ -122,7 +122,7 @@ export type PaperEditor = {
   typewriterTarget: TypewriterTarget;
   onChange: (listener: () => void) => () => void;
   onCaretOrDoc: (listener: () => void) => () => void;
-  /** Reports how many words typing added or backspacing took back. */
+  /** Reports how many words typing added or deleting at the caret took back. */
   onWordsTyped: (listener: (delta: number) => void) => () => void;
   /** Reports a new document kind or a switch between editing, drafting, and reading. */
   onSurfaceChange: (listener: () => void) => () => void;

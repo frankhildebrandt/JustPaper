@@ -19,7 +19,7 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 
 The **Schreiben** menu keeps only the current line, sentence, paragraph, or chapter in focus. It also turns on help in the text:
 
-- spelling and grammar, checked by the operating system. macOS checks the whole text, offline; right-click a marked word or press **⌥↩** at the caret for corrections, to teach the system a word, or to ignore it. On Windows and Linux the web view marks what you type
+- spelling and grammar, checked by the operating system. macOS checks the text on the screen, and more of it as you scroll, offline; right-click a marked word or press **⌥↩** at the caret for corrections, to teach the system a word, or to ignore it. On Windows and Linux the web view marks what you type
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
 
@@ -29,7 +29,7 @@ The **Schreiben** menu keeps only the current line, sentence, paragraph, or chap
 
 Rhymes and synonyms leave out vulgar words and insults unless you turn on **Settings → Schreiben → Derbe Wörter anbieten**; slurs for origin, skin color, faith, disability, or sexuality are never offered.
 
-For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start. Under **Settings → Schreiben** you can set a daily goal; the status line then counts the words you typed today. Pasted and suggested text does not count, and only backspacing takes words back, so revising never costs you the day.
+For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start. Under **Settings → Schreiben** you can set a daily goal; the status line then counts the words you typed today. Pasted and suggested text does not count, and only Backspace and Delete take words back, at most one per key, so revising never costs you the day.
 
 The status line counts words and estimates the speaking time, for the selection as well.
 
@@ -41,7 +41,7 @@ The **Lektorat** menu asks an AI about the selected passage, or the paragraph at
 - **Check facts, find sources:** a web search on demand. JustPaper drops every source that the search did not really return, and calls a claim unclear if none is left. Pick a source to add it as a footnote.
 - **Learn your style:** from a text you choose and from the suggestions you take or reject. What it learns is a Markdown file, *Mein Stil*, which you can read, change, and empty.
 
-It is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`). JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps. The passage and your style profile go to OpenAI, for learning the whole text.
+It is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`). JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps. The selected passage goes to OpenAI, or the paragraph at the caret if nothing is selected; for learning your style, it is the selection or else the whole text. Your style profile goes along only when you improve a passage or let it learn.
 
 ## Files
 
