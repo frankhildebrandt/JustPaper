@@ -140,7 +140,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     settings,
     updates,
     account,
-    openStyle: () => void assistantPort.openStyle(),
+    port: assistantPort,
     onClose: editor.focus,
   });
   const openAssistantSettings = (): void => {

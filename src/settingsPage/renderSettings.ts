@@ -12,8 +12,8 @@ const TITLE_ID = "settings-title";
 
 /**
  * Replaces the content of `root` with the sidebar and the active section.
- * Focus and scroll position survive the re-render, so the page can redraw
- * on every settings or updater change.
+ * Focus, scroll position, and a half-typed secret survive the re-render, so
+ * the page can redraw on every settings or updater change.
  */
 export function renderSettings(
   root: HTMLElement,
@@ -21,6 +21,7 @@ export function renderSettings(
   view: SettingsView,
 ): void {
   const focusKey = (document.activeElement as HTMLElement | null)?.dataset.focus;
+  const typed = secretsIn(root).map(({ value }) => value);
   const scrollTop = root.querySelector(".settings-content")?.scrollTop ?? 0;
   const active = sections.find((section) => section.id === view.activeId) ?? sections[0];
   if (active === undefined) {
@@ -39,7 +40,12 @@ export function renderSettings(
   );
   content.scrollTop = root.dataset.section === active.id ? scrollTop : 0;
   root.dataset.section = active.id;
+  secretsIn(root).forEach((input, index) => (input.value = typed[index] ?? ""));
   restoreFocus(root, focusKey);
+}
+
+function secretsIn(root: HTMLElement): HTMLInputElement[] {
+  return [...root.querySelectorAll<HTMLInputElement>(".settings-secret")];
 }
 
 function renderNav(
