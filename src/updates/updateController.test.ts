@@ -138,6 +138,15 @@ describe("installNow", () => {
 });
 
 describe("installOnQuit", () => {
+  it("leaves a downloaded update alone while automatic installation is off", async () => {
+    const p = ports({ prepareToQuit: async () => false });
+    const updates = controller(p);
+    await updates.check("automatic");
+    expect(updates.status().kind).toBe("ready");
+    await updates.installOnQuit();
+    expect(p.log).toEqual(["ask 0.4.0", "download"]);
+  });
+
   it("does nothing while an update is only available, not downloaded", async () => {
     const p = ports();
     const updates = controller(p);

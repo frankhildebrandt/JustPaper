@@ -41,7 +41,8 @@ export type UpdateController = {
 /**
  * Drives the update lifecycle: check, optionally ask, download, install.
  * With auto-install the update downloads in the background and installs when
- * the app quits. Without it, automatic checks ask once per version. Failures
+ * the app quits. Without it, automatic checks ask once per version, and nothing
+ * installs without a yes. Failures
  * become a `failed` status; nothing here ever throws into the editor.
  * Installing always lands unsaved work first and runs before relaunch, because
  * the Windows installer quits the app itself.
@@ -166,7 +167,7 @@ export function createUpdateController(
         }
       }),
     installOnQuit: async () => {
-      if (pending === null || status.kind !== "ready") {
+      if (pending === null || status.kind !== "ready" || !policy.autoInstall()) {
         return;
       }
       await pending.install({ relaunch: false }).catch(() => undefined);

@@ -19,9 +19,10 @@ export function isBusy(status: UpdateStatus): boolean {
 }
 
 /**
- * Returns a short German sentence describing `status`.
+ * Returns a short German sentence describing `status`; `autoInstall` tells
+ * whether a ready update installs itself when the app quits.
  */
-export function describeUpdateStatus(status: UpdateStatus): string {
+export function describeUpdateStatus(status: UpdateStatus, autoInstall: boolean): string {
   switch (status.kind) {
     case "idle":
       return "Noch nicht nach Updates gesucht.";
@@ -36,7 +37,9 @@ export function describeUpdateStatus(status: UpdateStatus): string {
     case "downloading":
       return `Lade Version ${status.version} …${formatProgress(status.progress)}`;
     case "ready":
-      return `Version ${status.version} ist bereit und wird beim Beenden installiert.`;
+      return autoInstall
+        ? `Version ${status.version} ist bereit und wird beim Beenden installiert.`
+        : `Version ${status.version} ist geladen, aber noch nicht installiert.`;
     case "failed":
       return `Suche um ${formatClock(status.checkedAt)} fehlgeschlagen: ${status.message}`;
   }
