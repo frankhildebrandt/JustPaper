@@ -47,6 +47,34 @@ describe("bindDocument: rename", () => {
   });
 });
 
+describe("bindDocument: naming a new document in a project", () => {
+  /** Names the draft "name" and runs `meanwhile` while the name is looked up. */
+  async function nameDuring(meanwhile: (h: Harness) => unknown): Promise<[Harness, boolean]> {
+    const h = await harness({ "/p/b.md": "b" }, { root: "/p" });
+    h.ports.dialogs.saveChoice = "discard";
+    h.content.type("draft");
+    const { exists } = h.ports.fs;
+    vi.spyOn(h.ports.fs, "exists").mockImplementationOnce(async (path) => {
+      await meanwhile(h);
+      return exists(path);
+    });
+    return [h, await h.doc.rename("name")];
+  }
+
+  it("does not copy the document that is opened meanwhile", async () => {
+    const [h, isNamed] = await nameDuring((opened) => opened.doc.openRecent("/p/b.md"));
+    expect(isNamed).toBe(false);
+    expect(h.ports.fs.files.has("/p/name.md")).toBe(false);
+    expect(h.doc.path()).toBe("/p/b.md");
+  });
+
+  it("saves what is typed meanwhile", async () => {
+    const [h, isNamed] = await nameDuring(({ content }) => content.type("draft and more"));
+    expect(isNamed).toBe(true);
+    expect(h.ports.fs.files.get("/p/name.md")?.text).toBe("draft and more");
+  });
+});
+
 it("leaves a document alone that was opened while another one is being renamed", async () => {
   const h = await harness({ "/p/a.md": "a", "/p/b.md": "b" });
   await openFile(h, "/p/a.md");

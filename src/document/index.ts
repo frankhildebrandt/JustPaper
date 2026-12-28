@@ -126,7 +126,7 @@ export function bindDocument(
     saving,
     fileOps,
   });
-  const rename = bindRenaming({ store, fs, dialogs, queue, saving, history });
+  const rename = bindRenaming({ store, fs, dialogs, buffer, queue, saving, history });
 
   const stopStore = store.subscribe((previous, current) => {
     carets.persist();

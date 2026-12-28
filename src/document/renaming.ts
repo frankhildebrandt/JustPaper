@@ -5,6 +5,7 @@ import { baseName, relativeFromRoot } from "../projectPath";
 import { appendTypstInclude } from "../typst/includes";
 import { isCaseOnlyRename } from "../caseRename";
 import { writeTextAtomically } from "./atomicWrite";
+import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
 import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
@@ -18,6 +19,7 @@ type RenamingDeps = {
   store: SessionStore;
   fs: FileSystemPort;
   dialogs: DialogPort;
+  buffer: EditorBuffer;
   queue: WriteQueue;
   saving: Saving;
   history: NavigationHistory;
@@ -52,7 +54,7 @@ async function isRenameTargetFree(fs: FileSystemPort, from: string, to: string):
  * saving it (inside the project when one is open, else through Save As).
  */
 export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boolean> {
-  const { store, fs, dialogs, queue, saving, history } = deps;
+  const { store, fs, dialogs, buffer, queue, saving, history } = deps;
 
   const addIncludeToMain = async (newFile: string): Promise<void> => {
     const { projectRoot, typstMain } = store.get();
@@ -76,6 +78,7 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
     }
   };
 
+  /** Saves the open text under its first name, unless another document is opened meanwhile. */
   const nameUntitled = async (typed: string): Promise<boolean> => {
     const { projectRoot, typstMain } = store.get();
     if (projectRoot === null) {
@@ -86,7 +89,12 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
     if (dest === undefined) {
       return false;
     }
-    if (await fs.exists(dest)) {
+    const generation = buffer.generation();
+    const isTaken = await fs.exists(dest);
+    if (buffer.generation() !== generation) {
+      return false;
+    }
+    if (isTaken) {
       await dialogs.showError(messages.alreadyExists(baseName(dest)));
       return false;
     }
