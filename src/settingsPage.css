@@ -329,6 +329,12 @@
   appearance: none;
 }
 
+.settings-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
 .settings-secret-entry {
   display: flex;
   flex: 0 1 260px;

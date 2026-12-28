@@ -143,6 +143,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     updates,
     account,
     port: assistantPort,
+    onFocus: appWindows.onFocus,
     onClose: editor.focus,
   });
   const openAssistantSettings = (): void => {
@@ -243,6 +244,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   });
 
   const show = (next: Opening): void => {
+    settingsPage.close();
     void (next.isFolder
       ? paperDoc.openRoot(next.path)
       : paperDoc.openFile(next.path, next.line ?? undefined));

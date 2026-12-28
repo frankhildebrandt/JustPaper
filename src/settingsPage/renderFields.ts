@@ -105,6 +105,13 @@ function renderAction(field: ActionField): HTMLElement {
   action.disabled = field.disabled === true;
   return el("div", { className: "settings-row", attrs: { "aria-live": "polite" } }, [
     labelBlock(field.label, field.hint),
+    ...(field.other === undefined ? [action] : [besideOther(field.id, field.other, action)]),
+  ]);
+}
+
+function besideOther(id: string, { buttonText, run }: NonNullable<ActionField["other"]>, action: HTMLElement): HTMLElement {
+  return el("span", { className: "settings-buttons" }, [
+    button(`${id}:other`, { className: "settings-button", text: buttonText }, run),
     action,
   ]);
 }

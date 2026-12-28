@@ -1,9 +1,10 @@
 import type { AssistantAccount } from "../assistant/account";
+import { INSTRUCTION_NAMES, INSTRUCTIONS, type InstructionShelf } from "../assistant/instructions";
 import { effortsOf, fittingChoice, type ModelCatalog } from "../assistant/models";
 import { isMac } from "../runtime";
 import type { SettingsBinding } from "../settings";
 import { ASSISTANT_CHOICES, EFFORT_CHOICES } from "../settingsChoices";
-import { choiceField, type SettingsField, type SettingsSection } from "./fields";
+import { choiceField, type SettingsField, type SettingsGroup, type SettingsSection } from "./fields";
 
 export const ASSISTANT_SECTION = "assistant";
 
@@ -11,12 +12,13 @@ type AssistantSectionDeps = {
   settings: Pick<SettingsBinding, "get" | "update">;
   account: AssistantAccount;
   catalog: Pick<ModelCatalog, "models" | "failed">;
+  instructions: Pick<InstructionShelf, "isOwn" | "open" | "reset">;
   openStyle: () => void;
 };
 
 /**
  * Describes the AI section: who pays for the answers, the sign-in for it, the
- * model, and the style profile that the assistant learns.
+ * model, the style profile that the assistant learns, and its instructions.
  */
 export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
   const { settings, account } = deps;
@@ -36,7 +38,7 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
             kind: "info",
             id: "assistant-privacy",
             label: "Was gesendet wird",
-            hint: "Nur auf deine Anfrage sendet JustPaper Text an OpenAI. Beim Lernen ist das deine Auswahl oder, wenn nichts markiert ist, der ganze Text. Bei einer Fortsetzung ist es der Text rund um den Cursor oder das Ende der Auswahl: höchstens 6.000 Zeichen davor und 1.000 dahinter. Sonst ist es die Auswahl oder der aktuelle Absatz. Dein Stilprofil wird beim Verbessern, Fortsetzen und Lernen mitgesendet.",
+            hint: "Nur auf deine Anfrage sendet JustPaper Text an OpenAI. Beim Lernen ist das deine Auswahl oder, wenn nichts markiert ist, der ganze Text. Bei einer Fortsetzung ist es der Text rund um den Cursor oder das Ende der Auswahl: höchstens 6.000 Zeichen davor und 1.000 dahinter. Sonst ist es die Auswahl oder der aktuelle Absatz. Dein Stilprofil wird beim Verbessern, Fortsetzen und Lernen mitgesendet, die Anweisung zum Befehl immer.",
           },
         ],
       },
@@ -53,6 +55,7 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
           },
         ],
       },
+      ...(assistant === "off" ? [] : [instructionGroup(deps.instructions)]),
     ],
   };
 }
@@ -83,6 +86,30 @@ function modelFields({ settings, catalog }: AssistantSectionDeps, withKey: boole
       hint: `Gründlicher dauert länger und verbraucht mehr von deinem ${withKey ? "API-Guthaben" : "Abo"}.`,
     },
   ];
+}
+
+/** One row for each command, whose text opens as an ordinary document. */
+function instructionGroup({ isOwn, open, reset }: AssistantSectionDeps["instructions"]): SettingsGroup {
+  return {
+    title: "Anweisungen",
+    fields: [
+      ...INSTRUCTION_NAMES.map((name): SettingsField => ({
+        kind: "action",
+        id: `instruction-${name}`,
+        label: INSTRUCTIONS[name].title,
+        hint: isOwn(name) ? "Eigene Fassung" : "Eingebaut",
+        buttonText: "Bearbeiten",
+        run: () => void open(name),
+        other: isOwn(name) ? { buttonText: "Zurücksetzen", run: () => void reset(name) } : undefined,
+      })),
+      {
+        kind: "info",
+        id: "instruction-own",
+        label: "Eigene Fassungen",
+        hint: "Sie werden mit der Anfrage an OpenAI gesendet und bekommen keine Verbesserungen aus neuen Versionen von JustPaper mehr. Was JustPaper zum Lesen der Antworten und zum Prüfen der Quellen braucht, bleibt immer gleich.",
+      },
+    ],
+  };
 }
 
 /** Homebrew is at home on macOS only. */
