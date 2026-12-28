@@ -49,18 +49,31 @@ fn replace(path: &Path, text: &str, expected: &str) -> Result<(), String> {
 }
 
 fn style_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
-    let folder = app
-        .path()
-        .app_config_dir()
-        .map_err(|error| error.to_string())?;
+    let folder = style_folder(app).map_err(|error| error.to_string())?;
     fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
     Ok(folder.join(FILE_NAME))
+}
+
+/// On Windows, settings live in AppData, which is closed to documents.
+fn style_folder<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PathBuf> {
+    if cfg!(windows) {
+        return Ok(app.path().document_dir()?.join("JustPaper"));
+    }
+    app.path().app_config_dir()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn lies_where_documents_may_be_opened() {
+        let app = tauri::test::mock_app();
+        let folder = style_folder(app.handle()).unwrap();
+        let closed = app.path().home_dir().unwrap().join("AppData");
+        assert!(!folder.starts_with(closed), "{}", folder.display());
+    }
 
     #[test]
     fn keeps_a_profile_that_changed_since_it_was_read() {
