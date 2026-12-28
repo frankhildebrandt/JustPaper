@@ -21,12 +21,13 @@ function createRandom(seed: number): (limit: number) => number {
 }
 
 /**
- * Edits, switches, renames and closes at random on a slow disk, while another
- * program deletes the open file, puts it back or keeps reporting changes, and
- * checks that no text gets lost. The answer whether a file is there may come
- * late or never, which is no excuse. Text given up counts only until the next
- * request, and a file just saved elsewhere is left alone for a while. A rename
- * may be a step short of its new path when the window closes.
+ * Edits, saves, switches, renames and closes at random on a slow disk, while
+ * another program deletes the open file, puts it or another one back or keeps
+ * reporting changes, and checks that no text gets lost. The answer whether a
+ * file is there may come late or never, which is no excuse. Text given up
+ * counts only until the next request, and a file just saved elsewhere is left
+ * alone for a while. A rename may be a step short of its new path when the
+ * window closes.
  */
 async function run(seed: number): Promise<void> {
   const random = createRandom(seed);
@@ -39,6 +40,8 @@ async function run(seed: number): Promise<void> {
   const deleted = new Map<string, NonNullable<ReturnType<typeof fs.files.get>>>();
   const lost: string[] = [];
   let givenUp: string | undefined;
+  /** The deleted file that the user was asked about. */
+  let missed: string | null = null;
   let savedAt = -Infinity;
   let target: string | null | undefined;
   const expectCopy = (what: string) => {
@@ -53,7 +56,10 @@ async function run(seed: number): Promise<void> {
     return choice;
   };
   fs.readText = (path) => readText(path).finally(pause);
-  fs.writeText = (path, text, mode) => pause().then(() => writeText(path, text, mode));
+  fs.writeText = (path, text, mode) => pause().then(() => {
+    missed = null;
+    return writeText(path, text, mode);
+  });
   fs.isThere = async (path) => {
     const delay = [0, random(LOOK_MS), LOOK_MS + 1 + random(LOOK_MS), Infinity][random(4)]!;
     await new Promise((resolve) => delay < Infinity && setTimeout(resolve, delay));
@@ -64,7 +70,10 @@ async function run(seed: number): Promise<void> {
     return `/p/new-${random(1e9)}.md`;
   };
   dialogs.askSaveChanges = answer;
-  dialogs.askSaveMissing = () => pause().then(answer);
+  dialogs.askSaveMissing = () => {
+    missed = h.doc.path();
+    return pause().then(answer);
+  };
   h.content.setText = (...args) => {
     expectCopy("replaced");
     setText(...args);
@@ -82,6 +91,7 @@ async function run(seed: number): Promise<void> {
     const file = fs.files.get(path);
     if (file && Date.now() - savedAt > JUST_SAVED_MS) {
       target = target === path ? undefined : target;
+      missed = null;
       deleted.set(path, file);
       fs.files.delete(path);
       fs.emit(path);
@@ -90,11 +100,13 @@ async function run(seed: number): Promise<void> {
   const putBack = () => {
     for (const [path, file] of deleted) {
       if (!fs.files.has(path)) {
-        fs.files.set(path, file);
+        const isAnother = missed === path && random(2) === 0;
+        fs.files.set(path, isAnother ? { ...file, text: "another" } : file);
         fs.emit(path);
       }
     }
     deleted.clear();
+    missed = null;
   };
   const keepReporting = () => {
     const path = h.doc.path() ?? "";
@@ -120,12 +132,17 @@ async function run(seed: number): Promise<void> {
     await h.doc.rename(`renamed ${step}`);
     target = undefined;
   };
+  const save = () => {
+    target = h.doc.path() === null ? undefined : target;
+    return h.doc.save();
+  };
   const steps = [
     (step: number) => h.content.type(`text ${step}`),
     () => open(FILES[random(FILES.length)]!),
     () => (startRequest(null), h.doc.newDocument()),
     () => (startRequest(), h.doc.openRoot(random(2) === 0 ? "/p" : "/q")),
     rename,
+    save,
     close,
     deleteOpenFile,
     putBack,

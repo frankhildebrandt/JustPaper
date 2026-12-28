@@ -1,4 +1,4 @@
-import { isDirty } from "../documentSession";
+import { applyFileGone, isDirty } from "../documentSession";
 import { baseName } from "../projectPath";
 import type { EditorBuffer } from "./editorBuffer";
 import type { DialogPort, FileSystemPort } from "./ports";
@@ -100,13 +100,15 @@ export function bindLeaving({ store, fs, dialogs, buffer, queue, saving }: Leavi
   };
 
   /**
-   * Asks about text whose file is gone; true means go ahead. The answer is
-   * about the text as it was when the question came up, and means nothing once
-   * a later request has come.
+   * Asks about text whose file is gone; true means go ahead. The text counts as
+   * unsaved from then on, so no other file at its place replaces it unasked. The
+   * answer is about the text as it was when the question came up, and means
+   * nothing once a later request has come.
    */
   const rescue = async (request: LeaveRequest): Promise<boolean> => {
     const revision = buffer.revision();
     const draft = saving.takeDraft();
+    store.set(applyFileGone(store.get()));
     const choice = await dialogs.askSaveMissing(baseName(store.get().path ?? ""));
     if (!request.isLatest() || choice === "cancel") {
       return false;
