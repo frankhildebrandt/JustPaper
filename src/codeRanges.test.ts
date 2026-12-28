@@ -22,3 +22,16 @@ it("closes a tilde fence with tildes only", () => {
     "~~~md `x`\n```\n[[inside]]\n~~~\n",
   ]);
 });
+
+it.each([
+  "   ~~~\n[[inside]]\n  ~~~\n",
+  " ```\n    ```\n[[inside]]\n   ```\n",
+  "1. ```sh\n   [[inside]]\n   ```\n",
+  "10. ~~~\n    [[inside]]\n    ~~~\n",
+])("closes a fence that is indented or begins a list item: %j", (block) => {
+  expect(codeRanges(`${block}after [[link]]`)).toEqual([{ from: 0, to: block.length }]);
+});
+
+it("takes no fence that is indented by four spaces", () => {
+  expect(codeRanges("    ~~~\n[[link]]")).toEqual([]);
+});

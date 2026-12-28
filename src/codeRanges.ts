@@ -1,8 +1,6 @@
 import type { MarkRange } from "./markdown/ast";
 import { parseFence, scanInlineCode } from "./markdown/parseFence";
 
-const FENCE_MARKS = "`~";
-
 /**
  * Returns fenced code blocks and single-line inline code spans in source
  * order. Inline spans close on a backtick run of the same length.
@@ -11,7 +9,7 @@ export function codeRanges(source: string): MarkRange[] {
   const ranges: MarkRange[] = [];
   let lineStart = 0;
   while (lineStart < source.length) {
-    const fence = parseFence(source, lineStart, FENCE_MARKS);
+    const fence = parseFence(source, lineStart, true);
     if (fence) {
       ranges.push({ from: fence.from, to: fence.to });
       lineStart = fence.to;
