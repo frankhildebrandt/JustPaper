@@ -1,7 +1,7 @@
+import { noteStem } from "./filename";
 import { fuzzyMatch } from "./fuzzyMatch";
 import type { LinkHelperAnchor, LinkHelperBinding } from "./linkHelper";
 import { openWikiQuery, type OpenWikiQuery } from "./openWikiQuery";
-import { noteStem } from "./wikiLink";
 import type { PaperEditor } from "./markdown/editor";
 
 const LINK_HELPER_LIMIT = 10;

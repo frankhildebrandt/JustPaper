@@ -1,3 +1,4 @@
+import { isNotePath } from "./filename";
 import { relativeFromRoot } from "./projectPath";
 import { createTagCache, type TagNote } from "./tagCache";
 
@@ -60,7 +61,7 @@ export function bindProjectTagIndex(
       }
       for (const absolute of eventPaths) {
         const relative = relativeFromRoot(root, absolute);
-        if (relative === undefined || !isNote(relative)) {
+        if (relative === undefined || !isNotePath(relative)) {
           continue;
         }
         if (allowed !== undefined && !allowed.has(relative)) {
@@ -102,8 +103,4 @@ function filterNotes(
     return [...notes];
   }
   return notes.filter((note) => allowed.has(note.path));
-}
-
-function isNote(path: string): boolean {
-  return /\.(md|txt|typ)$/i.test(path);
 }

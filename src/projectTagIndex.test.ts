@@ -34,12 +34,7 @@ describe("bindProjectTagIndex", () => {
       readNotes: async () => [
         { path: "Hello.md", content: "---\ntags: [old]\n---\n" },
       ],
-      readFile: async (path) => {
-        if (path === "/vault/Hello.md") {
-          return "---\ntags: [live]\n---\n";
-        }
-        return null;
-      },
+      readFile: async () => "---\ntags: [live]\n---\n",
       startWatch: async (_root, onEvent) => {
         emit = onEvent;
         return () => {};
@@ -47,9 +42,11 @@ describe("bindProjectTagIndex", () => {
     });
     index.follow("/vault");
     await Promise.resolve();
-    emit?.(["/vault/Hello.md"]);
+    emit?.(["/vault/Hello.md", "/vault/Chapter.markdown", "/vault/scan.pdf"]);
     await Promise.resolve();
     expect(index.tagsFor("Hello.md")).toEqual(["live"]);
+    expect(index.tagsFor("Chapter.markdown")).toEqual(["live"]);
+    expect(index.tagsFor("scan.pdf")).toEqual([]);
   });
 
   it("normalizes Windows watch paths relative to their project root", async () => {

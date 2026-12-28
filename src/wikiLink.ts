@@ -1,7 +1,7 @@
 import type { ProjectNote, SearchHit } from "./document/types";
 import { incomingReferences } from "./searchLines";
 import { codeRangeAt, codeRanges } from "./codeRanges";
-import { hasFileExtension } from "./filename";
+import { hasFileExtension, isNotePath, noteStem } from "./filename";
 import {
   baseName,
   dirName,
@@ -151,13 +151,6 @@ export function incomingWikiLinks(
 }
 
 /**
- * Returns whether `path` is a project note (markdown, text, or Typst).
- */
-export function isNotePath(path: string): boolean {
-  return /\.(md|txt|typ)$/i.test(path);
-}
-
-/**
  * Returns whether a wiki target names a non-note file such as a PDF.
  */
 export function isWikiAssetTarget(target: string): boolean {
@@ -252,13 +245,6 @@ function withMarkdownExtension(target: string): string {
     return target;
   }
   return `${target}.md`;
-}
-
-/**
- * Returns `path` without a trailing note extension (md, txt, typ).
- */
-export function noteStem(path: string): string {
-  return path.replace(/\.(md|txt|typ)$/i, "");
 }
 
 function stripExtension(path: string): string {

@@ -33,6 +33,12 @@ describe("resolveWikiLink", () => {
     expect(resolveWikiLink("scan", ["Hello.md"], ["scan.pdf"])).toBe("scan.pdf");
   });
 
+  it("treats .markdown files as notes", () => {
+    expect(resolveWikiLink("Chapter", ["deep/Chapter.markdown"])).toBe("deep/Chapter.markdown");
+    expect(isWikiAssetTarget("Chapter.markdown")).toBe(false);
+    expect(wikiCreatePath("Chapter.markdown", "/vault", null)).toBe("/vault/Chapter.markdown");
+  });
+
   it("prefers a note over an attachment with the same stem", () => {
     expect(resolveWikiLink("scan", ["scan.md"], ["scan.pdf"])).toBe("scan.md");
   });

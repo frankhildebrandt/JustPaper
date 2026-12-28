@@ -1,12 +1,8 @@
 import { baseName, isSafeProjectRelative, joinRoot, relativeFromRoot } from "../projectPath";
+import { isNotePath } from "../filename";
 import { isViewableAsset } from "../safeAssets";
 import { resolveTypstInclude } from "../typst/includes";
-import {
-  isNotePath,
-  isWikiAssetTarget,
-  resolveWikiLink,
-  wikiCreatePath,
-} from "../wikiLink";
+import { isWikiAssetTarget, resolveWikiLink, wikiCreatePath } from "../wikiLink";
 import { isContainedDestination } from "./containment";
 import type { FileOps } from "./fileOps";
 import { messages } from "./messages";
