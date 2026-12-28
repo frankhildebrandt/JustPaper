@@ -1,6 +1,6 @@
 [[permission]]
 identifier = "allow-assistant"
-description = "Ask Codex about text the user chose, manage its sign-in, and keep the style profile."
+description = "Ask Codex about text the user chose, manage its sign-in, and keep the style profile and the instructions."
 commands.allow = [
   "assistant_ask",
   "assistant_cancel",
@@ -11,4 +11,7 @@ commands.allow = [
   "read_style",
   "write_style",
   "open_style",
+  "read_instruction",
+  "open_instruction",
+  "reset_instruction",
 ]
