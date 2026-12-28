@@ -31,6 +31,11 @@ it("drops suggestions that change nothing", () => {
   expect(readSuggestions({ text, found: [] }, "Alt.").suggestions).toEqual([{ text: "Neu.", reason: "Kürzer." }]);
 });
 
+it("keeps the line breaks a suggestion starts with", () => {
+  const text = JSON.stringify({ note: "", suggestions: [{ text: "\r\n\r\nNeu,\r\nweiter.\n", reason: "" }] });
+  expect(readSuggestions({ text, found: [] }, "Alt.").suggestions[0].text).toBe("\n\nNeu,\nweiter.");
+});
+
 it("refuses an empty style profile", () => {
   expect(() => readLesson({ text: '{"profile":" ","summary":""}', found: [] })).toThrow();
 });

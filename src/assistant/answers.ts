@@ -1,3 +1,4 @@
+import { toLf } from "../lineEndings";
 import type { AssistantAnswer } from "./assistantPort";
 
 type Suggestion = { text: string; reason: string };
@@ -17,14 +18,17 @@ export type Claim = {
 
 export type Lesson = { profile: string; summary: string };
 
-/** Reads the suggestions and drops empty ones and mere repetitions of `passage`. */
+/**
+ * Reads the suggestions and drops empty ones and mere repetitions of `passage`.
+ * They keep the line breaks they start with, which matter for a continuation.
+ */
 export function readSuggestions(answer: AssistantAnswer, passage: string): Suggestions {
   const { note, suggestions } = JSON.parse(answer.text) as Suggestions;
   return {
     note,
     suggestions: suggestions
-      .map(({ text, reason }) => ({ text: text.trim(), reason }))
-      .filter(({ text }) => text !== "" && text !== passage),
+      .map(({ text, reason }) => ({ text: toLf(text).trimEnd(), reason }))
+      .filter(({ text }) => text !== "" && text.trim() !== passage),
   };
 }
 

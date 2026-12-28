@@ -4,10 +4,11 @@ import type { FollowedRange } from "../markdown/followedRange";
 import type { SettingsBinding } from "../settings";
 import { readClaims, readLesson, readSuggestions, type Source } from "./answers";
 import { asFailure, failureText, type AssistantAnswer, type AssistantPort, type AssistantRequest } from "./assistantPort";
+import { contextAt } from "./continuation";
 import { footnoteChanges } from "./footnote";
 import type { AssistantPanel, NoticeOptions } from "./panel";
 import { partSaying, passageAt, trimmed, type Passage } from "./passage";
-import { checkRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
+import { checkRequest, continueRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
 import { bindSuggestions } from "./suggestions";
 
 const MAX_PASSAGE = 6_000;
@@ -27,6 +28,8 @@ type AssistantDeps = {
 
 export type Assistant = {
   improve: () => Promise<void>;
+  /** Suggests how the text could go on at the caret, or at the end of the selection. */
+  continueText: () => Promise<void>;
   check: () => Promise<void>;
   findSources: () => Promise<void>;
   /** Learns the writer's style from the selection or the whole document. */
@@ -198,6 +201,22 @@ export function createAssistant(deps: AssistantDeps): Assistant {
         async () => improveRequest(passage.text, await port.readStyle()),
         (answer, _isCurrent, place) => showSuggestions(passage.text, place, readSuggestions(answer, passage.text)),
         passage,
+      );
+    },
+    continueText: async () => {
+      const title = "Fortsetzung vorschlagen";
+      const { to } = editor.getSelection();
+      const context = contextAt(editor.getDocument(), to);
+      const { before } = context;
+      if (before.trim() === "") {
+        interrupt({ title, text: "Vor dem Cursor steht noch nichts. Schreib erst ein paar Worte." });
+        return;
+      }
+      await ask(
+        title,
+        async () => continueRequest(context, await port.readStyle()),
+        (answer, _isCurrent, place) => showSuggestions(before, place, readSuggestions(answer, before), true),
+        { from: to, to },
       );
     },
     check: () => research("Fakten prüfen", checkRequest),
