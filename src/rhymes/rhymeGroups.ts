@@ -7,7 +7,7 @@ import { isSameWord } from "./sameWord";
 const END_REACH = 4;
 const INNER_REACH = 1;
 
-/** Comes after every rhyme: a repeated word only follows into a group. */
+/** Comes after every rhyme: a repeated word only follows one that rhymes. */
 const REPEAT = RhymeKind.Vowels + 1;
 
 /** A word of a stanza that may rhyme. */
@@ -15,13 +15,16 @@ export type VerseWord = {
   text: string;
   line: number;
   endsLine: boolean;
-  /** Where it can rhyme, for each language that is asked about it. */
-  places: readonly (readonly Place[])[];
+  /** Where it can rhyme in the language of the stanza; nowhere if it is foreign to it. */
+  own: readonly Place[];
+  /** Where it can rhyme in the other language, for pairs with a foreign word. */
+  other: readonly Place[];
 };
 
-type Pair<Word> = { words: readonly [Word, Word]; rank: number };
-/** The founders decide what fits in; `words` holds all members in reading order. */
-type Group<Word> = { founders: readonly Word[]; words: Word[] };
+/** Two words and the index of the second one. */
+type Pair<Word> = { words: readonly [Word, Word]; rank: number; end: number };
+/** The founders decide what fits in; `start` is where the first rhyme is complete. */
+type Group<Word> = { founders: readonly Word[]; start: number };
 
 export type RhymingWord<Word> = { word: Word; isRough: boolean };
 
@@ -32,45 +35,51 @@ export type RhymingWord<Word> = { word: Word; isRough: boolean };
  * the order in which they start to rhyme, which a new last line leaves alone.
  */
 export function rhymeGroups<Word extends VerseWord>(words: readonly Word[]): RhymingWord<Word>[][] {
+  const pairs = pairsIn(words);
   const groups: Group<Word>[] = [];
   const groupOf = new Map<Word, Group<Word>>();
   const fits = (word: Word, group: Group<Word>, rank: number): boolean =>
     groupOf.has(word) ? groupOf.get(word) === group : rankIn(group, word) <= rank;
 
-  for (const { words: pair, rank } of pairsIn(words)) {
+  for (const { words: pair, rank, end } of pairs.filter((each) => each.rank < REPEAT)) {
     let group = groups.find((known) => pair.every((word) => fits(word, known, rank)));
-    if (!group && rank < REPEAT && !pair.some((word) => groupOf.has(word))) {
-      group = { founders: pair, words: [] };
+    if (!group && !pair.some((word) => groupOf.has(word))) {
+      group = { founders: pair, start: end };
       groups.push(group);
     }
     if (group) {
+      group.start = Math.min(group.start, end);
       groupOf.set(pair[0], group).set(pair[1], group);
     }
   }
 
-  const started: Group<Word>[] = [];
-  for (const word of words) {
-    const group = groupOf.get(word);
-    if (group?.words.push(word) === 2) {
-      started.push(group);
+  const rhyming = new Map(groupOf);
+  for (const { words: [a, b] } of pairs.filter((each) => each.rank === REPEAT)) {
+    const group = rhyming.get(a) ?? rhyming.get(b);
+    const repeated = rhyming.has(a) ? b : a;
+    if (group && fits(repeated, group, weakestRank(repeated))) {
+      groupOf.set(repeated, group);
     }
   }
-  return started.map((group) =>
-    group.words.map((word) => ({ word, isRough: rankIn(group, word) > RhymeKind.Chain })),
-  );
+
+  return groups
+    .sort((a, b) => a.start - b.start)
+    .map((group) =>
+      words
+        .filter((word) => groupOf.get(word) === group)
+        .map((word) => ({ word, isRough: rankIn(group, word) > RhymeKind.Chain })),
+    );
 }
 
 /** All pairs near enough to be heard together, the best rhymes first and the closest of them. */
 function pairsIn<Word extends VerseWord>(words: readonly Word[]): Pair<Word>[] {
   const pairs: Pair<Word>[] = [];
   words.forEach((a, index) => {
-    for (const b of words.slice(index + 1)) {
-      if (b.line - a.line > END_REACH) {
-        break;
-      }
+    for (let end = index + 1; end < words.length && words[end].line - a.line <= END_REACH; end++) {
+      const b = words[end];
       const rank = isNear(a, b) ? pairRank(a, b) : undefined;
       if (rank !== undefined) {
-        pairs.push({ words: [a, b], rank });
+        pairs.push({ words: [a, b], rank, end });
       }
     }
   });
@@ -82,13 +91,17 @@ function isNear(a: VerseWord, b: VerseWord): boolean {
   return b.line - a.line <= (a.endsLine && b.endsLine ? END_REACH : INNER_REACH);
 }
 
-/** Within a line, sharing the vowels alone is too little. */
+/** Inside of the lines, sharing the vowels alone is too little. */
+function weakestRank({ endsLine }: VerseWord): RhymeKind {
+  return endsLine ? RhymeKind.Vowels : RhymeKind.Rough;
+}
+
 function pairRank(a: VerseWord, b: VerseWord): number | undefined {
   const kind = isSameWord(a.text, b.text) ? undefined : kindOf(a, b);
   if (kind === undefined) {
     return soundsAlike(a, b) ? REPEAT : undefined;
   }
-  return kind === RhymeKind.Vowels && !(a.endsLine && b.endsLine) ? undefined : withoutChain(kind);
+  return kind <= Math.min(weakestRank(a), weakestRank(b)) ? withoutChain(kind) : undefined;
 }
 
 /** How well `word` rhymes with the founder it fits worse. */
@@ -120,8 +133,8 @@ function soundsAlike(a: VerseWord, b: VerseWord): boolean {
   return placePairs(a, b).some(([one, other]) => one.sound.tail === other.sound.tail);
 }
 
+/** The other language only counts if one of the words is foreign to the stanza. */
 function placePairs(a: VerseWord, b: VerseWord): [Place, Place][] {
-  return a.places.flatMap((places, language) =>
-    places.flatMap((one) => b.places[language].map((other): [Place, Place] => [one, other])),
-  );
+  const [ones, others] = a.own.length > 0 && b.own.length > 0 ? [a.own, b.own] : [a.other, b.other];
+  return ones.flatMap((one) => others.map((other): [Place, Place] => [one, other]));
 }

@@ -17,21 +17,27 @@ export function findStanzaRhymes(stanzas: readonly string[]): Promise<RhymeMark[
 async function rhymesIn(stanza: string): Promise<RhymeMark[]> {
   const words = candidatesIn(stanza);
   const lexicons = await lexiconsFor(stanza, words);
-  const verse = words.map((word) => ({ ...word, places: placesIn(lexicons, word.text) }));
+  const verse = words.map((word) => ({ ...word, ...placesIn(lexicons, word.text) }));
   return rhymeGroups(verse).flatMap((group, index) =>
     group.map(({ word: { from, to }, isRough }) => ({ from, to, group: index, isRough })),
   );
 }
 
-/** The last word of each line, and every other one with a meaning. */
-function candidatesIn(stanza: string): (Word & Omit<VerseWord, "places">)[] {
+/** The last word of each line, and every other one with a meaning; digits have no sound here. */
+function candidatesIn(stanza: string): (Word & Pick<VerseWord, "line" | "endsLine">)[] {
   let offset = 0;
-  return stanza.split("\n").flatMap((text, line) => {
-    const words = wordsOf(text, offset);
-    offset += text.length + 1;
+  return stanza.split("\n").flatMap((lineText, line) => {
+    const words = wordsOf(lineText, offset);
+    offset += lineText.length + 1;
     return words
-      .map((word, index) => ({ ...word, line, endsLine: index === words.length - 1 }))
-      .filter(({ text, endsLine }) => endsLine || !isFunctionWord(text));
+      .map(({ text, from, to }, index) => ({
+        text: text.normalize("NFC"),
+        from,
+        to,
+        line,
+        endsLine: index === words.length - 1,
+      }))
+      .filter(({ text, endsLine }) => !/\p{N}/u.test(text) && (endsLine || !isFunctionWord(text)));
   });
 }
 
@@ -43,7 +49,10 @@ async function lexiconsFor(stanza: string, words: readonly Word[]): Promise<Lexi
 }
 
 /** Words that nobody listed sound as the language of the stanza spells them. */
-function placesIn([own, other]: Lexicon[], word: string): VerseWord["places"] {
-  const isForeign = !own.has(word) && other?.has(word);
-  return [isForeign ? [] : placesOf([word], own), other?.has(word) ? placesOf([word], other) : []];
+function placesIn([own, other]: Lexicon[], word: string): Pick<VerseWord, "own" | "other"> {
+  const isElsewhere = other?.has(word) ?? false;
+  return {
+    own: isElsewhere && !own.has(word) ? [] : placesOf([word], own),
+    other: isElsewhere ? placesOf([word], other) : [],
+  };
 }

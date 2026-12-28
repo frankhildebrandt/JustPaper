@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { findStanzaRhymes } from "./stanzaRhymes";
 
 /** Writes the number of its group behind each rhyming word, and "~" if it rhymes roughly. */
@@ -67,4 +67,39 @@ it("keeps the numbers of the groups when a line is added", async () => {
   expect(await marked(`${stanza}\nDie Leute warten`)).toBe(
     "Ein stiller Garten/1\nEin roter Stein/0\nEin Glas mit Wein/0\nDie Leute warten/1",
   );
+});
+
+it("compares German words as German ones, even next to a foreign one", async () => {
+  const stanza = "Mach ein Loch in die Wand\nZähl jede Minute im Boot\nBeim Sport gab es Torte und Smoothies";
+  expect(await findStanzaRhymes([stanza])).toEqual([[]]);
+});
+
+it("lets a repeated word follow only a rhyming one that is near, and not for its vowels", async () => {
+  const verse = "Ein Glas Wein/0\nEin grauer Stein/0";
+  const far = `${verse}\nHeute steht die Welt still\nKeine Zeit zum Reden\nKeine Zeit zum Schlafen`;
+  expect(await marked(far.replace(/\/\d/g, ""))).toBe(far);
+  const near = "Ich seh die Zeit/0~\nUnd keine Zeit vergeht\nDer kalte Stein/0~";
+  expect(await marked(near.replace(/\/\d~?/g, ""))).toBe(near);
+});
+
+it("numbers a group by its first rhyme, not by a repeated word", async () => {
+  const verse = "Ich bin hier\nIch lese weiter\nIch bin wieder hier\nIm Haus die Maus";
+  expect(await marked(verse)).toBe("Ich bin hier\nIch lese weiter\nIch bin wieder hier\nIm Haus/0 die Maus/0");
+  expect(await marked(`${verse}\nAm Ende steht ein Tier`)).toBe(
+    "Ich bin hier/1\nIch lese weiter\nIch bin wieder hier/1\nIm Haus/0 die Maus/0\nAm Ende steht ein Tier/1",
+  );
+});
+
+it("knows umlauts whose dots are written apart, and leaves the places alone", async () => {
+  const stanza = "Wir suchen das Glück\nUnd heben den Blick";
+  expect(await marked(stanza.normalize("NFD"))).toBe("Wir suchen das Glück/0~\nUnd heben den Blick/0~".normalize("NFD"));
+});
+
+it("reads no second word list for numbers", async () => {
+  vi.resetModules();
+  const englishLexicon = vi.fn();
+  vi.doMock("./english", () => ({ englishLexicon }));
+  const { findStanzaRhymes: find } = await import("./stanzaRhymes");
+  expect(await find(["10 Eier\n2 Brote für 10\n3x Milch"])).toEqual([[]]);
+  expect(englishLexicon).not.toHaveBeenCalled();
 });
