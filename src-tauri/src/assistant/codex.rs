@@ -11,7 +11,7 @@ use tokio::{
 };
 
 use super::{
-    answer::Answer,
+    answer::{failure_of, Answer},
     failure::Failure,
     model::{read_models, Choice, Effort, Model},
 };
@@ -159,7 +159,7 @@ impl Codex {
         )?;
         let status = child.wait().await?;
         if !status.success() {
-            return Err(Failure::Other(format!(
+            return Err(failure_of(format!(
                 "Codex brach ab ({status}). {complaint}"
             )));
         }
@@ -417,6 +417,16 @@ mod tests {
             tauri::async_runtime::block_on(codex.models(Access::Api)),
             Err(Failure::Other("no network".into()))
         );
+    }
+
+    #[test]
+    fn recognizes_a_rejected_model_that_codex_names_only_when_it_quits() {
+        for status in [0, 1] {
+            let (_folder, codex) = codex_running(&format!(
+                "echo 'ERROR: The model gpt-6 does not exist or you do not have access to it.' >&2; exit {status}"
+            ));
+            assert_eq!(ask(&codex, false), Err(Failure::Model));
+        }
     }
 
     #[test]

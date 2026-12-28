@@ -48,7 +48,7 @@ impl Answer {
     /// Returns the answer; without one, the failure quotes the `complaint` of Codex.
     pub fn finish(self, complaint: &str) -> Result<Self, Failure> {
         if self.text.is_empty() {
-            return Err(Failure::Other(format!(
+            return Err(failure_of(format!(
                 "Codex hat nichts geantwortet. Oft hilft ein Update von Codex. {complaint}"
             )));
         }
@@ -71,7 +71,8 @@ impl Answer {
     }
 }
 
-fn failure_of(message: String) -> Failure {
+/// Tells from the `message` of Codex what the user can do about it.
+pub fn failure_of(message: String) -> Failure {
     if message.contains("401 Unauthorized") {
         Failure::Rejected
     } else if MODEL_COMPLAINTS.iter().any(|text| message.contains(text)) {
