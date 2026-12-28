@@ -5,6 +5,7 @@ import { isMac } from "../runtime";
 import type { SettingsBinding } from "../settings";
 import { ASSISTANT_CHOICES, EFFORT_CHOICES } from "../settingsChoices";
 import { choiceField, type SettingsField, type SettingsGroup, type SettingsSection } from "./fields";
+import { sentTexts } from "./sentTexts";
 
 export const ASSISTANT_SECTION = "assistant";
 
@@ -20,7 +21,8 @@ type AssistantSectionDeps = {
 
 /**
  * Describes the AI section: who pays for the answers, the sign-in for it, the
- * model, the style profile that the assistant learns, and its instructions.
+ * model, what is sent, the style profile that the assistant learns, and its
+ * instructions.
  * Another access starts with the automatic model, as it may not offer the chosen
  * one.
  */
@@ -39,14 +41,9 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
           ...(assistant === "off" ? [] : accountFields(assistant === "api", account)),
           ...(assistant !== "off" && account.status() === "signedIn" ? modelFields(deps, assistant === "api") : []),
           ...problemFields("assistant-problem", account.problem()),
-          {
-            kind: "info",
-            id: "assistant-privacy",
-            label: "Was gesendet wird",
-            hint: "Nur auf deine Anfrage sendet JustPaper Text an OpenAI. Beim Lernen ist das deine Auswahl oder, wenn nichts markiert ist, der ganze Text. Bei einer Fortsetzung ist es der Text rund um den Cursor oder das Ende der Auswahl: höchstens 6.000 Zeichen davor und 1.000 dahinter. Sonst ist es die Auswahl oder der aktuelle Absatz. Beim Reimen kommen dein Thema und deine Vorgaben dazu; auf einer leeren Zeile geht es um den Absatz davor. Dein Stilprofil wird beim Verbessern, Fortsetzen, Reimen und Lernen mitgesendet, die Anweisung zum Befehl immer.",
-          },
         ],
       },
+      sentTexts(),
       {
         title: "Dein Stil",
         fields: [
@@ -89,7 +86,7 @@ function modelFields({ settings, catalog }: AssistantSectionDeps, withKey: boole
         settings.update({ assistantEffort: next }),
       ),
       kind: "select",
-      hint: `Gründlicher dauert länger und verbraucht mehr von deinem ${withKey ? "API-Guthaben" : "Abo"}.`,
+      hint: `Mehr Denkaufwand braucht mehr Zeit und ${withKey ? "verbraucht mehr von deinem API-Guthaben" : "belastet dein Nutzungslimit stärker"}.`,
     },
   ];
 }

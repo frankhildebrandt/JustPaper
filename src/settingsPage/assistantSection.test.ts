@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { AccountStatus, AssistantAccount } from "../assistant/account";
 import type { Model } from "../assistant/assistantPort";
-import type { InstructionName } from "../assistant/instructions";
+import { INSTRUCTIONS, type InstructionName } from "../assistant/instructions";
 import { DEFAULT_SETTINGS, type AppSettings, type AssistantMode } from "../settings";
 import { assistantSection } from "./assistantSection";
 import { renderSettings } from "./renderSettings";
@@ -115,11 +115,13 @@ it("shows which instructions are the writer's own and offers a way back only for
 it("shows below the instructions that one of them could not be opened", () => {
   const { root } = render("subscription", "signedIn", { instructionProblem: "Sie lässt sich nicht öffnen." });
   const groups = [...root.querySelectorAll(".settings-group")].map(({ textContent }) => textContent ?? "");
-  expect(groups.find((text) => text.includes("Stelle verbessern"))).toContain("Das hat nicht geklapptSie lässt sich nicht öffnen.");
+  expect(groups.find((text) => text.startsWith("Anweisungen"))).toContain("Das hat nicht geklapptSie lässt sich nicht öffnen.");
 });
 
-it("shows no instructions while the AI is off", () => {
-  expect(render("off", "unknown").root.textContent).not.toContain("Anweisungen");
+it("tells what each command sends, but shows no instructions while the AI is off", () => {
+  const { textContent } = render("off", "unknown").root;
+  for (const { title } of Object.values(INSTRUCTIONS)) expect(textContent).toContain(title);
+  expect(textContent).not.toContain("Anweisungen");
 });
 
 it("leaves the model to Codex again when the access changes", () => {
