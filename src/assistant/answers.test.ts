@@ -31,6 +31,22 @@ it("drops suggestions that change nothing", () => {
   expect(readSuggestions({ text, found: [] }, "Alt.").suggestions).toEqual([{ text: "Neu.", reason: "Kürzer." }]);
 });
 
+it("takes the text in front for a repetition, even when it ends with a line break", () => {
+  const text = JSON.stringify({ note: "", suggestions: [{ text: "Alt.", reason: "" }] });
+  expect(readSuggestions({ text, found: [] }, "Alt.\n").suggestions).toEqual([]);
+});
+
+it("offers three suggestions at most, not counting the dropped ones", () => {
+  const suggestions = ["", "a", "b", "c", "d"].map((text) => ({ text, reason: "" }));
+  const answer = { text: JSON.stringify({ note: "", suggestions }), found: [] };
+  expect(readSuggestions(answer, "Alt.").suggestions.map(({ text }) => text)).toEqual(["a", "b", "c"]);
+});
+
+it("keeps the line breaks a suggestion starts with", () => {
+  const text = JSON.stringify({ note: "", suggestions: [{ text: "\r\n\r\nNeu,\r\nweiter.\n", reason: "" }] });
+  expect(readSuggestions({ text, found: [] }, "Alt.").suggestions[0].text).toBe("\n\nNeu,\nweiter.");
+});
+
 it("refuses an empty style profile", () => {
   expect(() => readLesson({ text: '{"profile":" ","summary":""}', found: [] })).toThrow();
 });

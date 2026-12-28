@@ -14,6 +14,7 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 | **⇧⌘D** | **Ctrl+Shift+D** | find rhymes |
 | **⇧⌘Y** | **Ctrl+Shift+Y** | find synonyms |
 | **⇧⌘E** / **⇧⌘B** | **Ctrl+Shift+E** / **Ctrl+Shift+B** | improve a passage / check its facts with the AI |
+| **⇧⌘↩** | **Ctrl+Shift+Enter** | let the AI suggest how the text could go on |
 | **⇧⌘N** | **Ctrl+Shift+N** | new window |
 | **⇧⌘R** / **⇧⌘M** | **Ctrl+Shift+R** / **Ctrl+Shift+M** | reading mode / raw source |
 
@@ -39,10 +40,11 @@ The status line counts words and estimates the speaking time, for the selection 
 The **Lektorat** menu asks an AI about the selected passage, or the paragraph at the caret. It suggests and explains; the text changes only when you pick something. **↑** and **↓** walk through the answer, **↩** picks, **Esc** closes.
 
 - **Improve a passage:** up to three versions in your own voice, for speeches, lyrics, and prose.
+- **Suggest a continuation:** up to three short ways to go on at the caret, each in another direction: a few sentences, or lines that take up the rhyme scheme and rhythm of the stanza. Where a fact is missing, the AI is told to leave a gap such as `[Zahl]` instead of inventing one.
 - **Check facts, find sources:** a web search on demand. JustPaper drops every source that the search did not really return, and calls a claim unclear if none is left. Pick a source to add it as a footnote.
 - **Learn your style:** from a text you choose and from the suggestions you take or reject. What it learns is a Markdown file, *Mein Stil*, which you can read, change, and empty.
 
-It is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`). JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps. The selected passage goes to OpenAI, or the paragraph at the caret if nothing is selected; for learning your style, it is the selection or else the whole text. Your style profile goes along only when you improve a passage or let it learn.
+It is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`). JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps. The selected passage goes to OpenAI, or the paragraph at the caret if nothing is selected. For a continuation it is the text around the caret, or around the end of the selection: at most 6,000 characters in front of it and 1,000 behind. For learning your style it is the selection or else the whole text. Your style profile goes along only when you improve a passage, ask for a continuation, or let it learn.
 
 ## Files
 

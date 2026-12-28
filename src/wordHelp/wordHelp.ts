@@ -59,7 +59,7 @@ export function bindWordHelp(
       queries: target.queries,
       load: (query) => load(query, language, settings.get().crudeWords, target),
       onPick: (word) => {
-        const place = words.place() ?? caretOf(editor);
+        const place = (target.from < target.to ? words.place() : undefined) ?? caretOf(editor);
         insertWord(editor, place, fit(word, editor, place));
       },
       onLeave: () => stops.forEach((stop) => stop()),

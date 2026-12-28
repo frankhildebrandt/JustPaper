@@ -178,6 +178,15 @@ it.each([
   expect(editor.getDocument()).toBe(expected);
 });
 
+it("goes to the caret, wherever it is by then, when there was no word to replace", async () => {
+  const { editor, start, pick, effect } = mountRhymes("Nacht\n\nEnde ", 6);
+  await start();
+  editor.setCaretOffset(12);
+  expect(effect()).toBe("am Cursor einfügen");
+  await pick("Schlacht", "Nacht");
+  expect(editor.getDocument()).toBe("Nacht\n\nEnde Schlacht");
+});
+
 it("stays closed while reading", async () => {
   const { editor, root, start } = mountRhymes("In tiefer Nacht");
   editor.setReading(true);

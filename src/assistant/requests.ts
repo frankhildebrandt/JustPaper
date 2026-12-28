@@ -1,4 +1,5 @@
 import type { AssistantRequest } from "./assistantPort";
+import type { Context } from "./continuation";
 
 const text = { type: "string" };
 
@@ -37,6 +38,8 @@ Prefer primary and official sources, then established reference works and media.
 Cite only pages that you found in this search, with their exact address. "quote" is a short passage from the page, word for word, in its own language.
 Write "explanation" in German, in one or two plain sentences. Name the correct fact when the text is wrong.`;
 
+const VOICE_RULE = "- Sound like the writer that the style profile describes. Learn from what they accepted and rejected.";
+
 function tagged(tag: string, content: string): string {
   return `<${tag}>\n${content.trim()}\n</${tag}>`;
 }
@@ -54,13 +57,37 @@ export function improveRequest(passage: string, style: string): AssistantRequest
     false,
     `Suggest up to three versions of the passage. Each takes a different approach, for example tighter, more vivid, or clearer.
 - Keep the meaning, the facts, the language, and the markup.
-- Sound like the writer that the style profile describes. Learn from what they accepted and rejected.
+${VOICE_RULE}
 - The profile describes habits, not goals. If a habit weakens this passage, say so and suggest something better.
 - Fit the kind of text. A speech is heard once: short sentences, strong verbs, room to breathe. Lyrics keep their lines, rhythm, and rhyme. Prose shows instead of explaining.
 - If the passage is already strong, suggest less or nothing.
 "note" is one honest German sentence about the passage as it stands. "reason" is one short German sentence that names what the version does better.`,
     tagged("style-profile", style),
     tagged("passage", passage),
+  );
+}
+
+/**
+ * Asks how the text could go on at the place between `before` and `after`.
+ */
+export function continueRequest({ before, after }: Context, style: string): AssistantRequest {
+  return request(
+    SUGGESTIONS,
+    false,
+    `Suggest up to three ways to go on at <cursor/> in the manuscript. "text" is only the new text for that place. Each leads in a truly different direction, for example another thought, image, or turn, not the same one in other words.
+- Keep it short, because the writer goes on from there. Prose and speeches: one to three sentences. Lyrics: two to four lines.
+- If <cursor/> stands inside a sentence, finish that sentence first. The word in front of it is complete.
+- Start "text" with one line break for a new line, with two for a new paragraph or stanza, and with none to stay in the line.
+- Keep the language, tone, tense, point of view, and markup.
+${VOICE_RULE}
+- Lyrics, hip-hop above all: take up the rhyme scheme, the syllables per line, and the flow of the stanza. Answer lines that still wait for their rhyme, and rhyme by sound, over several syllables and inside the line where the writer does. Never rhyme a word with itself.
+- A speech is heard once: short sentences, strong verbs, room to breathe.
+- If text follows <cursor/>, lead up to it and take nothing from it.
+- Repeat nothing that the manuscript already says.
+- In speeches and nonfiction, never state invented facts, numbers, names, or quotes as true. Leave a visible gap where one is needed, in the language of the text, such as [Zahl] or [Name].
+"note" is one honest German sentence about where the text is heading right now. "reason" is one short German sentence that names the direction.`,
+    tagged("style-profile", style),
+    tagged("manuscript", `${before}<cursor/>${after}`),
   );
 }
 

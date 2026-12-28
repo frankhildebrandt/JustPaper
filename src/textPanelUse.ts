@@ -62,6 +62,7 @@ export function panelCommands(
     assistant: {
       ...assistant,
       improve: unlessCovered(assistant.improve),
+      continueText: unlessCovered(assistant.continueText),
       check: unlessCovered(assistant.check),
       findSources: unlessCovered(assistant.findSources),
       learn: unlessCovered(assistant.learn),

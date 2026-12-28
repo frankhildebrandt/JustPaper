@@ -68,7 +68,7 @@ export function bindAssistantPanel(panel: TextPanel): AssistantPanel {
           paragraph(note),
           ...suggestions.map(({ text, reason }, index) =>
             card([
-              el("blockquote", { className: "assistant-text", text }),
+              el("blockquote", { className: "assistant-text", text: text.trim() }),
               el("p", { className: "assistant-detail", text: reason }),
               actionRow([{ text: "Übernehmen", run: () => onPick(index) }]),
             ]),
