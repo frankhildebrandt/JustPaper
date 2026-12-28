@@ -12,6 +12,7 @@ import type { AssistantPanel, NoticeOptions } from "./panel";
 import { partSaying, passageAt, passageBefore, trimmed, type Passage } from "./passage";
 import { checkRequest, continueRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
 import { bindRhymePassage } from "./rhymePassage";
+import { openStyle } from "./styleProfile";
 import { bindSuggestions } from "./suggestions";
 
 const MAX_PASSAGE = 6_000;
@@ -207,6 +208,11 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     }
   };
 
+  const showStyle = async (): Promise<void> => {
+    const problem = await openStyle(port);
+    if (problem !== undefined) interrupt({ title: "Stilprofil", text: problem });
+  };
+
   const research = async (
     name: InstructionName,
     request: (instruction: string, text: string) => AssistantRequest,
@@ -296,13 +302,13 @@ export function createAssistant(deps: AssistantDeps): Assistant {
             title: "Stilprofil aktualisiert",
             text: summary,
             actions: [
-              { text: "Ansehen", run: () => void port.openStyle() },
+              { text: "Ansehen", run: () => void showStyle() },
               { text: "Zurücknehmen", run: () => void restoreStyle(known, profile) },
             ],
           });
         },
       );
     },
-    openStyle: port.openStyle,
+    openStyle: showStyle,
   };
 }

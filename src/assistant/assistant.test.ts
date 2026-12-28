@@ -26,6 +26,7 @@ function assistant() {
     ask: vi.fn((_access: string, request: AssistantRequest, _choice: Choice) => answer(request)),
     cancel,
     readStyle: async () => style,
+    openStyle: vi.fn(async () => undefined),
     readInstruction: vi.fn(async (_title: string) => instruction),
     writeStyle: async (text: string, expected: string) => {
       if (style !== expected) throw "Dein Stilprofil hat sich inzwischen geändert.";
@@ -395,4 +396,16 @@ it("shows no source that the search did not return, whatever the instruction all
   await assistant().check();
   expect(root.textContent).toContain("Unklar");
   expect(root.textContent).not.toContain("Turm");
+});
+
+it("says so when the style profile cannot be opened", async () => {
+  answer = reply({ profile: "# Neu", summary: "Knapp." });
+  const { learn, openStyle, port } = assistant();
+  await learn();
+  port.openStyle.mockRejectedValue("Permission denied (os error 13)");
+  press("Ansehen");
+  await vi.waitFor(() => expect(root.textContent).toContain("Dein Stilprofil lässt sich nicht öffnen."));
+  textPanel.close();
+  await openStyle();
+  expect(root.textContent).toContain("Dein Stilprofil lässt sich nicht öffnen.");
 });

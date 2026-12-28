@@ -13,6 +13,8 @@ type AssistantSectionDeps = {
   account: AssistantAccount;
   catalog: Pick<ModelCatalog, "models" | "failed">;
   instructions: Pick<InstructionShelf, "isOwn" | "problem" | "open" | "reset">;
+  /** Why the style profile could not be opened, worded for the user. */
+  styleProblem?: string;
   openStyle: () => void;
 };
 
@@ -56,6 +58,7 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
             buttonText: "Öffnen",
             run: deps.openStyle,
           },
+          ...problemFields("style-problem", deps.styleProblem),
         ],
       },
       ...(assistant === "off" ? [] : [instructionGroup(deps.instructions)]),

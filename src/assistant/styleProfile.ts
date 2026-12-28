@@ -1,4 +1,5 @@
 import { detectLineEnding, toLf, withLineEnding } from "../lineEndings";
+import type { AssistantPort } from "./assistantPort";
 
 export type Decision = {
   accepted: boolean;
@@ -13,6 +14,14 @@ const SECTION_START = /^#{1,2} /;
 const DECISION = /^- (?:Übernommen|Abgelehnt): /;
 const MAX_DECISIONS = 30;
 const MAX_QUOTE = 160;
+
+/** Shows the style profile as a document. Returns why that failed, worded for the user. */
+export function openStyle(port: Pick<AssistantPort, "openStyle">): Promise<string | undefined> {
+  return port.openStyle().then(
+    () => undefined,
+    () => "Dein Stilprofil lässt sich nicht öffnen.",
+  );
+}
 
 /**
  * Notes `decisions` at the end of their section of the style profile. The oldest

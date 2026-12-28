@@ -3,6 +3,7 @@ import type { AssistantAccount } from "../assistant/account";
 import type { AssistantPort } from "../assistant/assistantPort";
 import { bindInstructions } from "../assistant/instructions";
 import { bindModels } from "../assistant/models";
+import { openStyle } from "../assistant/styleProfile";
 import { isTauriRuntime } from "../runtime";
 import type { SettingsBinding } from "../settings";
 import type { UpdateController } from "../updates/updateController";
@@ -30,6 +31,7 @@ type SettingsPageDeps = {
 export function installSettingsPage(deps: SettingsPageDeps): SettingsPage {
   const { settings, updates, account, port } = deps;
   let version = "…";
+  let styleProblem: string | undefined;
   const refreshAssistant = (): void => page.refresh(ASSISTANT_SECTION);
   const catalog = bindModels(port, settings, account, refreshAssistant);
   const instructions = bindInstructions(port, refreshAssistant);
@@ -39,10 +41,14 @@ export function installSettingsPage(deps: SettingsPageDeps): SettingsPage {
   const loadModels = (): void => {
     if (page.shows(ASSISTANT_SECTION)) void catalog.load();
   };
+  const showStyle = async (): Promise<void> => {
+    styleProblem = await openStyle(port);
+    refreshAssistant();
+  };
   const page = bindSettingsPage(deps.root, {
     sections: () => [
       writingSection(settings),
-      assistantSection({ settings, account, catalog, instructions, openStyle: () => void port.openStyle() }),
+      assistantSection({ settings, account, catalog, instructions, styleProblem, openStyle: () => void showStyle() }),
       appearanceSection(settings),
       updatesSection({ settings, updates, version }),
     ],
