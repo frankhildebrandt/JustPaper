@@ -1,3 +1,4 @@
+import { normalizeFsPath } from "../projectPath";
 import { DocumentMissingError } from "./errors";
 import { createWriteQueue, type WriteQueue } from "./writeQueue";
 import type {
@@ -7,6 +8,7 @@ import type {
   FileLockPort,
   FileSystemPort,
   SaveChoice,
+  WatchEventKind,
 } from "./ports";
 import type { DocumentContent } from "./types";
 
@@ -16,6 +18,8 @@ type FakeFileSystem = FileSystemPort & {
   files: Map<string, FakeFile>;
   writes: string[];
   emit: (path: string) => void;
+  /** Reports `paths`, of which the first one says which folder it is about. */
+  report: (paths: string[], kind: WatchEventKind) => void;
   failWatch: boolean;
   caseInsensitive: boolean;
   gate: (path: string) => { release: () => void };
@@ -30,7 +34,11 @@ export function createFakeFileSystem(
   initial: Record<string, string> = {},
 ): FakeFileSystem {
   const files = new Map<string, FakeFile>();
-  const watchers = new Set<{ path: string; recursive: boolean; onEvent: (paths: string[]) => void }>();
+  const watchers = new Set<{
+    path: string;
+    recursive: boolean;
+    onEvent: (paths: string[], kind: WatchEventKind) => void;
+  }>();
   const gates = new Map<string, Promise<void>>();
   const readGates = new Map<string, Promise<void>>();
   let nextIno = 1;
@@ -46,20 +54,23 @@ export function createFakeFileSystem(
     }
     return [...files.keys()].find((candidate) => candidate.toLowerCase() === path.toLowerCase());
   };
-  const notify = (path: string): void => {
+  const report = (paths: string[], kind: WatchEventKind): void => {
+    const path = normalizeFsPath(paths[0]);
     for (const watcher of watchers) {
       const dir = path.slice(0, path.lastIndexOf("/"));
       if (dir === watcher.path || (watcher.recursive && path.startsWith(`${watcher.path}/`))) {
-        watcher.onEvent([path]);
+        watcher.onEvent(paths, kind);
       }
     }
   };
+  const notify = (path: string): void => report([path], "changed");
   const fs: FakeFileSystem = {
     files,
     writes: [],
     failWatch: false,
     caseInsensitive: false,
     emit: notify,
+    report,
     gate: (path) => {
       let release = (): void => undefined;
       gates.set(path, new Promise<void>((resolve) => {

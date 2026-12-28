@@ -10,7 +10,15 @@ export type FileInfo = {
 type WatchOptions = {
   delayMs: number;
   recursive?: boolean;
+  /** Reports names in the upper and lower case they have on disk. */
+  spelledAsOnDisk?: boolean;
 };
+
+/**
+ * "renamed" comes with the old and the new path, in that order. A rename may
+ * just as well be reported as "changed", with only one of the two.
+ */
+export type WatchEventKind = "renamed" | "removed" | "changed";
 
 /**
  * File system access the document layer needs; every path is absolute.
@@ -31,7 +39,7 @@ export type FileSystemPort = {
   watch: (
     path: string,
     options: WatchOptions,
-    onEvent: (paths: string[]) => void,
+    onEvent: (paths: string[], kind: WatchEventKind) => void,
   ) => Promise<() => void>;
 };
 

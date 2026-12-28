@@ -90,6 +90,7 @@ export function bindDocument(
     fs,
     dialogs,
     buffer,
+    history,
     queue,
     fileLock,
     overwrite: (path) => saving.overwrite(path),
@@ -104,8 +105,17 @@ export function bindDocument(
     fileLock,
     reconcile: diskSync.reconcile,
     openQuestion: diskSync.openQuestion,
+    noteFile: diskSync.noteFile,
   });
-  const leaving = bindLeaving({ store, fs, dialogs, buffer, queue, saving });
+  const leaving = bindLeaving({
+    store,
+    fs,
+    dialogs,
+    buffer,
+    queue,
+    saving,
+    followRename: diskSync.followRename,
+  });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
   const fileOps = bindFileOps({

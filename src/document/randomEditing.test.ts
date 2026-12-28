@@ -8,6 +8,7 @@ const LONGEST_WAIT_MS = 1000;
 const LOOK_MS = 1000;
 const JUST_SAVED_MS = 4000;
 const REPORT_EVERY_MS = 300;
+const REPORT_AFTER_MS = 250;
 
 /** Returns a repeatable source of whole numbers below `limit` (mulberry32). */
 function createRandom(seed: number): (limit: number) => number {
@@ -22,8 +23,8 @@ function createRandom(seed: number): (limit: number) => number {
 
 /**
  * Edits, saves, switches, renames and closes at random on a slow disk, while
- * another program deletes the open file, puts it or another one back or keeps
- * reporting changes, and checks that no text gets lost. The answer whether a
+ * another program deletes or renames the open file, puts it or another one back
+ * or keeps reporting changes, and checks that no text gets lost. The answer whether a
  * file is there may come late or never, which is no excuse. Text given up
  * counts only until the next request, and a file just saved elsewhere is left
  * alone for a while. A rename may be a step short of its new path when the
@@ -37,6 +38,8 @@ async function run(seed: number): Promise<void> {
   const { readText, writeText, isThere } = fs;
   const { setText } = h.content;
   const onDisk = () => fs.files.get(h.doc.path() ?? "")?.text ?? "";
+  /** The new path of the file that was renamed last by another program. */
+  let renamed = "";
   const deleted = new Map<string, NonNullable<ReturnType<typeof fs.files.get>>>();
   const lost: string[] = [];
   let givenUp: string | undefined;
@@ -45,7 +48,7 @@ async function run(seed: number): Promise<void> {
   let savedAt = -Infinity;
   let target: string | null | undefined;
   const expectCopy = (what: string) => {
-    if (![onDisk(), givenUp].includes(h.content.getText())) {
+    if (![onDisk(), givenUp, fs.files.get(renamed)?.text].includes(h.content.getText())) {
       lost.push(`${what} ${h.content.getText()}`);
     }
   };
@@ -97,6 +100,18 @@ async function run(seed: number): Promise<void> {
       fs.emit(path);
     }
   };
+  const renameOutside = (step: number) => {
+    const path = h.doc.path() ?? "";
+    const file = fs.files.get(path);
+    if (file) {
+      target = target === path ? undefined : target;
+      renamed = `${path.slice(0, path.lastIndexOf("/"))}/outside ${step}.md`;
+      fs.files.delete(path);
+      fs.files.set(renamed, file);
+      const reported = renamed;
+      setTimeout(() => fs.emit(reported), REPORT_AFTER_MS);
+    }
+  };
   const putBack = () => {
     for (const [path, file] of deleted) {
       if (!fs.files.has(path)) {
@@ -145,6 +160,7 @@ async function run(seed: number): Promise<void> {
     save,
     close,
     deleteOpenFile,
+    renameOutside,
     putBack,
     keepReporting,
   ];

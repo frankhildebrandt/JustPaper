@@ -12,3 +12,8 @@ commands.allow = ["grant_document_access"]
 identifier = "allow-is-file-there"
 description = "Ask whether the open document is still there."
 commands.allow = ["is_file_there"]
+
+[[permission]]
+identifier = "allow-spell-as-on-disk"
+description = "Ask for the upper and lower case of a changed file's name on disk."
+commands.allow = ["spell_as_on_disk"]

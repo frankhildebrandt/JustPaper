@@ -291,6 +291,7 @@ it("asks only once about text given up although it could not be saved", async ()
   h.content.type("base and more");
   await patiently(h.doc.newDocument());
   expect([ask.mock.calls.length, questions(h), h.doc.path()]).toEqual([1, 0, null]);
+  look.mockClear();
   h.ports.dialogs.nextPick = NEXT;
   await h.doc.open();
   await patiently(h.doc.newDocument());

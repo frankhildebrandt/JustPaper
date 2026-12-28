@@ -151,5 +151,5 @@ export function applyRename(session: DocumentSession, path: string): DocumentSes
     ? rememberRecent(forgetRecent(session.recents, session.path), path)
     : rememberRecent(session.recents, path);
   const typstMain = session.typstMain === session.path ? path : session.typstMain;
-  return { ...session, path, recents, typstMain };
+  return { ...session, path, isFileMissing: false, recents, typstMain };
 }

@@ -10,6 +10,7 @@ import {
   watch,
   writeTextFile,
   type FileHandle,
+  type WatchEvent,
 } from "@tauri-apps/plugin-fs";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { askBeforeLoss, DIALOG_TITLE } from "../askBeforeLoss";
@@ -23,7 +24,14 @@ import {
 } from "./errors";
 import { createFileLock } from "./fileLock";
 import { messages } from "./messages";
-import type { ConflictChoice, DialogPort, DocumentPorts, FileSystemPort, SaveChoice } from "./ports";
+import type {
+  ConflictChoice,
+  DialogPort,
+  DocumentPorts,
+  FileSystemPort,
+  SaveChoice,
+  WatchEventKind,
+} from "./ports";
 
 const READ_CHUNK_BYTES = 64 * 1024;
 const TYPST_FILTERS = [{ name: "Typst", extensions: ["typ"] }];
@@ -80,6 +88,22 @@ async function createFile(path: string): Promise<void> {
   }
 }
 
+function kindOf({ type }: WatchEvent): WatchEventKind {
+  if (typeof type === "string") {
+    return "changed";
+  }
+  if ("remove" in type) {
+    return "removed";
+  }
+  const isWholeRename =
+    "modify" in type && type.modify.kind === "rename" && type.modify.mode === "both";
+  return isWholeRename ? "renamed" : "changed";
+}
+
+/** The paths in the case they have on disk, or as they are when that cannot be told. */
+const spellAsOnDisk = (paths: string[]): Promise<string[]> =>
+  invoke<string[]>("spell_as_on_disk", { paths }).catch(() => paths);
+
 const tauriFileSystem: FileSystemPort = {
   readText: readBoundedText,
   writeText: (path, text, mode) =>
@@ -94,10 +118,14 @@ const tauriFileSystem: FileSystemPort = {
   mkdir: (path) => mkdir(path, { recursive: true }),
   rename: (from, to) => rename(from, to),
   watch: (path, options, onEvent) =>
-    watch(path, (event) => onEvent(event.paths), {
-      delayMs: options.delayMs,
-      recursive: options.recursive,
-    }),
+    watch(
+      path,
+      async (event) => {
+        const paths = options.spelledAsOnDisk ? await spellAsOnDisk(event.paths) : event.paths;
+        onEvent(paths, kindOf(event));
+      },
+      { delayMs: options.delayMs, recursive: options.recursive },
+    ),
 };
 
 /**
