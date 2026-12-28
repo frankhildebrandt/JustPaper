@@ -3,6 +3,7 @@ import { undo } from "@codemirror/commands";
 import { runScopeHandlers, type EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SpellingIssue } from "../../spelling/spellingPort";
+import { placeUnderPointer } from "../editor.testkit";
 import { issue, lateAnswer, mountSpelling, PAUSE_MS, settle, type } from "./spelling.testkit";
 
 beforeEach(() => {
@@ -45,7 +46,7 @@ it("opens its menu on a marked word and leaves the normal one elsewhere", async 
   const { parent, port, view, choose, editor } = mountSpelling("This are a Texxt");
   await settle();
   const rightClick = (target: Element, pos: number) => {
-    vi.spyOn(view, "posAtCoords").mockReturnValue(pos);
+    placeUnderPointer(view, pos);
     const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 7, clientY: 9 });
     target.dispatchEvent(event);
     return event.defaultPrevented;
@@ -69,8 +70,7 @@ it.each([
   editor.onWordsTyped(typed);
   editor.setDrafting(true);
   await settle();
-  vi.spyOn(view, "coordsAtPos").mockReturnValue({ left: 5, right: 5, top: 10, bottom: 20 });
-  vi.spyOn(view, "posAtCoords").mockReturnValue(6);
+  placeUnderPointer(view, 6);
   editor.select(from, to);
   view.contentDOM.querySelector(".is-spelling")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   await settle();

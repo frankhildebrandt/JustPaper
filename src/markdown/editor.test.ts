@@ -2,7 +2,7 @@
 import { undo } from "@codemirror/commands";
 import { runScopeHandlers } from "@codemirror/view";
 import { afterEach, expect, it, vi } from "vitest";
-import { mountEditor } from "./editor.testkit";
+import { mountEditor, placeUnderPointer } from "./editor.testkit";
 import { graphicWidgetFromDomPos } from "./graphicWidgetDom";
 import { ImageWidget } from "./inlineWidgets";
 import { domPosFromGlyphPoint } from "./visualPos";
@@ -128,10 +128,27 @@ it("finds the right widget after an edit and follows a table link only on a modi
   const { node, offset } = view.domAtPos(editor.getDocument().indexOf("|Header|"));
   expect(graphicWidgetFromDomPos(node, offset)).toBe(table);
   const link = table.querySelector(".md-link")!;
+  const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true, ctrlKey: true });
+  link.dispatchEvent(press);
+  expect(press.defaultPrevented).toBe(true);
+  expect(editor.getCaretOffset()).toBe(6);
   link.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   expect(open).not.toHaveBeenCalled();
   link.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
   expect(open).toHaveBeenCalledWith("https://example.org", "_blank", "noopener,noreferrer");
+});
+
+it("follows the link under the pointer on a modified click", () => {
+  const { editor, view, parent } = mountEditor();
+  const follow = vi.fn();
+  editor.setWikiFollow(follow);
+  editor.setDocument("Text [[Notes]]", 1, true);
+  placeUnderPointer(view, "Text [[No".length);
+  const line = parent.querySelector(".cm-line")!;
+  line.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(follow).not.toHaveBeenCalled();
+  line.dispatchEvent(new MouseEvent("click", { bubbles: true, metaKey: true }));
+  expect(follow).toHaveBeenCalledExactlyOnceWith("Notes");
 });
 
 it("preserves the widget root and exposes alt text when an image fails", () => {

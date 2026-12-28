@@ -232,7 +232,8 @@ function calloutDom(
 
 /**
  * Opens the widget's source at the clicked position on a primary mousedown.
- * A link-follow gesture is left to the link's click handler instead.
+ * A link-follow gesture is left to the link's click handler instead, and the
+ * browser must not move the caret for it.
  */
 function bindOpenSource(
   wrap: HTMLElement,
@@ -240,10 +241,13 @@ function bindOpenSource(
   resolvePos: (event: MouseEvent) => number,
 ): void {
   wrap.addEventListener("mousedown", (event) => {
-    if (event.button !== 0 || followHrefAt(event) !== undefined) {
+    if (event.button !== 0) {
       return;
     }
     event.preventDefault();
+    if (followHrefAt(event) !== undefined) {
+      return;
+    }
     event.stopPropagation();
     const head = resolvePos(event);
     view.dispatch({
