@@ -1,35 +1,28 @@
 import { indexAtCaret, type SourceRange, paragraphRanges } from "./highlightRange";
 
 const TICK_HEIGHT_PX = 2;
-const TICK_GAP_PX = 8;
+const TICK_STRIDE_PX = 10;
 const TICK_INSET_PX = 12;
 
-type TickLayout = {
-  count: number;
-  viewHeightPx: number;
-  tickHeightPx: number;
-  gapPx: number;
-  insetPx: number;
+type Tick = {
+  /** The paragraph that the tick stands for. */
+  index: number;
+  topPx: number;
 };
 
 /**
- * Returns the top offset of each equally spaced tick, centered in the view.
- * Overflow compresses the gap evenly; when even touching ticks overflow, the
- * stride shrinks so every tick stays within the insets.
+ * Places one tick for each of `count` paragraphs, centered in the view. When
+ * they do not fit, only as many as do are left, spread evenly over the text.
  */
-export function tickTopsPx(layout: TickLayout): number[] {
-  const { count, viewHeightPx, tickHeightPx, insetPx } = layout;
-  if (count <= 0) {
-    return [];
-  }
-
-  const availablePx = Math.max(0, viewHeightPx - 2 * insetPx);
-  const preferredStride = tickHeightPx + layout.gapPx;
-  const preferredHeight = tickHeightPx + (count - 1) * preferredStride;
-  const compress = count > 1 && preferredHeight > availablePx;
-  const stride = compress ? Math.max(0, availablePx - tickHeightPx) / (count - 1) : preferredStride;
-  const top = compress ? insetPx : (viewHeightPx - preferredHeight) / 2;
-  return Array.from({ length: count }, (_, index) => top + index * stride);
+export function visibleTicks(count: number, viewHeightPx: number): Tick[] {
+  const roomPx = viewHeightPx - 2 * TICK_INSET_PX - TICK_HEIGHT_PX;
+  const shown = Math.min(count, Math.max(0, Math.floor(roomPx / TICK_STRIDE_PX)) + 1);
+  const step = (count - 1) / Math.max(1, shown - 1);
+  const top = (viewHeightPx - TICK_HEIGHT_PX - (shown - 1) * TICK_STRIDE_PX) / 2;
+  return Array.from({ length: shown }, (_, tick) => ({
+    index: Math.round(tick * step),
+    topPx: top + tick * TICK_STRIDE_PX,
+  }));
 }
 
 type ParagraphNavSurface = {
@@ -51,8 +44,9 @@ type ParagraphNavBinding = {
 
 /**
  * Renders equally spaced paragraph ticks in `host` and jumps the caret
- * to a paragraph start on click. User scrolling highlights the paragraph
- * under the pointer without moving the caret.
+ * to a paragraph start on click. The last tick up to the current paragraph is
+ * highlighted; user scrolling makes that the paragraph under the pointer
+ * without moving the caret.
  */
 export function bindParagraphNav(
   host: HTMLElement,
@@ -65,7 +59,9 @@ export function bindParagraphNav(
   let lastSource: string | undefined;
   let ranges: SourceRange[] = [];
   let paintedHeight = -1;
-  let paintedIndex = -1;
+  let paintedCount = -1;
+  let paintedTick = -1;
+  let ticks: Tick[] = [];
 
   const paragraphs = (): SourceRange[] => {
     const source = surface.getDocument();
@@ -80,6 +76,7 @@ export function bindParagraphNav(
     if (!enabled) {
       lastSource = undefined;
       ranges = [];
+      paintedCount = -1;
       host.hidden = true;
       host.replaceChildren();
       return;
@@ -88,32 +85,21 @@ export function bindParagraphNav(
     host.hidden = false;
     const spans = paragraphs();
     host.classList.toggle("is-single", spans.length < 2);
-    const active = indexAtCaret(spans, pointerOffset ?? surface.getCaretOffset());
     const height = host.clientHeight;
-    if (paintedHeight === height && host.childElementCount === spans.length) {
-      if (paintedIndex !== active) {
-        host.children[paintedIndex].classList.remove("is-active");
-        host.children[active].classList.add("is-active");
-        paintedIndex = active;
-      }
-      return;
+    if (paintedHeight !== height || paintedCount !== spans.length) {
+      paintedHeight = height;
+      paintedCount = spans.length;
+      paintedTick = -1;
+      ticks = visibleTicks(spans.length, height);
+      host.replaceChildren(...ticks.map(tickButton));
     }
-    paintedHeight = height;
-    paintedIndex = active;
-    const tops = tickTopsPx({
-      count: spans.length,
-      viewHeightPx: height,
-      tickHeightPx: TICK_HEIGHT_PX,
-      gapPx: TICK_GAP_PX,
-      insetPx: TICK_INSET_PX,
-    });
-
-    const nodes = tops.map((topPx, index) => {
-      const nextTop = tops[index + 1];
-      const heightPx = nextTop === undefined ? TICK_HEIGHT_PX + TICK_GAP_PX : nextTop - topPx;
-      return tickButton(index, topPx, heightPx, index === active);
-    });
-    host.replaceChildren(...nodes);
+    const current = indexAtCaret(spans, pointerOffset ?? surface.getCaretOffset());
+    const active = ticks.filter(({ index }) => index <= current).length - 1;
+    if (paintedTick !== active) {
+      host.children[paintedTick]?.classList.remove("is-active");
+      host.children[active].classList.add("is-active");
+      paintedTick = active;
+    }
   };
 
   const applyPointerFocus = (): void => {
@@ -207,17 +193,12 @@ export function bindParagraphNav(
   };
 }
 
-function tickButton(
-  index: number,
-  topPx: number,
-  heightPx: number,
-  active: boolean,
-): HTMLButtonElement {
+function tickButton({ index, topPx }: Tick): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = active ? "paragraph-tick is-active" : "paragraph-tick";
+  button.className = "paragraph-tick";
   button.style.top = `${topPx}px`;
-  button.style.height = `${Math.max(heightPx, TICK_HEIGHT_PX)}px`;
+  button.style.height = `${TICK_STRIDE_PX}px`;
   button.dataset.index = String(index);
   button.setAttribute("aria-label", `Absatz ${index + 1}`);
   button.tabIndex = -1;
