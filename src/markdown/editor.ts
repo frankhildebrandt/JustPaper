@@ -44,6 +44,7 @@ import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
 import { proseText } from "./proseText";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
+import { rhymeColors, type RhymeFinder } from "./rhymeColors";
 import { searchExtensions } from "./search";
 import { systemCorrection } from "./spelling/systemCorrection";
 import { wholeTextSpelling } from "./spelling/wholeTextSpelling";
@@ -110,6 +111,8 @@ export type PaperEditor = {
   /** Turns the system's spelling and grammar marks on, except in source code. */
   setSpelling: (enabled: boolean) => void;
   setWritingAid: (aid: keyof WritingAids, enabled: boolean) => void;
+  /** Colors the words that `find` tells to rhyme; without it, there are no colors. */
+  setRhymeFinder: (find: RhymeFinder | undefined) => void;
   setMarkdownGraphic: (enabled: boolean) => void;
   setAssetBase: (dir: string | null, projectRoot?: string | null) => void;
   setLinkHelperKeys: (handler: LinkHelperKeys | undefined) => void;
@@ -146,6 +149,7 @@ export function bindPaperEditor(
   const undoHistory = new Compartment();
   const codeSupport = new Compartment();
   const spellcheck = new Compartment();
+  const rhymes = new Compartment();
   const ownSpelling = spellingPort ? wholeTextSpelling(spellingPort) : [];
   const caretListeners = new Set<() => void>();
   const measureListeners = new Set<() => void>();
@@ -177,6 +181,7 @@ export function bindPaperEditor(
         formattedField,
         goalColumnField,
         syntaxDecorations,
+        rhymes.of([]),
         highlightModeField,
         highlightDecorations,
         writingAidsField,
@@ -360,6 +365,9 @@ export function bindPaperEditor(
     setWritingAid: (aid, enabled) => {
       const aids = { ...view.state.field(writingAidsField), [aid]: enabled };
       view.dispatch({ effects: setWritingAidsEffect.of(aids) });
+    },
+    setRhymeFinder: (find) => {
+      view.dispatch({ effects: rhymes.reconfigure(find ? rhymeColors(find) : []) });
     },
     setMarkdownGraphic: (enabled) => {
       view.dispatch({ effects: setGraphicEffect.of(enabled) });

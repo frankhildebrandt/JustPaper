@@ -1,7 +1,7 @@
 import type { EditorState, Range, Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, type EditorView, type ViewUpdate } from "@codemirror/view";
+import { AnswerCache } from "../../answerCache";
 import type { SourceRange } from "../../highlightRange";
-import { IssueCache } from "../../spelling/issueCache";
 import type { SpellingIssue, SpellingPort } from "../../spelling/spellingPort";
 import { backendFor } from "../backendFor";
 import { proseLines } from "../proseLines";
@@ -20,7 +20,7 @@ type MarkSpec = { issue: SpellingIssue; basis: string };
  */
 export class SpellingMarks {
   decorations: DecorationSet = Decoration.none;
-  private readonly cache: IssueCache;
+  private readonly cache: AnswerCache<SpellingIssue[]>;
   private typing = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
@@ -30,7 +30,7 @@ export class SpellingMarks {
     private readonly port: SpellingPort,
     private readonly ignored: Set<string>,
   ) {
-    this.cache = new IssueCache(port.check);
+    this.cache = new AnswerCache(port.check);
     this.schedule();
   }
 

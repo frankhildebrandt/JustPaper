@@ -22,6 +22,7 @@ The **Schreiben** menu keeps only the current line, sentence, paragraph, or chap
 - spelling and grammar, checked by the operating system. macOS checks the text on the screen, and more of it as you scroll, offline; right-click a marked word or press **⌥↩** at the caret for corrections, to teach the system a word, or to ignore it. On Windows and Linux the web view marks what you type
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
+- rhymes in color: the words of a stanza that rhyme share one, at the end of the lines and inside of them, paler for rough rhymes (German and English)
 
 **Schreiben → Reime finden …** lists German and English rhymes for the word at the caret, or on a new line for the last word of the line above. It goes by sound and works offline: below the text you see pure rhymes, rhymes over several syllables, rough ones, and words that only share the vowels. Select up to four words to rhyme with all of them. The words of the line you are writing stand ready as well, for rhymes inside of it. The arrow keys walk through the list, and **↩** puts the rhyme into the text.
 

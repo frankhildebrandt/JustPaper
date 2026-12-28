@@ -1,8 +1,9 @@
 import { findRhymes } from "../rhymes/dictionaries";
+import { findStanzaRhymes } from "../rhymes/stanzaRhymes";
 import { findSynonyms } from "../synonyms/thesaurus";
 import type { Answer, Question } from "./searches";
 
-const searches = { rhymes: findRhymes, synonyms: findSynonyms };
+const searches = { rhymes: findRhymes, stanzaRhymes: findStanzaRhymes, synonyms: findSynonyms };
 
 self.addEventListener("message", ({ data }: MessageEvent<Question>) => void answer(data));
 

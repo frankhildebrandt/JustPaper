@@ -2,18 +2,23 @@ import { oncePerLanguage, otherLanguage, type Language } from "../writing/langua
 import { createRhymeSearch, type Rhyme, type RhymeSearch } from "./rhymeSearch";
 import type { Lexicon } from "./sound";
 
-type Dictionary = { has: (word: string) => boolean; rhymes: RhymeSearch };
-
 /** Reads the word list of a language once, when it is first needed. */
-const dictionary = oncePerLanguage<Dictionary>({
+export const lexiconOf = oncePerLanguage<Lexicon>({
   de: async () => {
     const [{ germanLexicon }, { default: list }] = await Promise.all([import("./german"), import("./data/de.txt?raw")]);
-    return toDictionary(germanLexicon(list));
+    return germanLexicon(list);
   },
   en: async () => {
     const [{ englishLexicon }, { default: list }] = await Promise.all([import("./english"), import("./data/en.txt?raw")]);
-    return toDictionary(englishLexicon(list));
+    return englishLexicon(list);
   },
+});
+
+type Dictionary = { has: (word: string) => boolean; rhymes: RhymeSearch };
+
+const dictionary = oncePerLanguage<Dictionary>({
+  de: async () => toDictionary(await lexiconOf("de")),
+  en: async () => toDictionary(await lexiconOf("en")),
 });
 
 function toDictionary(lexicon: Lexicon): Dictionary {

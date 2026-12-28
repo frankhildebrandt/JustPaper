@@ -38,6 +38,8 @@ export type AppSettings = {
   longSentences: boolean;
   /** Syllable count beside every line, for lyrics and verse. */
   syllables: boolean;
+  /** One color for the words of a stanza that rhyme. */
+  rhymeColors: boolean;
   dailyGoal: DailyGoal;
   /** Whether rhymes and synonyms include vulgar words and insults. */
   crudeWords: boolean;
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   repeatedWords: false,
   longSentences: false,
   syllables: false,
+  rhymeColors: false,
   dailyGoal: 0,
   crudeWords: false,
   assistant: "off",
@@ -108,6 +111,7 @@ function loadSettings(): AppSettings {
     repeatedWords: storedBoolean(saved.repeatedWords, defaults.repeatedWords),
     longSentences: storedBoolean(saved.longSentences, defaults.longSentences),
     syllables: storedBoolean(saved.syllables, defaults.syllables),
+    rhymeColors: storedBoolean(saved.rhymeColors, defaults.rhymeColors),
     dailyGoal: storedChoice(saved.dailyGoal, DAILY_GOAL_CHOICES, defaults.dailyGoal),
     crudeWords: storedBoolean(saved.crudeWords, defaults.crudeWords),
     assistant: storedChoice(saved.assistant, ASSISTANT_CHOICES, defaults.assistant),

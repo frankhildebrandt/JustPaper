@@ -75,6 +75,7 @@ export const WRITING_SWITCHES: SettingSwitch[] = [
   { key: "repeatedWords", text: "Wortwiederholungen", hint: "Markiert Wörter, die kurz hintereinander wiederkehren." },
   { key: "longSentences", text: "Lange Sätze", hint: "Hinterlegt Sätze mit mehr als 25 Wörtern." },
   { key: "syllables", text: "Silben je Zeile", hint: "Zählt am Zeilenende mit, für Songtexte und Gedichte." },
+  { key: "rhymeColors", text: "Reime in Farbe", hint: "Gibt den Wörtern einer Strophe, die sich reimen, dieselbe Farbe, auf Deutsch und Englisch." },
 ];
 
 /** Rarely changed, so only the settings page shows it. */
