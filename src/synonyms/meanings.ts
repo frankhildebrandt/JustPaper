@@ -1,7 +1,7 @@
 import { groupBy } from "../groupBy";
 
 /** A word of a meaning; `note` tells where it fits or what it needs around it, as in "geh." and "sich …". */
-export type Term = { text: string; note: string; isCrude: boolean };
+type Term = { text: string; note: string; isCrude: boolean };
 
 export type Meaning = { terms: readonly Term[] };
 
