@@ -102,9 +102,13 @@ export function bindProjectCommands(
       : relativeFromRoot(root, path);
   };
 
+  /** Offers the files of the project; a Typst project consists of its includes only. */
   const quickOpen = (): void => {
     const files = once(async () => {
-      const [notes, assets] = await Promise.all([paperDoc.listFiles(), paperDoc.listAssets()]);
+      const [notes, assets] = await Promise.all([
+        paperDoc.listFiles(),
+        paperDoc.typstMain() === null ? paperDoc.listAssets() : [],
+      ]);
       return [...notes, ...assets.filter(isTextFile)].map((path) => ({
         path,
         tags: paperDoc.tagsFor(path),
