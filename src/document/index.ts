@@ -163,7 +163,7 @@ export function bindDocument(
   const prepareToQuit = createQuitPreparation(carets, leaving);
   const quitTasks = new Set<QuitTask>();
   let unlistenClose: (() => void) | undefined;
-  void bindCloseGuard(ports.window, prepareToQuit, quitTasks).then((unlisten) => {
+  void bindCloseGuard(ports.window, prepareToQuit, buffer.revision, quitTasks).then((unlisten) => {
     unlistenClose = unlisten;
   });
   if (restore && stored?.lastFile) {

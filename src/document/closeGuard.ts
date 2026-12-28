@@ -21,13 +21,15 @@ export type QuitTask = () => Promise<void>;
 
 /**
  * Runs `prepareToQuit` before the window closes and cancels the close when it
- * says no. Once quitting is approved, runs every task in `quitTasks` in order.
+ * says no. Once quitting is approved, runs every task in `quitTasks` in order;
+ * text changed meanwhile, as `revision` tells, needs an approval of its own.
  * Closing again meanwhile joins the first attempt, so nothing is asked twice.
  * Resolves to the unlisten function.
  */
 export function bindCloseGuard(
   window: WindowPort,
   prepareToQuit: () => Promise<boolean>,
+  revision: () => number,
   quitTasks: ReadonlySet<QuitTask>,
 ): Promise<() => void> {
   let closing: Promise<boolean> | null = null;
@@ -35,10 +37,11 @@ export function bindCloseGuard(
     if (!(await prepareToQuit())) {
       return false;
     }
+    const approved = revision();
     for (const task of quitTasks) {
       await task();
     }
-    return true;
+    return revision() === approved || prepareToQuit();
   };
   return window.onCloseRequested(() => {
     closing ??= mayClose().finally(() => {
