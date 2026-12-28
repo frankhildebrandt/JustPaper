@@ -1,23 +1,19 @@
-import type { SpellingIssue, SpellingPort } from "./spellingPort";
-
-/** Plenty for the paragraphs of a long book. */
+/** Plenty for the paragraphs or stanzas of a long book. */
 const MAX_TEXTS = 5000;
 
-type Answers = Map<string, SpellingIssue[]>;
-
 /**
- * Remembers what the system found in each paragraph. The text itself is the
+ * Remembers what a slow check found in each text. The text itself is the
  * key, so an answer that arrives after an edit never reaches the new text.
  */
-export class IssueCache {
-  private answers: Answers = new Map();
+export class AnswerCache<Answer> {
+  private answers = new Map<string, Answer>();
   /** Requests still on their way; each resolves to whether its answer came. */
   private pending = new Map<string, Promise<boolean>>();
 
-  constructor(private readonly check: SpellingPort["check"]) {}
+  constructor(private readonly check: (texts: string[]) => Promise<Answer[]>) {}
 
-  /** The issues of `text`, or undefined while they are unknown. */
-  get(text: string): SpellingIssue[] | undefined {
+  /** The answer for `text`, or undefined while it is unknown. */
+  get(text: string): Answer | undefined {
     return this.answers.get(text);
   }
 
@@ -28,7 +24,7 @@ export class IssueCache {
   }
 
   /**
-   * Waits until the system has answered for all `texts`, and asks only for
+   * Waits until there is an answer for all `texts`, and asks only for
    * those that nobody asked for yet. Resolves to whether answers came.
    */
   async request(texts: readonly string[]): Promise<boolean> {
@@ -45,7 +41,7 @@ export class IssueCache {
     return came.includes(true);
   }
 
-  private async ask(texts: string[], answers: Answers): Promise<boolean> {
+  private async ask(texts: string[], answers: Map<string, Answer>): Promise<boolean> {
     try {
       const found = await this.check(texts);
       texts.forEach((text, index) => answers.set(text, found[index]));
@@ -57,7 +53,7 @@ export class IssueCache {
   }
 }
 
-function dropOldest(answers: Answers): void {
+function dropOldest(answers: Map<string, unknown>): void {
   for (const text of answers.keys()) {
     if (answers.size <= MAX_TEXTS) {
       return;
