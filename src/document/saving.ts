@@ -7,7 +7,7 @@ import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
-import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
+import { runStep, type FollowUp, type StepOrder } from "./writeQueue";
 
 const AUTOSAVE_DELAY_MS = 800;
 const UNTITLED_FILE = "Unbenannt.md";
@@ -20,9 +20,10 @@ type Draft = { text: string; lineEnding: LineEnding; generation: number };
 export type Saving = {
   /** Takes the text as it is now, for a later `saveAs`. */
   takeDraft: () => Draft;
-  /** Writes to `path` whatever is there; the caller has settled that with the user. */
-  writeTo: (path: string) => Promise<boolean>;
-  /** Writes the text of this moment to `path`; only for use within a queue step. */
+  /**
+   * Writes the text of this moment to `path`, whatever is there; only for use
+   * within a queue step, by a caller that has settled that.
+   */
   overwrite: (path: string) => Promise<FollowUp>;
   /** Tells the user that `path` cannot be read and was left alone. */
   reportUnreadable: (path: string) => Promise<false>;
@@ -34,12 +35,11 @@ export type Saving = {
   confirmProceed: () => Promise<boolean>;
 };
 
-type SavingDeps = {
+type SavingDeps = StepOrder & {
   store: SessionStore;
   fs: FileSystemPort;
   dialogs: DialogPort;
   buffer: EditorBuffer;
-  queue: WriteQueue;
   /**
    * Takes over what changed on disk; undefined when the file may be written,
    * "unreadable" when it must be left alone. Asks about a version the user put
@@ -54,11 +54,13 @@ type SavingDeps = {
  * debounced autosave. Writes are atomic, and saving back is one queue step from
  * comparing to recording. Saving the open document to its own file never
  * overwrites a change made on disk since the last save, nor a file that cannot
- * be read; `reconcile` takes care of it instead. Only `writeTo` and Save As overwrite.
+ * be read; `reconcile` takes care of it instead. Only `overwrite` and Save As overwrite.
  */
 export function bindSaving(deps: SavingDeps): Saving {
   const { store, fs, dialogs, buffer, queue } = deps;
   let reportedFailure: string | null = null;
+
+  const openPath = (): string | null => store.get().path;
 
   /**
    * Shows a save failure once per path for autosaves, so a broken disk does not
@@ -109,8 +111,8 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Writes the text the user just chose a place for, even when the open file
    * is reloaded before the write gets its turn.
    */
-  const writeTo = (path: string, draft = takeDraft()): Promise<boolean> =>
-    runStep(queue, () => write(path, "user", draft));
+  const writeTo = (path: string, draft: Draft): Promise<boolean> =>
+    runStep(deps, () => path, () => write(path, "user", draft));
 
   /**
    * Writes the open document back to its own file, as a queue step, unless that
@@ -153,7 +155,7 @@ export function bindSaving(deps: SavingDeps): Saving {
       return saveAs();
     }
     const generation = buffer.generation();
-    return runStep(queue, async () =>
+    return runStep(deps, openPath, async () =>
       buffer.generation() === generation ? writeBack("user") : () => true,
     );
   };
@@ -166,7 +168,7 @@ export function bindSaving(deps: SavingDeps): Saving {
     isDirty(store.get(), buffer.text()) ? writeBack("autosave") : () => true;
 
   const autosave = bindDebounce(async () => {
-    await runStep(queue, autosaveStep);
+    await runStep(deps, openPath, autosaveStep);
   }, AUTOSAVE_DELAY_MS);
 
   /**
@@ -198,5 +200,5 @@ export function bindSaving(deps: SavingDeps): Saving {
     return choice === "discard";
   };
 
-  return { takeDraft, writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
+  return { takeDraft, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
 }

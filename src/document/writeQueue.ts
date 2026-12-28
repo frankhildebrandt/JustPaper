@@ -1,3 +1,5 @@
+import type { FileLockPort } from "./ports";
+
 export type WriteQueue = {
   run: <T>(task: () => Promise<T>) => Promise<T>;
   idle: () => Promise<void>;
@@ -28,11 +30,22 @@ export function createWriteQueue(): WriteQueue {
  */
 export type FollowUp = () => boolean | Promise<boolean>;
 
+export type StepOrder = { queue: WriteQueue; fileLock: FileLockPort };
+
 /**
  * Runs `step` in the queue and its follow-up afterwards, for steps that read or
- * write the open file and must not be overtaken halfway.
+ * write the file at `pathOf()` and must not be overtaken halfway, neither by
+ * this window nor by another one. The path is looked up once it is the step's
+ * turn, as the open file may be renamed until then.
  */
-export async function runStep(queue: WriteQueue, step: () => Promise<FollowUp>): Promise<boolean> {
-  const followUp = await queue.run(step);
+export async function runStep(
+  { queue, fileLock }: StepOrder,
+  pathOf: () => string | null,
+  step: () => Promise<FollowUp>,
+): Promise<boolean> {
+  const followUp = await queue.run(() => {
+    const path = pathOf();
+    return path === null ? step() : fileLock.run(path, step);
+  });
   return followUp();
 }

@@ -1,8 +1,10 @@
 import { DocumentMissingError } from "./errors";
+import { createWriteQueue, type WriteQueue } from "./writeQueue";
 import type {
   ConflictChoice,
   DocumentPorts,
   FileInfo,
+  FileLockPort,
   FileSystemPort,
   SaveChoice,
 } from "./ports";
@@ -143,6 +145,20 @@ export function createFakeFileSystem(
   return fs;
 }
 
+/**
+ * Lock that windows share by being given the same one.
+ */
+function createFakeFileLock(): FileLockPort {
+  const turns = new Map<string, WriteQueue>();
+  return {
+    run: (path, task) => {
+      const queue = turns.get(path) ?? createWriteQueue();
+      turns.set(path, queue);
+      return queue.run(task);
+    },
+  };
+}
+
 type FakeDialogs = DocumentPorts["dialogs"] & {
   errors: string[];
   saveChoice: SaveChoice;
@@ -204,6 +220,7 @@ export function createFakePorts(initial: Record<string, string> = {}): FakePorts
   let closeHandler: () => Promise<boolean> = async () => true;
   const ports: FakePorts = {
     fs: createFakeFileSystem(initial),
+    fileLock: createFakeFileLock(),
     dialogs: createFakeDialogs(),
     opened: [],
     revealed: [],

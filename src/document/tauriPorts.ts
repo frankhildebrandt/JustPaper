@@ -21,6 +21,7 @@ import {
   isNotFound,
   MAX_DOCUMENT_BYTES,
 } from "./errors";
+import { createFileLock } from "./fileLock";
 import { messages } from "./messages";
 import type { ConflictChoice, DialogPort, DocumentPorts, FileSystemPort, SaveChoice } from "./ports";
 
@@ -150,6 +151,7 @@ const tauriDialogs: DialogPort = {
 export function createTauriPorts(): DocumentPorts {
   return {
     fs: tauriFileSystem,
+    fileLock: createFileLock(navigator.locks),
     dialogs: tauriDialogs,
     project: {
       listFiles: (root) => invoke<string[]>("list_project_files", { root }),

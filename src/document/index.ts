@@ -73,7 +73,7 @@ export function bindDocument(
   ports: DocumentPorts = createDefaultPorts(),
   { restore = true }: BindOptions = {},
 ): DocumentBinding {
-  const { fs, dialogs, storage } = ports;
+  const { fs, fileLock, dialogs, storage } = ports;
   const stored = loadStoredSession(storage);
   const store = createSessionStore(initialSession(loadRecents(storage), stored));
   const buffer = createEditorBuffer(content);
@@ -91,6 +91,7 @@ export function bindDocument(
     dialogs,
     buffer,
     queue,
+    fileLock,
     overwrite: (path) => saving.overwrite(path),
     reportUnreadable: (path) => saving.reportUnreadable(path),
   });
@@ -100,6 +101,7 @@ export function bindDocument(
     dialogs,
     buffer,
     queue,
+    fileLock,
     reconcile: diskSync.reconcile,
     openQuestion: diskSync.openQuestion,
   });
@@ -126,7 +128,7 @@ export function bindDocument(
     saving,
     fileOps,
   });
-  const rename = bindRenaming({ store, fs, dialogs, buffer, queue, saving, history });
+  const rename = bindRenaming({ store, fs, fileLock, dialogs, buffer, queue, saving, history });
 
   const stopStore = store.subscribe((previous, current) => {
     carets.persist();

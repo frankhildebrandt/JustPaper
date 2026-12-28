@@ -35,6 +35,17 @@ export type FileSystemPort = {
   ) => Promise<() => void>;
 };
 
+/**
+ * Keeps the windows of the app from working on one file at the same time.
+ */
+export type FileLockPort = {
+  /**
+   * Runs `task` while no other window runs one for the same `path`. A task must
+   * neither wait for the user nor ask for the lock again.
+   */
+  run: <T>(path: string, task: () => Promise<T>) => Promise<T>;
+};
+
 export type SaveChoice = "save" | "discard" | "cancel";
 export type ConflictChoice = "reload" | "keep" | "cancel";
 type PickKind = "document" | "typst";
@@ -77,6 +88,7 @@ export type WindowPort = {
 
 export type DocumentPorts = {
   fs: FileSystemPort;
+  fileLock: FileLockPort;
   dialogs: DialogPort;
   project: ProjectIndexPort;
   opener: OpenerPort;

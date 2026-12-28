@@ -11,16 +11,15 @@ import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
 import type { SessionStore } from "./sessionStore";
-import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
+import { runStep, type FollowUp, type StepOrder } from "./writeQueue";
 
 const UNTITLED_ROOT = "/untitled";
 
-type RenamingDeps = {
+type RenamingDeps = StepOrder & {
   store: SessionStore;
   fs: FileSystemPort;
   dialogs: DialogPort;
   buffer: EditorBuffer;
-  queue: WriteQueue;
   saving: Saving;
   history: NavigationHistory;
 };
@@ -54,8 +53,17 @@ async function isRenameTargetFree(fs: FileSystemPort, from: string, to: string):
  * saving it (inside the project when one is open, else through Save As).
  */
 export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boolean> {
-  const { store, fs, dialogs, buffer, queue, saving, history } = deps;
+  const { store, fs, dialogs, buffer, queue, fileLock, saving, history } = deps;
 
+  const refuse = async (reason: string): Promise<false> => {
+    await dialogs.showError(reason);
+    return false;
+  };
+
+  /**
+   * Adds `newFile` to the Typst document in a queue step of its own, which is in
+   * the queue as soon as this returns.
+   */
   const addIncludeToMain = async (newFile: string): Promise<void> => {
     const { projectRoot, typstMain } = store.get();
     if (projectRoot === null || typstMain === null || newFile === typstMain) {
@@ -67,15 +75,44 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
       return;
     }
     try {
-      const raw = await fs.readText(typstMain);
-      const text = toLf(raw);
-      const next = appendTypstInclude(text, mainRelative, newRelative);
-      if (next !== text) {
-        await writeTextAtomically(fs, typstMain, withLineEnding(next, detectLineEnding(raw)));
-      }
+      await queue.run(() =>
+        fileLock.run(typstMain, async () => {
+          const raw = await fs.readText(typstMain);
+          const text = toLf(raw);
+          const next = appendTypstInclude(text, mainRelative, newRelative);
+          if (next !== text) {
+            await writeTextAtomically(fs, typstMain, withLineEnding(next, detectLineEnding(raw)));
+          }
+        }),
+      );
     } catch {
       await dialogs.showError(messages.cannotSave(baseName(typstMain)));
     }
+  };
+
+  /**
+   * Writes the open text to the new file `dest`, as a queue step, unless that
+   * name is taken or the editor was loaded anew since `generation`. The include
+   * is queued before the step ends, so whoever waits for the queue, such as a
+   * closing window, waits for it as well.
+   */
+  const createNamed = async (dest: string, generation: number): Promise<FollowUp> => {
+    const isTaken = await fs.exists(dest);
+    if (buffer.generation() !== generation) {
+      return () => false;
+    }
+    if (isTaken) {
+      return () => refuse(messages.alreadyExists(baseName(dest)));
+    }
+    const written = await saving.overwrite(dest);
+    if (store.get().path !== dest) {
+      return written;
+    }
+    const including = addIncludeToMain(dest);
+    return async () => {
+      await including;
+      return written();
+    };
   };
 
   /** Saves the open text under its first name, unless another document is opened meanwhile. */
@@ -90,24 +127,7 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
       return false;
     }
     const generation = buffer.generation();
-    const isTaken = await fs.exists(dest);
-    if (buffer.generation() !== generation) {
-      return false;
-    }
-    if (isTaken) {
-      await dialogs.showError(messages.alreadyExists(baseName(dest)));
-      return false;
-    }
-    const saved = await saving.writeTo(dest);
-    if (saved) {
-      await addIncludeToMain(dest);
-    }
-    return saved;
-  };
-
-  const refuse = async (reason: string): Promise<false> => {
-    await dialogs.showError(reason);
-    return false;
+    return runStep(deps, () => dest, () => createNamed(dest, generation));
   };
 
   /**
@@ -136,7 +156,7 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
 
   const renameOnDisk = async (from: string, to: string): Promise<boolean> => {
     await saving.flushPending();
-    return runStep(queue, () => moveOpenFile(from, to));
+    return runStep(deps, () => from, () => moveOpenFile(from, to));
   };
 
   return async (nextDisplayName) => {
