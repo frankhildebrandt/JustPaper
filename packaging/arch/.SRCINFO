@@ -6,6 +6,7 @@ pkgbase = justpaper
 	arch = x86_64
 	arch = aarch64
 	license = AGPL-3.0-only
+	license = OFL-1.1
 	makedepends = cargo
 	makedepends = nodejs
 	makedepends = npm

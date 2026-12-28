@@ -124,7 +124,7 @@ On macOS, `make install` builds the app and copies it to `/Applications`.
 
 Copyright (C) 2026 Frank Hildebrandt.
 
-JustPaper is **AGPLv3**. Bundled libraries are compatible (MIT, Apache-2.0, Unlicense, SIL OFL-1.1 for Courier Prime). See [LICENSE](LICENSE).
+JustPaper is **AGPLv3**. Bundled libraries are compatible (MIT, Apache-2.0, Unlicense, SIL OFL-1.1 for Courier Prime). See [LICENSE](LICENSE) and the [license of Courier Prime](licenses/CourierPrime.txt).
 
 The rhyme lists build on [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) (BSD style), and [german-wordlist](https://github.com/enz/german-wordlist) (CC0), and are licensed under CC BY-SA 4.0. All sources and notices: [`src/rhymes/data/SOURCES.md`](src/rhymes/data/SOURCES.md).
 
