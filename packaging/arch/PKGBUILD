@@ -19,12 +19,13 @@ prepare() {
   cd "JustPaper-$pkgver"
   export CARGO_HOME="$srcdir/cargo"
   npm ci
+  cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 }
 
 build() {
   cd "JustPaper-$pkgver"
   export CARGO_HOME="$srcdir/cargo"
-  npx tauri build --no-bundle -- --locked
+  npx tauri build --no-bundle -- --frozen
 }
 
 package() {
