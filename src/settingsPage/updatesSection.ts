@@ -3,6 +3,8 @@ import type { UpdateController } from "../updates/updateController";
 import { describeUpdateStatus, isBusy, type UpdateStatus } from "../updates/updateStatus";
 import type { ActionField, SettingsSection } from "./fields";
 
+export const UPDATES_SECTION = "updates";
+
 type UpdatesSectionDeps = {
   settings: Pick<SettingsBinding, "get" | "update">;
   updates: Pick<UpdateController, "status" | "check" | "installNow">;
@@ -18,7 +20,7 @@ export function updatesSection(deps: UpdatesSectionDeps): SettingsSection {
   const status = deps.updates.status();
   const unsupported = status.kind === "unsupported";
   return {
-    id: "updates",
+    id: UPDATES_SECTION,
     title: "Updates",
     groups: [
       {

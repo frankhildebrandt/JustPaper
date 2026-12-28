@@ -3,10 +3,10 @@ import type { AssistantAccount } from "../assistant/account";
 import { isTauriRuntime } from "../runtime";
 import type { SettingsBinding } from "../settings";
 import type { UpdateController } from "../updates/updateController";
-import { assistantSection } from "./assistantSection";
+import { ASSISTANT_SECTION, assistantSection } from "./assistantSection";
 import { bindSettingsPage, type SettingsPage } from "./bindSettingsPage";
 import { appearanceSection, writingSection } from "./sections";
-import { updatesSection } from "./updatesSection";
+import { UPDATES_SECTION, updatesSection } from "./updatesSection";
 
 type SettingsPageDeps = {
   root: HTMLElement;
@@ -19,8 +19,9 @@ type SettingsPageDeps = {
 };
 
 /**
- * Builds the settings page and redraws it whenever settings, the updater, or the
- * AI sign-in change, so menu picks and progress show up while it is open.
+ * Builds the settings page and redraws it whenever settings change. The updater
+ * and the AI sign-in redraw only their own section, because a redraw empties a
+ * half-typed API key.
  */
 export function installSettingsPage(deps: SettingsPageDeps): SettingsPage {
   const { settings, updates, account } = deps;
@@ -35,12 +36,12 @@ export function installSettingsPage(deps: SettingsPageDeps): SettingsPage {
     background: deps.background,
     onClose: deps.onClose,
   });
-  settings.onChange(page.refresh);
-  updates.onStatusChange(page.refresh);
-  account.onChange(page.refresh);
+  settings.onChange(() => page.refresh());
+  updates.onStatusChange(() => page.refresh(UPDATES_SECTION));
+  account.onChange(() => page.refresh(ASSISTANT_SECTION));
   void readAppVersion().then((installed) => {
     version = installed;
-    page.refresh();
+    page.refresh(UPDATES_SECTION);
   });
   return page;
 }
