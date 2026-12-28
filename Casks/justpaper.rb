@@ -1,6 +1,6 @@
 cask "justpaper" do
-  version "0.3.2"
-  sha256 "002e16c92637a9a1b52a99c1ee8e806c45e956fdac8ece99b7f9b3db093aedb9"
+  version "0.4.0"
+  sha256 "c5c37b015f2c73fbf83811ff53c8aa18363a559826c7f7de4b02bc457eb9a011"
 
   url "https://github.com/frankhildebrandt/JustPaper/releases/download/v#{version}/JustPaper_#{version}_aarch64.dmg",
       verified: "github.com/frankhildebrandt/JustPaper/"
@@ -14,7 +14,7 @@ cask "justpaper" do
   end
 
   auto_updates true
-  depends_on macos: ">= :high_sierra"
+  depends_on macos: :big_sur
   depends_on arch: :arm64
 
   app "JustPaper.app"

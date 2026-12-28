@@ -23,7 +23,7 @@ pkgbase = justpaper
 	options = !lto
 	source = justpaper-0.4.0.tar.gz::https://github.com/frankhildebrandt/JustPaper/archive/refs/tags/v0.4.0.tar.gz
 	source = justpaper.desktop
-	sha256sums = 9886b4c57c197c5adbef5cebb4de3a1dd71409d7c65d9fa6de83a13c97798d7c
+	sha256sums = 8ae98af1cd824427a34b2e8f27e1dde74c3c90e8ff7ab73a820da69734780b9c
 	sha256sums = b0e08326f9e76da7b00e3c4942aa895de5bbfc6091cd231edf4f1b3470a9f24c
 
 pkgname = justpaper
