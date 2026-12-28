@@ -1,10 +1,9 @@
-import type { SourceRange } from "../highlightRange";
-import type { FollowedRange } from "../markdown/followedRange";
 import type { PaperEditor } from "../markdown/editor";
 import type { RhymeFinder } from "../markdown/rhymeColors";
 import type { SettingsBinding } from "../settings";
 import { readSuggestions } from "./answers";
-import type { Access, AssistantAnswer, AssistantPort, AssistantRequest } from "./assistantPort";
+import type { Ask, Place, Start } from "./assistant";
+import type { AssistantPort } from "./assistantPort";
 import { INSTRUCTIONS, instructionFor } from "./instructions";
 import type { AssistantPanel } from "./panel";
 import type { Passage } from "./passage";
@@ -13,25 +12,14 @@ import { rhymeForm, type RhymeWish } from "./rhymeForm";
 import type { ShowSuggestions } from "./suggestions";
 import { verseText } from "./verseText";
 
-type Place = FollowedRange["place"];
-
 type RhymeDeps = {
   editor: Pick<PaperEditor, "kind">;
   panel: Pick<AssistantPanel, "showForm">;
   port: Pick<AssistantPort, "account" | "readInstruction" | "readStyle">;
   settings: Pick<SettingsBinding, "get" | "update">;
   findRhymes: RhymeFinder;
-  start: (
-    title: string,
-    work: (access: Access, isCurrent: () => boolean, place: Place) => Promise<void>,
-    range: SourceRange,
-  ) => Promise<void>;
-  ask: (
-    title: string,
-    build: () => Promise<AssistantRequest>,
-    use: (answer: AssistantAnswer, isCurrent: () => boolean, place: Place) => void,
-    range: SourceRange,
-  ) => Promise<void>;
+  start: Start;
+  ask: Ask;
   showSuggestions: ShowSuggestions;
   /** Tells the writer that the passage is no longer the one they pointed at. */
   showChanged: () => void;

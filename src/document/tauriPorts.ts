@@ -12,6 +12,7 @@ import {
   type FileHandle,
 } from "@tauri-apps/plugin-fs";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
+import { askBeforeLoss, DIALOG_TITLE } from "../askBeforeLoss";
 import type { ProjectNote, SearchHit } from "./types";
 import {
   DocumentMissingError,
@@ -21,10 +22,9 @@ import {
   MAX_DOCUMENT_BYTES,
 } from "./errors";
 import { messages } from "./messages";
-import type { DialogPort, DocumentPorts, FileSystemPort, SaveChoice } from "./ports";
+import type { ConflictChoice, DialogPort, DocumentPorts, FileSystemPort, SaveChoice } from "./ports";
 
 const READ_CHUNK_BYTES = 64 * 1024;
-const DIALOG_TITLE = "JustPaper";
 const TYPST_FILTERS = [{ name: "Typst", extensions: ["typ"] }];
 
 /**
@@ -110,21 +110,13 @@ async function withAccess(path: string | null): Promise<string | null> {
   return path;
 }
 
-/**
- * Asks whether to save the open text, with `yes` on the button that does.
- */
-async function askToSave(text: string, yes: string): Promise<SaveChoice> {
-  const { discard: no, cancel } = messages.buttons;
-  const choice = await message(text, {
-    title: DIALOG_TITLE,
-    kind: "warning",
-    buttons: { yes, no, cancel },
-  });
-  if (choice === yes) {
-    return "save";
-  }
-  return choice === no ? "discard" : "cancel";
-}
+/** Asks whether to save the open text, with `label` on the button that does. */
+const askToSave = (text: string, label: string): Promise<SaveChoice> =>
+  askBeforeLoss<SaveChoice>(
+    text,
+    { label, value: "save" },
+    { label: messages.buttons.discard, value: "discard" },
+  );
 
 const tauriDialogs: DialogPort = {
   showError: async (text) => {
@@ -133,15 +125,12 @@ const tauriDialogs: DialogPort = {
   askSaveChanges: () => askToSave(messages.askSaveChanges, messages.buttons.save),
   askSaveMissing: (fileName) =>
     askToSave(messages.askSaveMissing(fileName), messages.buttons.saveAs),
-  askReloadExternalChange: async (fileName) => {
-    const { reload, keep } = messages.buttons;
-    const choice = await message(messages.askReload(fileName), {
-      title: DIALOG_TITLE,
-      kind: "warning",
-      buttons: { ok: reload, cancel: keep },
-    });
-    return choice === reload ? "reload" : "keep";
-  },
+  askReloadExternalChange: (fileName) =>
+    askBeforeLoss<ConflictChoice>(
+      messages.askReload(fileName),
+      { label: messages.buttons.keep, value: "keep" },
+      { label: messages.buttons.reload, value: "reload" },
+    ),
   pickFile: async (kind) => {
     const filters = kind === "typst" ? TYPST_FILTERS : undefined;
     const path = await open({ multiple: false, directory: false, filters });

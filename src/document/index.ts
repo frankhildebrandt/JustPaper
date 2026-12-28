@@ -207,6 +207,7 @@ export function bindDocument(
       }
     },
     isDirty: () => isDirty(store.get(), buffer.text()),
+    isFileMissing: () => store.get().isFileMissing,
     savesItself: () => {
       const { path, hasSaveFailed } = store.get();
       return path !== null && !hasSaveFailed;

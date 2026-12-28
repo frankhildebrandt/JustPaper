@@ -8,7 +8,7 @@ pub mod style;
 
 use std::{collections::HashMap, future::Future, sync::Mutex, time::Duration};
 
-use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, State, WebviewWindow, Window, WindowEvent};
 use tokio::{sync::oneshot, time};
 
 use answer::Answer;
@@ -45,6 +45,13 @@ impl Requests {
 
     fn cancel(&self, window: &str) {
         self.0.lock().unwrap().remove(window);
+    }
+}
+
+/// Ends the request of a window that is gone, as nobody waits for its answer.
+pub fn cancel_closed<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
+    if let WindowEvent::Destroyed = event {
+        window.state::<Requests>().cancel(window.label());
     }
 }
 
@@ -128,6 +135,32 @@ mod tests {
             );
             assert_eq!((cancelled, other), (Err(Failure::Cancelled), Ok(())));
             assert_eq!(requests.run("main", ready(Ok(1))).await, Ok(1));
+        });
+    }
+
+    #[test]
+    fn a_closed_window_ends_its_own_request_only() {
+        let app = tauri::test::mock_app();
+        app.manage(Requests::default());
+        let webview = tauri::WebviewWindowBuilder::new(&app, "paper-1", Default::default())
+            .build()
+            .unwrap();
+        let window = webview.as_ref().window();
+        let requests = app.state::<Requests>();
+        tauri::async_runtime::block_on(async {
+            let (closed, other, ()) = tokio::join!(
+                time::timeout(
+                    Duration::from_secs(1),
+                    requests.run("paper-1", pending::<Result<(), _>>())
+                ),
+                requests.run("main", async {
+                    tokio::task::yield_now().await;
+                    Ok(())
+                }),
+                async { cancel_closed(&window, &WindowEvent::Destroyed) },
+            );
+            assert_eq!(closed.expect("still running"), Err(Failure::Cancelled));
+            assert_eq!(other, Ok(()));
         });
     }
 }

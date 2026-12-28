@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { confirm } from "@tauri-apps/plugin-dialog";
+import { askBeforeLoss } from "../askBeforeLoss";
 import { isTauriRuntime } from "../runtime";
 
 /** Who pays for the answers: the ChatGPT plan or an OpenAI API key. */
@@ -29,12 +29,15 @@ export type AssistantAnswer = {
   found: string[];
 };
 
-export type Failure = {
+type Failure = {
   kind: "missing" | "signedOut" | "rejected" | "model" | "cancelled" | "timedOut" | "other";
   message?: string;
 };
 
-/** The native side of the assistant. Every rejection is a `Failure`. */
+/**
+ * The native side of the assistant. What asks Codex rejects with a `Failure`,
+ * what reads or writes a document with a plain text; `asFailure` takes both.
+ */
 export type AssistantPort = {
   ask: (access: Access, request: AssistantRequest, choice: Choice) => Promise<AssistantAnswer>;
   cancel: () => void;
@@ -70,13 +73,14 @@ const tauriPort: AssistantPort = {
   readInstruction: (title) => invoke("read_instruction", { title }),
   openInstruction: (title, builtIn) => invoke("open_instruction", { title, builtIn }),
   resetInstruction: (title) => invoke("reset_instruction", { title }),
-  confirmReset: (title) =>
-    confirm(`Deine eigene Fassung von „${title}“ wird gelöscht. Danach gilt wieder die eingebaute.`, {
-      title: "JustPaper",
-      kind: "warning",
-      okLabel: "Zurücksetzen",
-      cancelLabel: "Behalten",
-    }),
+  confirmReset: async (title) => {
+    const isReset = await askBeforeLoss(
+      `Deine eigene Fassung von „${title}“ wird gelöscht. Danach gilt wieder die eingebaute.`,
+      { label: "Behalten", value: false },
+      { label: "Zurücksetzen", value: true },
+    );
+    return isReset === true;
+  },
 };
 
 const unavailable = (): Promise<never> => Promise.reject({ kind: "missing" } satisfies Failure);

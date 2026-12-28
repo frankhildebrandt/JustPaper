@@ -79,3 +79,18 @@ it("opens an instruction with the built-in text to start from", async () => {
   await instructions.open("improve");
   expect(port.openInstruction).toHaveBeenCalledWith(title, builtIn);
 });
+
+it("counts only the latest look at the instructions", async () => {
+  const { port, onChange } = shelf({});
+  let answerFirst: (text: string) => void = () => undefined;
+  const first = new Promise<string>((resolve) => (answerFirst = resolve));
+  const readInstruction = vi.fn(async (_title: string) => "");
+  INSTRUCTION_NAMES.forEach(() => readInstruction.mockReturnValueOnce(first));
+  const instructions = bindInstructions({ ...port, readInstruction }, onChange);
+  const outdated = instructions.load();
+  await instructions.load();
+  answerFirst("Nur knapper.");
+  await outdated;
+  expect(INSTRUCTION_NAMES.filter(instructions.isOwn)).toEqual([]);
+  expect(onChange).not.toHaveBeenCalled();
+});

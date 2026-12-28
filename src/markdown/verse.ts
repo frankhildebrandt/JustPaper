@@ -17,7 +17,8 @@ export type Verse = {
 export function readVerse(text: string, kind: DocumentKind): Verse {
   const state = EditorState.create({ doc: text, extensions: [kindField.init(() => kind), formattedField] });
   const range = { from: 0, to: text.length };
-  const counts = syllablesIn(state, proseText(state), proseLines(state, range.from, range.to), guessLanguage(text));
+  const prose = proseText(state);
+  const counts = syllablesIn(state, prose, proseLines(state, range.from, range.to), guessLanguage(prose));
   return {
     stanzas: stanzasAround(state, range),
     syllables: new Map(counts.map(({ from, count }) => [from, count])),

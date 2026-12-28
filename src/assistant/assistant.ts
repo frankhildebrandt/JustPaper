@@ -12,13 +12,29 @@ import type { AssistantPanel, NoticeOptions } from "./panel";
 import { partSaying, passageAt, passageBefore, trimmed, type Passage } from "./passage";
 import { checkRequest, continueRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
 import { bindRhymePassage } from "./rhymePassage";
+import { openStyle } from "./styleProfile";
 import { bindSuggestions } from "./suggestions";
 
 const MAX_PASSAGE = 6_000;
 const MAX_SAMPLE = 60_000;
 
 /** Where a text is now; undefined once it was changed itself. */
-type Place = FollowedRange["place"];
+export type Place = FollowedRange["place"];
+
+/** Runs `work` for the panel called `title` and follows the text at `range`. */
+export type Start = (
+  title: string,
+  work: (access: Access, isCurrent: () => boolean, place: Place) => Promise<void>,
+  range: SourceRange,
+) => Promise<void>;
+
+/** Sends the request that `build` returns and hands its answer to `use`. */
+export type Ask = (
+  title: string,
+  build: () => Promise<AssistantRequest>,
+  use: (answer: AssistantAnswer, isCurrent: () => boolean, place: Place) => void | Promise<void>,
+  range?: SourceRange,
+) => Promise<void>;
 
 type AssistantDeps = {
   editor: Pick<PaperEditor, "getDocument" | "getSelection" | "select" | "follow" | "kind" | "isReading" | "change">;
@@ -73,11 +89,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
    * panel was closed. `place` tells where the text at `range` is by then.
    * Failures are shown in the panel.
    */
-  const start = async (
-    title: string,
-    work: (access: Access, isCurrent: () => boolean, place: Place) => Promise<void>,
-    range: SourceRange,
-  ): Promise<void> => {
+  const start: Start = async (title, work, range) => {
     const { assistant: access } = settings.get();
     if (access === "off") {
       openSettings();
@@ -100,12 +112,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
   };
 
   /** Sends one request and hands its answer to `use`, unless it is no longer current by then. */
-  const ask = (
-    title: string,
-    build: () => Promise<AssistantRequest>,
-    use: (answer: AssistantAnswer, isCurrent: () => boolean, place: Place) => void | Promise<void>,
-    range: SourceRange = { from: 0, to: 0 },
-  ): Promise<void> => {
+  const ask: Ask = (title, build, use, range = { from: 0, to: 0 }) => {
     const { assistantModel, assistantEffort } = settings.get();
     return start(
       title,
@@ -207,6 +214,11 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     }
   };
 
+  const showStyle = async (): Promise<void> => {
+    const problem = await openStyle(port);
+    if (problem !== undefined) interrupt({ title: "Stilprofil", text: problem });
+  };
+
   const research = async (
     name: InstructionName,
     request: (instruction: string, text: string) => AssistantRequest,
@@ -296,13 +308,13 @@ export function createAssistant(deps: AssistantDeps): Assistant {
             title: "Stilprofil aktualisiert",
             text: summary,
             actions: [
-              { text: "Ansehen", run: () => void port.openStyle() },
+              { text: "Ansehen", run: () => void showStyle() },
               { text: "Zurücknehmen", run: () => void restoreStyle(known, profile) },
             ],
           });
         },
       );
     },
-    openStyle: port.openStyle,
+    openStyle: showStyle,
   };
 }

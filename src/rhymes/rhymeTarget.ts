@@ -1,5 +1,6 @@
 import type { SourceRange } from "../highlightRange";
-import { lineAt, lineStart, phraseAt, spelledWords } from "../wordHelp/phrase";
+import { lineAt, lineStartAt } from "../markdown/syntax/lineBounds";
+import { phraseAt, spelledWords } from "../wordHelp/phrase";
 import type { WordTarget } from "../wordHelp/wordHelp";
 import { isFunctionWord } from "../writing/functionWords";
 
@@ -32,15 +33,15 @@ export function rhymeTarget(
 
 /** The words of the line in front of `caret` that can carry a rhyme, backwards. */
 function wordsBefore(prose: string, caret: number): string[] {
-  return spelledWords(prose.slice(lineStart(prose, caret), caret))
+  return spelledWords(prose.slice(lineStartAt(prose, caret), caret))
     .map(({ text }) => text)
     .filter((word) => !isFunctionWord(word))
     .reverse();
 }
 
 function lastWordAbove(prose: string, caret: number, headings: readonly number[]): string | undefined {
-  for (let start = lineStart(prose, caret); start > 0; ) {
-    start = lineStart(prose, start - 1);
+  for (let start = lineStartAt(prose, caret); start > 0; ) {
+    start = lineStartAt(prose, start - 1);
     const word = headings.includes(start) ? undefined : spelledWords(lineAt(prose, start)).at(-1);
     if (word) {
       return word.text;

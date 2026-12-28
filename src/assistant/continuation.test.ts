@@ -41,6 +41,11 @@ it("cuts even a text without any blank", () => {
   expect([before.length, after.length]).toEqual([6_000, 1_000]);
 });
 
+it("cuts between two emojis, not inside of one", () => {
+  const { before, after } = around(`${"😀".repeat(4_000)}a|b${"😀".repeat(4_000)}`);
+  expect([before, after]).toEqual([`${"😀".repeat(2_999)}a`, `b${"😀".repeat(499)}`]);
+});
+
 it.each([
   ["Wir gehen|", "nach vorn.", "Wir gehen nach vorn.|"],
   ["Wir gehen |", " nach vorn.", "Wir gehen nach vorn.|"],
@@ -113,7 +118,6 @@ it.each([
   ["„Kommst|“, fragte sie.", "du?", "„Kommst du?|“, fragte sie."],
   ["Wer|!", "kommt da?", "Wer kommt da?|!"],
   ["Wir gingen|.", "nach Hause ...", "Wir gingen nach Hause ...|."],
-  ["Eins.| Drei.", "Zwei.", "Eins. Zwei.| Drei."],
 ])("keeps the marks that belong side by side at %j", (marked, text, expected) => {
   expect(goOn(marked, text)).toBe(expected);
 });

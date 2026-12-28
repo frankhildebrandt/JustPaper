@@ -56,13 +56,17 @@ export type InstructionShelf = {
   reset: (name: InstructionName) => Promise<void>;
 };
 
-/** Follows which instructions the writer changed. One that cannot be read counts as changed. */
+/**
+ * Follows which instructions the writer changed. One that cannot be read counts
+ * as changed. Only the answer to the latest `load` counts.
+ */
 export function bindInstructions(
   port: Pick<AssistantPort, "readInstruction" | "openInstruction" | "resetInstruction" | "confirmReset">,
   onChange: () => void,
 ): InstructionShelf {
   let own: readonly InstructionName[] = [];
   let problem: string | undefined;
+  let latest: Promise<boolean[]> | undefined;
 
   /** Runs `work` and keeps `failure` as the problem if it fails. */
   const attempt = async (work: () => Promise<void>, failure: string): Promise<void> => {
@@ -74,7 +78,12 @@ export function bindInstructions(
   };
 
   const load = async (): Promise<void> => {
-    const changed = await Promise.all(INSTRUCTION_NAMES.map((name) => ownInstruction(name, port).then(Boolean, () => true)));
+    const asked = Promise.all(INSTRUCTION_NAMES.map((name) => ownInstruction(name, port).then(Boolean, () => true)));
+    latest = asked;
+    const changed = await asked;
+    if (latest !== asked) {
+      return;
+    }
     const next = INSTRUCTION_NAMES.filter((_, index) => changed[index]);
     if (next.join() !== own.join()) {
       own = next;

@@ -152,6 +152,22 @@ describe("bindDocument: saving", () => {
     expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("mine");
   });
 
+  it("touches neither version when the conflict is put off, and asks again on the next save", async () => {
+    const h = await harness({ "/p/a.md": "base" });
+    h.ports.dialogs.conflictChoice = "cancel";
+    await openFile(h, "/p/a.md");
+    h.ports.fs.files.get("/p/a.md")!.text = "external";
+    h.content.type("mine");
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    await settle();
+    expect([h.ports.fs.files.get("/p/a.md")?.text, h.content.getText()]).toEqual(["external", "mine"]);
+    expect([h.doc.isDirty(), h.doc.savesItself()]).toEqual([true, false]);
+    h.ports.dialogs.conflictChoice = "keep";
+    expect(await h.doc.save()).toBe(true);
+    expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("mine");
+    expect(h.ports.dialogs.conflictsAsked).toEqual(["a.md", "a.md"]);
+  });
+
   it("adopts the line ending of an externally reloaded file", async () => {
     const h = await harness({ "/p/a.md": "one\ntwo" });
     await openFile(h, "/p/a.md");

@@ -15,14 +15,19 @@ type StartHintSource = {
   recents: () => string[];
   openRecent: (path: string) => void;
   commands: readonly StartCommand[];
+  focusText: () => void;
 };
 
 /**
  * Offers recent files and the main commands on an empty sheet. The first
- * typed character removes it; the returned function re-evaluates it.
+ * typed character removes it; the returned function re-evaluates it. Clicks
+ * leave the focus in the text, and a button that had it hands it to the text
+ * when it goes.
  */
 export function bindStartHint(root: HTMLElement, source: StartHintSource): () => void {
-  return () => {
+  root.addEventListener("mousedown", (event) => event.preventDefault());
+
+  const render = (): void => {
     root.hidden = !source.isBlank();
     if (root.hidden) {
       root.replaceChildren();
@@ -39,10 +44,18 @@ export function bindStartHint(root: HTMLElement, source: StartHintSource): () =>
         : [
             el("section", { className: "start-hint-recents" }, [
               el("h2", { className: "start-hint-title", text: "Zuletzt geöffnet" }),
-              list(recents.map((path, index) => row(labels[index], "", () => source.openRecent(path)))),
+              list(recents.map((path, index) => row(labels[index], "", () => source.openRecent(path), path))),
             ]),
           ]),
     );
+  };
+
+  return () => {
+    const hadFocus = root.contains(document.activeElement);
+    render();
+    if (hadFocus) {
+      source.focusText();
+    }
   };
 }
 
@@ -50,8 +63,9 @@ function list(rows: readonly HTMLElement[]): HTMLElement {
   return el("ul", { className: "start-hint-list" }, rows.map((node) => el("li", {}, [node])));
 }
 
-function row(text: string, shortcut: string, run: () => void): HTMLElement {
-  const node = button(`start:${text}`, { className: "start-hint-row" }, run);
+/** One line to click; `title` tells what does not fit on it. */
+function row(text: string, shortcut: string, run: () => void, title = ""): HTMLElement {
+  const node = button(`start:${text}`, { className: "start-hint-row", attrs: { title } }, run);
   node.append(el("span", { text }), el("span", { text: shortcut }));
   return node;
 }

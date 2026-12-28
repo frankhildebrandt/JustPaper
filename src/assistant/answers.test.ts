@@ -50,3 +50,14 @@ it("keeps the line breaks a suggestion starts with", () => {
 it("refuses an empty style profile", () => {
   expect(() => readLesson({ text: '{"profile":" ","summary":""}', found: [] })).toThrow();
 });
+
+it.each(["", "Hier ist die Antwort", '{"note":"Hier', "null", "{}", '{"claims":[{"claim":"A"}]}'])(
+  "says in plain words that it cannot read %j",
+  (text) => {
+    const answer = { text, found: [] };
+    const complaint = "Die KI hat unverständlich geantwortet. Versuch es noch einmal.";
+    expect(() => readSuggestions(answer, "")).toThrow(complaint);
+    expect(() => readClaims(answer)).toThrow(complaint);
+    expect(() => readLesson(answer)).toThrow(complaint);
+  },
+);

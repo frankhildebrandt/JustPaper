@@ -14,7 +14,7 @@
 
 .assistant-detail,
 .assistant-quote {
-  color: color-mix(in srgb, var(--ink) 68%, transparent);
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
@@ -39,7 +39,7 @@
   padding: 1px 8px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--verdict, var(--ink)) 14%, transparent);
-  color: var(--verdict, var(--ink));
+  color: color-mix(in srgb, var(--verdict, var(--ink)) 65%, var(--ink));
   font-size: 11px;
   font-weight: 700;
 }
@@ -68,7 +68,7 @@
 }
 
 .text-panel .assistant-link {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .assistant-link:hover {
@@ -90,7 +90,7 @@
 }
 
 .text-panel .assistant-button {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .assistant-button:hover {
@@ -130,7 +130,6 @@
 
 .rhyme-form {
   --settings-fill: color-mix(in srgb, var(--ink) 6%, transparent);
-  --ink-muted: color-mix(in srgb, var(--ink) 68%, transparent);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
@@ -166,7 +165,7 @@
 }
 
 .rhyme-hint {
-  color: var(--accent-red);
+  color: color-mix(in srgb, var(--accent-red) 65%, var(--ink));
 }
 
 /* The radio button is invisible, but it takes the clicks and shows the focus. */

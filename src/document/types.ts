@@ -48,6 +48,8 @@ export type DocumentBinding = {
   /** Adopts recent files that another window opened. */
   reloadRecents: () => void;
   isDirty: () => boolean;
+  /** Whether the file of the open text was deleted or moved outside the app. */
+  isFileMissing: () => boolean;
   /** Whether unsaved text gets to disk on its own; not after a failure or without a file. */
   savesItself: () => boolean;
   prepareToQuit: () => Promise<boolean>;

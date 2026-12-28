@@ -122,6 +122,8 @@ export type PaperEditor = {
   openGotoLine: () => void;
   scrollElement: HTMLElement;
   contentElement: HTMLElement;
+  /** Places the caret anew after a style moved the text. */
+  measure: () => void;
   typewriterTarget: TypewriterTarget;
   onChange: (listener: () => void) => () => void;
   onCaretOrDoc: (listener: () => void) => () => void;
@@ -392,6 +394,7 @@ export function bindPaperEditor(
     },
     scrollElement: view.scrollDOM,
     contentElement: view.contentDOM,
+    measure: () => view.requestMeasure(),
     typewriterTarget: {
       scrollElement: view.scrollDOM,
       contentElement: view.contentDOM,

@@ -2,7 +2,7 @@ import type { CaretMemory } from "./caretMemory";
 import type { Leaving, LeaveRequest } from "./leaving";
 import type { WindowPort } from "./ports";
 
-export type QuitPreparation = (request?: LeaveRequest) => Promise<boolean>;
+type QuitPreparation = (request?: LeaveRequest) => Promise<boolean>;
 
 /**
  * Returns a check that lands carets and pending writes and then asks about

@@ -1,4 +1,5 @@
 import { detectLineEnding, toLf, withLineEnding } from "../lineEndings";
+import type { AssistantPort } from "./assistantPort";
 
 export type Decision = {
   accepted: boolean;
@@ -13,6 +14,14 @@ const SECTION_START = /^#{1,2} /;
 const DECISION = /^- (?:Übernommen|Abgelehnt): /;
 const MAX_DECISIONS = 30;
 const MAX_QUOTE = 160;
+
+/** Shows the style profile as a document. Returns why that failed, worded for the user. */
+export function openStyle(port: Pick<AssistantPort, "openStyle">): Promise<string | undefined> {
+  return port.openStyle().then(
+    () => undefined,
+    () => "Dein Stilprofil lässt sich nicht öffnen.",
+  );
+}
 
 /**
  * Notes `decisions` at the end of their section of the style profile. The oldest
@@ -57,10 +66,12 @@ export function quoted(text: string, shorten = firstLetters): string {
   return `„${line.length > MAX_QUOTE ? shorten(line) : line}“`;
 }
 
+/** Leaves out an emoji that the cut would halve. */
 function firstLetters(line: string): string {
-  return `${line.slice(0, MAX_QUOTE)} …`;
+  return `${line.slice(0, MAX_QUOTE).replace(/[\uD800-\uDBFF]$/, "")} …`;
 }
 
+/** Leaves out the word that the cut would break, or only a halved emoji if there is no blank. */
 function lastWords(line: string): string {
-  return `… ${line.slice(-MAX_QUOTE).replace(/^\S*\s+/, "")}`;
+  return `… ${line.slice(-MAX_QUOTE).replace(/^(?:\S*\s+|[\uDC00-\uDFFF])/, "")}`;
 }

@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { undo } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
 import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { bindPaperEditor, type PaperEditor } from "../markdown/editor";
 import { DEFAULT_SETTINGS, type AppSettings, type AssistantMode } from "../settings";
@@ -26,6 +28,7 @@ function assistant() {
     ask: vi.fn((_access: string, request: AssistantRequest, _choice: Choice) => answer(request)),
     cancel,
     readStyle: async () => style,
+    openStyle: vi.fn(async () => undefined),
     readInstruction: vi.fn(async (_title: string) => instruction),
     writeStyle: async (text: string, expected: string) => {
       if (style !== expected) throw "Dein Stilprofil hat sich inzwischen geändert.";
@@ -320,6 +323,8 @@ it("cites a verified source as a footnote in one undo step", async () => {
   expect(port.ask.mock.calls[0][1].web).toBe(true);
   press("Als Fußnote");
   expect(editor.getDocument()).toBe("Anfang.\n\nEin langer Satz.[^1]\n\nEnde.\n\n[^1]: [Turm](https://a.org/turm)\n");
+  undo(EditorView.findFromDOM(document.body)!);
+  expect(editor.getDocument()).toBe("Anfang.\n\nEin langer Satz.\n\nEnde.");
 });
 
 it("cites every claim of a passage, each at its own place, but not at an equal one", async () => {
@@ -395,4 +400,16 @@ it("shows no source that the search did not return, whatever the instruction all
   await assistant().check();
   expect(root.textContent).toContain("Unklar");
   expect(root.textContent).not.toContain("Turm");
+});
+
+it("says so when the style profile cannot be opened", async () => {
+  answer = reply({ profile: "# Neu", summary: "Knapp." });
+  const { learn, openStyle, port } = assistant();
+  await learn();
+  port.openStyle.mockRejectedValue("Permission denied (os error 13)");
+  press("Ansehen");
+  await vi.waitFor(() => expect(root.textContent).toContain("Dein Stilprofil lässt sich nicht öffnen."));
+  textPanel.close();
+  await openStyle();
+  expect(root.textContent).toContain("Dein Stilprofil lässt sich nicht öffnen.");
 });

@@ -12,6 +12,7 @@ import { UPDATES_SECTION } from "./updatesSection";
 function install(accountStatus: AccountStatus) {
   const root = document.createElement("div");
   const readInstruction = vi.fn(async (_title: string) => "");
+  const openStyle = vi.fn(async () => undefined);
   let focus = (): void => undefined;
   const models = vi.fn(async (): Promise<Model[]> => []);
   let accountChanged = (): void => undefined;
@@ -37,7 +38,7 @@ function install(accountStatus: AccountStatus) {
         accountChanged = listener;
       },
     } as unknown as AssistantAccount,
-    port: { models, readInstruction } as unknown as AssistantPort,
+    port: { models, readInstruction, openStyle } as unknown as AssistantPort,
     onFocus: (listener) => {
       focus = listener;
     },
@@ -48,7 +49,7 @@ function install(accountStatus: AccountStatus) {
     report(status);
   };
 
-  return { root, page, models, readInstruction, focus: () => focus(), download, accountChanged: () => accountChanged() };
+  return { root, page, models, readInstruction, openStyle, focus: () => focus(), download, accountChanged: () => accountChanged() };
 }
 
 it("redraws without emptying the API key that is being typed", () => {
@@ -92,4 +93,17 @@ it("sees an instruction that was changed in another window", async () => {
   readInstruction.mockClear();
   focus();
   expect(readInstruction).not.toHaveBeenCalled();
+});
+
+it("says that the style profile cannot be opened until it works again", async () => {
+  const { root, page, openStyle } = install("signedOut");
+  const open = (): void => root.querySelector<HTMLButtonElement>('[data-focus="assistant-style"]')!.click();
+  const problem = "Dein Stilprofil lässt sich nicht öffnen.";
+  page.open(ASSISTANT_SECTION);
+  openStyle.mockRejectedValueOnce("Permission denied (os error 13)");
+  open();
+  await vi.waitFor(() => expect(root.textContent).toContain(problem));
+  open();
+  await vi.waitFor(() => expect(root.textContent).not.toContain(problem));
+  page.close();
 });
