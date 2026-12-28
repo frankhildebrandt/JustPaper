@@ -84,6 +84,22 @@ describe("bindDocument: saving", () => {
     expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("one\r\nthree");
   });
 
+  it("saves on its own what was typed while a new document got its file", async () => {
+    const h = await harness({});
+    h.content.type("first");
+    h.ports.dialogs.nextPick = "/p/a.md";
+    const gate = h.ports.fs.gate(`/p/a.md${ATOMIC_TEMP_SUFFIX}`);
+    const saving = h.doc.save();
+    await settle();
+    h.content.type("first and more");
+    gate.release();
+    expect(await saving).toBe(true);
+    expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("first");
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("first and more");
+    expect(h.doc.isDirty()).toBe(false);
+  });
+
   it("does not let autosave clobber a file changed on disk without a watch event", async () => {
     const h = await harness({ "/p/a.md": "base" });
     h.ports.dialogs.conflictChoice = "reload";

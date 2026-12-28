@@ -140,6 +140,9 @@ export function bindDocument(
     }
     sessionListeners.forEach((listener) => listener());
     diskSync.follow(current.path);
+    if (previous.path === null && isDirty(current, buffer.text())) {
+      saving.autosave.schedule();
+    }
     if (sameProject(previous, current)) {
       tags.indexOpenFile();
     } else {
