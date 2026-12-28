@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { undo } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
 import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { bindPaperEditor, type PaperEditor } from "../markdown/editor";
 import { DEFAULT_SETTINGS, type AppSettings, type AssistantMode } from "../settings";
@@ -321,6 +323,8 @@ it("cites a verified source as a footnote in one undo step", async () => {
   expect(port.ask.mock.calls[0][1].web).toBe(true);
   press("Als Fußnote");
   expect(editor.getDocument()).toBe("Anfang.\n\nEin langer Satz.[^1]\n\nEnde.\n\n[^1]: [Turm](https://a.org/turm)\n");
+  undo(EditorView.findFromDOM(document.body)!);
+  expect(editor.getDocument()).toBe("Anfang.\n\nEin langer Satz.\n\nEnde.");
 });
 
 it("cites every claim of a passage, each at its own place, but not at an equal one", async () => {

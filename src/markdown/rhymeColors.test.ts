@@ -98,9 +98,12 @@ it("leaves source code alone, and all text once it is turned off", async () => {
 });
 
 it("keeps the caret and the text when it is turned on", async () => {
-  const { editor, view } = mount("Im Haus\nDie Maus");
+  const { editor, view, parent } = mountEditor();
+  editor.setDocument("Im Haus\nDie Maus", 1, true);
   editor.setCaretOffset(5);
+  editor.setRhymeFinder(findMice);
   await settle();
+  expect(parent.querySelectorAll(".rhyme")).toHaveLength(2);
   expect(editor.getCaretOffset()).toBe(5);
   expect(view.state.doc.toString()).toBe("Im Haus\nDie Maus");
 });

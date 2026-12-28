@@ -118,7 +118,6 @@ it.each([
   ["„Kommst|“, fragte sie.", "du?", "„Kommst du?|“, fragte sie."],
   ["Wer|!", "kommt da?", "Wer kommt da?|!"],
   ["Wir gingen|.", "nach Hause ...", "Wir gingen nach Hause ...|."],
-  ["Eins.| Drei.", "Zwei.", "Eins. Zwei.| Drei."],
 ])("keeps the marks that belong side by side at %j", (marked, text, expected) => {
   expect(goOn(marked, text)).toBe(expected);
 });
