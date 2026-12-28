@@ -7,7 +7,7 @@ import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
 import type { ConflictChoice, DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
-import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
+import { runStep, type FollowUp, type StepOrder } from "./writeQueue";
 
 type Question = { path: string; settled: Promise<boolean> };
 
@@ -25,12 +25,11 @@ type DiskSync = {
   disconnect: () => void;
 };
 
-type DiskSyncDeps = {
+type DiskSyncDeps = StepOrder & {
   store: SessionStore;
   fs: FileSystemPort;
   dialogs: DialogPort;
   buffer: EditorBuffer;
-  queue: WriteQueue;
   /** Writes the buffer to `path`, as a queue step. */
   overwrite: (path: string) => Promise<FollowUp>;
   /** Tells the user that `path` cannot be read and was left alone. */
@@ -46,7 +45,7 @@ type DiskSyncDeps = {
  * open.
  */
 export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
-  const { store, fs, dialogs, buffer, queue } = deps;
+  const { store, fs, dialogs, buffer } = deps;
   let question: Question | null = null;
   const unwatchable = new Set<string>();
 
@@ -118,7 +117,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       question = null;
     }
     const answered = buffer.text();
-    return runStep(queue, () => settleConflict(path, choice, answered));
+    return runStep(deps, () => path, () => settleConflict(path, choice, answered));
   };
 
   /**
@@ -180,7 +179,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   };
 
   const onFileChanged = (): Promise<boolean> =>
-    runStep(queue, async () => {
+    runStep(deps, () => store.get().path, async () => {
       const settled = await reconcile(false);
       return typeof settled === "function" ? settled : () => true;
     });

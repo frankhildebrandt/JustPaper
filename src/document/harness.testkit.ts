@@ -40,6 +40,15 @@ export async function harness(
   return { ports, content, doc };
 }
 
+/** Binds the document of another window that shares the files and the lock of `first`. */
+export async function anotherWindow(first: Harness): Promise<Harness> {
+  const ports = { ...createFakePorts(), fs: first.ports.fs, fileLock: first.ports.fileLock };
+  const content = createFakeContent();
+  const doc = bindDocument(content, ports);
+  await settle();
+  return { ports, content, doc };
+}
+
 /** Opens `path` as if picked in the file dialog. */
 export async function openFile(h: Harness, path: string): Promise<void> {
   h.ports.dialogs.nextPick = path;

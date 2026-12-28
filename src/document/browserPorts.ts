@@ -31,6 +31,7 @@ export function createBrowserPorts(): DocumentPorts {
       rename: unavailable,
       watch: unavailable,
     },
+    fileLock: { run: (_path, task) => task() },
     dialogs: {
       showError: async () => undefined,
       askSaveChanges: async () => "discard",

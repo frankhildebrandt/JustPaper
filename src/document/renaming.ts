@@ -11,16 +11,15 @@ import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
 import type { SessionStore } from "./sessionStore";
-import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
+import { runStep, type FollowUp, type StepOrder } from "./writeQueue";
 
 const UNTITLED_ROOT = "/untitled";
 
-type RenamingDeps = {
+type RenamingDeps = StepOrder & {
   store: SessionStore;
   fs: FileSystemPort;
   dialogs: DialogPort;
   buffer: EditorBuffer;
-  queue: WriteQueue;
   saving: Saving;
   history: NavigationHistory;
 };
@@ -54,7 +53,7 @@ async function isRenameTargetFree(fs: FileSystemPort, from: string, to: string):
  * saving it (inside the project when one is open, else through Save As).
  */
 export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boolean> {
-  const { store, fs, dialogs, buffer, queue, saving, history } = deps;
+  const { store, fs, dialogs, buffer, fileLock, saving, history } = deps;
 
   const addIncludeToMain = async (newFile: string): Promise<void> => {
     const { projectRoot, typstMain } = store.get();
@@ -67,12 +66,14 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
       return;
     }
     try {
-      const raw = await fs.readText(typstMain);
-      const text = toLf(raw);
-      const next = appendTypstInclude(text, mainRelative, newRelative);
-      if (next !== text) {
-        await writeTextAtomically(fs, typstMain, withLineEnding(next, detectLineEnding(raw)));
-      }
+      await fileLock.run(typstMain, async () => {
+        const raw = await fs.readText(typstMain);
+        const text = toLf(raw);
+        const next = appendTypstInclude(text, mainRelative, newRelative);
+        if (next !== text) {
+          await writeTextAtomically(fs, typstMain, withLineEnding(next, detectLineEnding(raw)));
+        }
+      });
     } catch {
       await dialogs.showError(messages.cannotSave(baseName(typstMain)));
     }
@@ -136,7 +137,7 @@ export function bindRenaming(deps: RenamingDeps): (typed: string) => Promise<boo
 
   const renameOnDisk = async (from: string, to: string): Promise<boolean> => {
     await saving.flushPending();
-    return runStep(queue, () => moveOpenFile(from, to));
+    return runStep(deps, () => from, () => moveOpenFile(from, to));
   };
 
   return async (nextDisplayName) => {

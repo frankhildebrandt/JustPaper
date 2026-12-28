@@ -7,7 +7,7 @@ import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
-import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
+import { runStep, type FollowUp, type StepOrder } from "./writeQueue";
 
 const AUTOSAVE_DELAY_MS = 800;
 const UNTITLED_FILE = "Unbenannt.md";
@@ -34,12 +34,11 @@ export type Saving = {
   confirmProceed: () => Promise<boolean>;
 };
 
-type SavingDeps = {
+type SavingDeps = StepOrder & {
   store: SessionStore;
   fs: FileSystemPort;
   dialogs: DialogPort;
   buffer: EditorBuffer;
-  queue: WriteQueue;
   /**
    * Takes over what changed on disk; undefined when the file may be written,
    * "unreadable" when it must be left alone. Asks about a version the user put
@@ -59,6 +58,8 @@ type SavingDeps = {
 export function bindSaving(deps: SavingDeps): Saving {
   const { store, fs, dialogs, buffer, queue } = deps;
   let reportedFailure: string | null = null;
+
+  const openPath = (): string | null => store.get().path;
 
   /**
    * Shows a save failure once per path for autosaves, so a broken disk does not
@@ -110,7 +111,7 @@ export function bindSaving(deps: SavingDeps): Saving {
    * is reloaded before the write gets its turn.
    */
   const writeTo = (path: string, draft = takeDraft()): Promise<boolean> =>
-    runStep(queue, () => write(path, "user", draft));
+    runStep(deps, () => path, () => write(path, "user", draft));
 
   /**
    * Writes the open document back to its own file, as a queue step, unless that
@@ -153,7 +154,7 @@ export function bindSaving(deps: SavingDeps): Saving {
       return saveAs();
     }
     const generation = buffer.generation();
-    return runStep(queue, async () =>
+    return runStep(deps, openPath, async () =>
       buffer.generation() === generation ? writeBack("user") : () => true,
     );
   };
@@ -166,7 +167,7 @@ export function bindSaving(deps: SavingDeps): Saving {
     isDirty(store.get(), buffer.text()) ? writeBack("autosave") : () => true;
 
   const autosave = bindDebounce(async () => {
-    await runStep(queue, autosaveStep);
+    await runStep(deps, openPath, autosaveStep);
   }, AUTOSAVE_DELAY_MS);
 
   /**
