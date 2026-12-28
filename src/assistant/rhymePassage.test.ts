@@ -135,7 +135,7 @@ it("sends every choice and offers it again the next time, but not the topic", as
   write("Eigenes Schema", "aabba");
   choose("Binnenreime", "Ja");
   choose("Reimsilben", "4 oder mehr");
-  choose("Reinheit", "Auch nur Vokale");
+  choose("Reinheit", "Auch Vokalreime");
   await send();
   for (const part of ["<topic>\nHeimweg\n</topic>", "Rhyme scheme: AABBA", "Inner rhymes: yes", "4 or more", "share only their vowels"]) {
     expect(prompt()).toContain(part);
@@ -144,7 +144,7 @@ it("sends every choice and offers it again the next time, but not the topic", as
   expect(document.activeElement).toBe(field("Thema"));
   expect(field("Thema").value).toBe("Heimweg");
   expect(field("Eigenes Schema").value).toBe("AABBA");
-  expect(chosen()).toEqual(["Eigenes", "Ja", "4 oder mehr", "Auch nur Vokale"]);
+  expect(chosen()).toEqual(["Eigenes", "Ja", "4 oder mehr", "Auch Vokalreime"]);
 
   const stored = bindSettings(() => undefined, {}).get();
   expect(stored).toMatchObject({ rhymeScheme: "AABBA", innerRhymes: true, rhymeSyllables: 4, rhymePurity: "vowels" });
@@ -152,7 +152,7 @@ it("sends every choice and offers it again the next time, but not the topic", as
   editor.setDocument("Ein anderer Text", 1);
   await rhyme();
   expect(field("Thema").value).toBe("");
-  expect(chosen()).toEqual(["Eigenes", "Ja", "4 oder mehr", "Auch nur Vokale"]);
+  expect(chosen()).toEqual(["Eigenes", "Ja", "4 oder mehr", "Auch Vokalreime"]);
 });
 
 it("keeps the topic when the request failed", async () => {
@@ -187,13 +187,13 @@ it("walks through the rows with the arrow keys, onto the chosen option, and clos
   const key = (name: string): boolean =>
     document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
   const at = (): string | null | undefined => document.activeElement?.closest("label, button")?.textContent;
-  const stops = ["Automatisch", "Nein", "2", "Auch unsaubere", "Reime vorschlagen"].map((expected) => {
+  const stops = ["Automatisch", "Nein", "2", "Auch unreine", "Reime vorschlagen"].map((expected) => {
     key("ArrowDown");
     return [at(), expected];
   });
   for (const [reached, expected] of stops) expect(reached).toBe(expected);
   key("ArrowUp");
-  expect(at()).toBe("Auch unsaubere");
+  expect(at()).toBe("Auch unreine");
   expect(key("ArrowLeft")).toBe(true);
   key("Escape");
   expect(root.hidden).toBe(true);

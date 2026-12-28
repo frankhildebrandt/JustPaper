@@ -83,9 +83,9 @@ export const RHYME_SYLLABLE_CHOICES: Choice<RhymeSyllables>[] = [
 ];
 
 export const RHYME_PURITY_CHOICES: Choice<RhymePurity>[] = [
-  { value: "pure", id: "purity-pure", text: "Nur saubere" },
-  { value: "rough", id: "purity-rough", text: "Auch unsaubere" },
-  { value: "vowels", id: "purity-vowels", text: "Auch nur Vokale" },
+  { value: "pure", id: "purity-pure", text: "Nur reine" },
+  { value: "rough", id: "purity-rough", text: "Auch unreine" },
+  { value: "vowels", id: "purity-vowels", text: "Auch Vokalreime" },
 ];
 
 /** The settings that are simply on or off. */
