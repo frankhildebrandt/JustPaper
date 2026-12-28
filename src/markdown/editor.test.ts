@@ -243,6 +243,7 @@ it("marks filler words and counts syllables in prose, but not in code or heading
 
 it.each([
   ["rede.md", "Das ist ein [Text](https://beispiel.de/eigentlich) `eigentlich` und eigentlich"],
+  ["titel.md", "Das ist ein [Text](https://beispiel.de \"eigentlich\") und eigentlich"],
   ["rede.typ", "Das ist ein #link(\"https://beispiel.de/eigentlich\")[Text] `eigentlich` und eigentlich"],
 ])("reads neither addresses nor code for writing aids in %s", (path, document) => {
   const { editor, view, parent } = mountEditor();
