@@ -1,4 +1,4 @@
-import { applySaveFailed, recordSnapshot, diskChangeAction, isDirty } from "../documentSession";
+import { applyPutOff, recordSnapshot, diskChangeAction, isDirty } from "../documentSession";
 import { detectLineEnding } from "../lineEndings";
 import { bindOpenFileWatch, OPEN_FILE_WATCH_DELAY_MS } from "../openFileWatch";
 import { baseName, dirName } from "../projectPath";
@@ -16,9 +16,10 @@ type DiskSync = {
   /**
    * Part of a queue step: takes over what changed on disk. Returns how the step
    * ends, "unreadable" when the file is there but must not be overwritten
-   * unseen, or undefined when it holds nothing new and may be written.
+   * unseen, or undefined when it holds nothing new and may be written. Asks
+   * about a version the user put off only when `mayAskAgain` is set.
    */
-  reconcile: () => Promise<FollowUp | "unreadable" | undefined>;
+  reconcile: (mayAskAgain: boolean) => Promise<FollowUp | "unreadable" | undefined>;
   /** The result of the open conflict question, or null when none is open. */
   openQuestion: () => Promise<boolean> | null;
   disconnect: () => void;
@@ -38,9 +39,11 @@ type DiskSyncDeps = {
 
 /**
  * Keeps the open document in step with its file: reloads a clean buffer after
- * external edits, asks when both sides changed, and tells the user once per
- * file when the OS refuses to watch it. Every look at the file is one queue
- * step; only the conflict question stays outside, and at most one is open.
+ * external edits, asks when both sides changed, stays quiet about a version
+ * the user put off until a save asks again or the file changes, and tells the
+ * user once per file when the OS refuses to watch it. Every look at the file is
+ * one queue step; only the conflict question stays outside, and at most one is
+ * open.
  */
 export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   const { store, fs, dialogs, buffer, queue } = deps;
@@ -79,15 +82,19 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
 
   /**
    * Carries out the answer to the conflict question, as a queue step, on the
-   * file as it is by then.
+   * file as it is by then. Without a decision both versions stay as they are.
    */
   const settleConflict = async (
     path: string,
-    choice: "keep" | "reload",
+    choice: ConflictChoice,
     answered: string,
   ): Promise<FollowUp> => {
     const disk = await readDisk(fs, path);
     if (store.get().path !== path) {
+      return () => false;
+    }
+    if (choice === "cancel") {
+      store.set(applyPutOff(store.get(), typeof disk === "string" ? null : disk.text));
       return () => false;
     }
     if (disk === "unreadable") {
@@ -101,8 +108,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
 
   /**
    * Asks whether an external edit or the unsaved buffer wins and carries out
-   * the answer as the next step; true when that worked. Without an answer both
-   * stay as they are, and the next attempt to save asks again.
+   * the answer as the next step; true when that settled the conflict.
    */
   const resolveConflict = async (path: string): Promise<boolean> => {
     let choice: ConflictChoice;
@@ -110,10 +116,6 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       choice = await dialogs.askReloadExternalChange(baseName(path));
     } finally {
       question = null;
-    }
-    if (choice === "cancel") {
-      store.set(applySaveFailed(store.get(), path));
-      return false;
     }
     const answered = buffer.text();
     return runStep(queue, () => settleConflict(path, choice, answered));
@@ -134,7 +136,13 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     }
   };
 
-  const reconcile = async (): Promise<FollowUp | "unreadable" | undefined> => {
+  const forgetPutOff = (): void => {
+    if (store.get().putOffText !== null) {
+      store.set({ ...store.get(), putOffText: null });
+    }
+  };
+
+  const reconcile = async (mayAskAgain: boolean): Promise<FollowUp | "unreadable" | undefined> => {
     const { path } = store.get();
     if (path === null) {
       return undefined;
@@ -154,6 +162,10 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     const session = store.get();
     const text = buffer.text();
     const action = diskChangeAction(text, session.lastSaved, disk.text);
+    if (action === "conflict" && disk.text === session.putOffText && !mayAskAgain) {
+      return () => false;
+    }
+    forgetPutOff();
     if (action === "conflict") {
       return askOnce(path);
     }
@@ -169,7 +181,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
 
   const onFileChanged = (): Promise<boolean> =>
     runStep(queue, async () => {
-      const settled = await reconcile();
+      const settled = await reconcile(false);
       return typeof settled === "function" ? settled : () => true;
     });
 
