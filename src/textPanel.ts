@@ -18,7 +18,8 @@ export type TextPanel = {
  * The panel below the text, shared by all helpers, so only one is open at a
  * time. It takes the focus when a helper opens and passes it on to new content
  * only while it still has it, so it never interrupts someone who went back to
- * writing. The arrow keys walk through its buttons, which Tab skips on macOS by
+ * writing. New content starts at its top, even if the focus lands further down.
+ * The arrow keys walk through its buttons, which Tab skips on macOS by
  * default. Escape closes it.
  */
 export function bindTextPanel(root: HTMLElement, onClose: () => void): TextPanel {
@@ -70,7 +71,7 @@ export function bindTextPanel(root: HTMLElement, onClose: () => void): TextPanel
           el("div", { className: "text-panel-body" }, body),
         );
         if (takesFocus) {
-          (stopsIn(root)[0] ?? root).focus();
+          (stopsIn(root)[0] ?? root).focus({ preventScroll: true });
         }
       },
       close: () => {

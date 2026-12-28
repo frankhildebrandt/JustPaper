@@ -3,6 +3,7 @@ import { openSearchPanel, searchPanelOpen } from "@codemirror/search";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Assistant } from "./assistant/assistant";
 import { harness, openFile } from "./document/harness.testkit";
+import { el } from "./dom";
 import { mountEditor } from "./markdown/editor.testkit";
 import { bindTextPanel } from "./textPanel";
 import { closePanelWithText, panelCommands } from "./textPanelUse";
@@ -75,6 +76,20 @@ it("leaves Escape to the link helper", async () => {
   editor.setLinkHelperKeys(() => true);
   escape();
   expect(panel.isOpen()).toBe(true);
+});
+
+it("shows new content from its top and scrolls only for the arrow keys", async () => {
+  const { panel } = await mount();
+  const buttons = ["Eins", "Zwei"].map((text) => el("button", { text }));
+  const focused = buttons.map((node) => vi.spyOn(node, "focus"));
+  const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+  panel.area("Andere", () => {}).show([], buttons);
+  expect(focused[0]).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  expect(document.activeElement).toBe(buttons[0]);
+  expect(scrolled).not.toHaveBeenCalled();
+  buttons[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  expect(focused[1]).toHaveBeenCalledExactlyOnceWith();
+  expect(scrolled).toHaveBeenCalledOnce();
 });
 
 it("opens no helper behind the settings", async () => {
