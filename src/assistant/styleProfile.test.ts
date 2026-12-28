@@ -32,3 +32,19 @@ it("forgets the oldest decisions first and keeps what the writer added", () => {
   expect(profile).toContain("Nr. 2;");
   expect(profile).toContain("- Nie „spannend“ schreiben.");
 });
+
+it("finds its section in a file with Windows line endings and keeps them", () => {
+  const profile = "# Mein Stil\r\n\r\n## Entscheidungen\r\n\r\n- Übernommen: „a“ → „b“\r\n";
+  expect(withDecisions(profile, [decision("Neu")])).toBe(
+    `${profile}- Übernommen: „Zeile eins / Zeile zwei“ → „Neu“\r\n`,
+  );
+});
+
+it("counts and adds only in its own section", () => {
+  const own = "- Abgelehnt: Floskeln.\n".repeat(30);
+  const rules = `# Mein Stil\n\n${own}\n## Entscheidungen\n\n- Übernommen: „a“ → „b“\n`;
+  const after = `\n## Vermeiden\n\n${own}`;
+  expect(withDecisions(rules + after, [decision("Neu")])).toBe(
+    `${rules}- Übernommen: „Zeile eins / Zeile zwei“ → „Neu“\n${after}`,
+  );
+});
