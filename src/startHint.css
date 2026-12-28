@@ -1,15 +1,44 @@
+/*
+ * Starts below the line to write on, which follows the file name or, in the
+ * typewriter view, sits in the middle. A part that does not fit wraps into a
+ * hidden second column: first the recent files, then the commands as well.
+ */
 .start-hint {
+  --line: calc(1.55 * var(--editor-font-size));
+  --distance: 22px;
   position: absolute;
-  top: 30%;
+  top: max(30%, calc(var(--filename-height, var(--line)) + 2 * var(--line) + var(--distance)));
+  bottom: 12px;
   left: var(--margin-x);
   right: var(--margin-x);
   z-index: 1;
-  display: grid;
-  gap: 22px;
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  overflow: clip;
   pointer-events: none;
   color: color-mix(in srgb, var(--ink) 55%, transparent);
   font-family: var(--ui-font);
   font-size: 13px;
+}
+
+.markdown-host.is-typewriter ~ .start-hint {
+  top: calc(50% + var(--line) / 2 + var(--distance));
+}
+
+/* Lets the commands wrap too, as the first item of a column never does. */
+.start-hint::before {
+  content: "";
+}
+
+.start-hint::before,
+.start-hint > * {
+  flex: none;
+  width: 100%;
+}
+
+.start-hint-recents {
+  margin-top: 22px;
 }
 
 .start-hint[hidden] {
@@ -50,14 +79,4 @@
 .start-hint-row:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--ink);
-}
-
-@media (max-height: 520px) {
-  .start-hint {
-    top: 22%;
-  }
-
-  .start-hint-recents {
-    display: none;
-  }
 }
