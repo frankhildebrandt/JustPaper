@@ -134,7 +134,8 @@ export function createAssistant(deps: AssistantDeps): Assistant {
 
   const remember = async (decisions: readonly Decision[]): Promise<void> => {
     try {
-      await port.writeStyle(withDecisions(await port.readStyle(), decisions));
+      const profile = await port.readStyle();
+      await port.writeStyle(withDecisions(profile, decisions), profile);
     } catch (error) {
       interrupt({ title: "Stilprofil", text: `Es konnte nicht gespeichert werden. ${failureText(error)}` });
     }
@@ -206,12 +207,16 @@ export function createAssistant(deps: AssistantDeps): Assistant {
       if (!fits(title, text, MAX_SAMPLE)) {
         return;
       }
+      let known = "";
       await ask(
         title,
-        async () => learnRequest(text, await port.readStyle()),
+        async () => {
+          known = await port.readStyle();
+          return learnRequest(text, known);
+        },
         async (answer, isCurrent) => {
           const { profile, summary } = readLesson(answer);
-          await port.writeStyle(profile);
+          await port.writeStyle(profile, known);
           if (!isCurrent()) return;
           panel.showNotice({
             title: "Stilprofil aktualisiert",

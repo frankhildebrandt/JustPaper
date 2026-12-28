@@ -24,7 +24,8 @@ function assistant() {
     ask: vi.fn((_access: string, request: AssistantRequest) => answer(request)),
     cancel,
     readStyle: async () => style,
-    writeStyle: async (text: string) => {
+    writeStyle: async (text: string, expected: string) => {
+      if (style !== expected) throw "Dein Stilprofil hat sich inzwischen geändert.";
       style = text;
     },
   };
@@ -158,6 +159,16 @@ it("gives way to another helper while it saves what it learned", async () => {
   save!();
   await learning;
   expect(root.textContent).toContain("Andere Hilfe");
+});
+
+it("keeps a profile that changed while it was learning, and says so", async () => {
+  answer = async () => {
+    style = "# Von Hand\n";
+    return reply({ profile: "# Neu", summary: "Knapp." })();
+  };
+  await assistant().learn();
+  expect(style).toBe("# Von Hand\n");
+  expect(root.textContent).toContain("inzwischen geändert");
 });
 
 it("ends a running request when a notice takes its place", async () => {
