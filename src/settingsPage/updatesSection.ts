@@ -68,6 +68,8 @@ function statusAction(
     case "available":
     case "ready":
       return { ...base, buttonText: "Installieren und neu starten", run: () => void updates.installNow() };
+    case "installed":
+      return { ...base, buttonText: "Jetzt neu starten", run: () => void updates.installNow() };
     default:
       return {
         ...base,

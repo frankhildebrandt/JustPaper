@@ -42,10 +42,10 @@ export type UpdateController = {
  * Drives the update lifecycle: check, optionally ask, download, install.
  * With auto-install the update downloads in the background and installs when
  * the app quits. Without it, automatic checks ask once per version, and nothing
- * installs without a yes. Failures
- * become a `failed` status; nothing here ever throws into the editor.
- * Installing always lands unsaved work first and runs before relaunch, because
- * the Windows installer quits the app itself.
+ * installs without a yes. Failures become a `failed` status; nothing here ever
+ * throws into the editor. Unsaved work lands before installing, because the
+ * Windows installer quits the app itself, and again before the relaunch, because
+ * installing takes a while. Once installed, only the restart is left to do.
  */
 export function createUpdateController(
   ports: UpdatePorts,
@@ -91,9 +91,17 @@ export function createUpdateController(
     }
     try {
       await update.install({ relaunch: true });
-      await ports.relaunch();
     } catch (error) {
       fail(error);
+      return;
+    }
+    setStatus({ kind: "installed", version: update.version });
+    await restart();
+  };
+
+  const restart = async (): Promise<void> => {
+    if (await ports.prepareToQuit()) {
+      await ports.relaunch().catch(() => undefined);
     }
   };
 
@@ -156,13 +164,15 @@ export function createUpdateController(
     },
     check: (trigger) =>
       exclusive(async () => {
-        if (status.kind !== "ready") {
+        if (status.kind !== "ready" && status.kind !== "installed") {
           await runCheck(trigger);
         }
       }),
     installNow: () =>
       exclusive(async () => {
-        if (pending !== null) {
+        if (status.kind === "installed") {
+          await restart();
+        } else if (pending !== null) {
           await install(pending);
         }
       }),
@@ -170,7 +180,11 @@ export function createUpdateController(
       if (pending === null || status.kind !== "ready" || !policy.autoInstall()) {
         return;
       }
-      await pending.install({ relaunch: false }).catch(() => undefined);
+      const { version } = pending;
+      await pending.install({ relaunch: false }).then(
+        () => setStatus({ kind: "installed", version }),
+        () => undefined,
+      );
     },
   };
 }

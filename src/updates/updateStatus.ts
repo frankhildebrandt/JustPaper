@@ -9,6 +9,7 @@ export type UpdateStatus =
   | { kind: "available"; version: string }
   | { kind: "downloading"; version: string; progress: number | null }
   | { kind: "ready"; version: string }
+  | { kind: "installed"; version: string }
   | { kind: "failed"; message: string; checkedAt: Date };
 
 /**
@@ -40,6 +41,8 @@ export function describeUpdateStatus(status: UpdateStatus, autoInstall: boolean)
       return autoInstall
         ? `Version ${status.version} ist bereit und wird beim Beenden installiert.`
         : `Version ${status.version} ist geladen, aber noch nicht installiert.`;
+    case "installed":
+      return `Version ${status.version} ist installiert und läuft nach dem nächsten Start.`;
     case "failed":
       return `Suche um ${formatClock(status.checkedAt)} fehlgeschlagen: ${status.message}`;
   }
