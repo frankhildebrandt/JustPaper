@@ -72,6 +72,16 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     noted = file === null ? noted : { path, file };
   };
 
+  /** The new path of a renamed file; null when there is none or the app may not use it. */
+  const findNewPath = async (path: string, file: FileInfo): Promise<string | null> => {
+    try {
+      const next = await fs.findRenamed(path, file);
+      return next !== null && (await fs.exists(next)) ? next : null;
+    } catch {
+      return null;
+    }
+  };
+
   /**
    * Goes on with the new path of the open file, if it has one. A file that is
    * not gone can only have a new case, as it may be about to be saved anew by
@@ -82,9 +92,8 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     if (path === null || noted?.path !== path) {
       return false;
     }
-    const search = fs.findRenamed(path, noted.file).catch(() => null);
-    const next = (await Promise.race([search, pause(LOOK_FOR_MS)])) ?? null;
-    if (next === null || !(isGone || isCaseOnlyRename(path, next)) || !(await fs.exists(next))) {
+    const next = (await Promise.race([findNewPath(path, noted.file), pause(LOOK_FOR_MS)])) ?? null;
+    if (next === null || !(isGone || isCaseOnlyRename(path, next))) {
       return false;
     }
     history.rename(path, next);
@@ -94,17 +103,26 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
 
   /**
    * Reads the open file unless it was renamed. One that has just vanished gets a
-   * second to come back, as many programs save by moving the old file away.
+   * second to come back, as many programs save by moving the old file away, and
+   * is read once more after the search, as it may have come back since.
    */
   const look = async (path: string): Promise<DiskSnapshot | "missing" | "unreadable" | "moved"> => {
-    const first = await readDisk(fs, path);
+    const read = async (): Promise<DiskSnapshot | "missing" | "unreadable"> => {
+      const disk = await readDisk(fs, path);
+      noted = disk === "unreadable" ? null : noted;
+      if (disk !== "missing") {
+        await noteFile(path);
+      }
+      return disk;
+    };
+    const first = await read();
     const isBack =
       first === "missing" && !store.get().isFileMissing && (await isFileSeen(fs, path));
-    const disk = isBack ? await readDisk(fs, path) : first;
-    if (typeof disk !== "string") {
-      await noteFile(path);
+    const disk = isBack ? await read() : first;
+    if (await takeNewPath(disk === "missing" && !isBack)) {
+      return "moved";
     }
-    return (await takeNewPath(disk === "missing" && !isBack)) ? "moved" : disk;
+    return disk === "missing" ? read() : disk;
   };
 
   /**

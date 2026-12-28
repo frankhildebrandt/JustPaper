@@ -145,7 +145,6 @@ describe("a change of upper and lower case only", () => {
     h.ports.fs.caseInsensitive = true;
     h.content.type(text);
     await renameOutside(h, PATH, "/p/A.md");
-    h.ports.fs.emit(PATH);
     await wait(LONG_MS);
     expect([h.doc.path(), files(h)["/p/A.md"], questions(h)]).toEqual(["/p/A.md", text, []]);
     expect(h.ports.fs.files.size).toBe(2);
@@ -181,6 +180,41 @@ describe("a file that is not followed", () => {
     expect(await saving).toBe(false);
     expect([h.doc.path(), files(h)[PATH], h.content.getText()]).toEqual([PATH, "theirs", "mine"]);
     expect(questions(h)).toContain("a.md");
+  });
+
+  it("is not overwritten when it comes back at the last moment", async () => {
+    const h = await opened();
+    h.ports.dialogs.conflictChoice = "cancel";
+    h.content.type("mine");
+    move(h, PATH, "/p/sub/a.md");
+    const saving = h.doc.save();
+    await wait(950);
+    h.ports.fs.files.set(PATH, { text: "theirs", ino: 99, mode: 0o100644 });
+    await wait(LONG_MS);
+    expect(await saving).toBe(false);
+    expect([files(h)[PATH], h.content.getText()]).toEqual(["theirs", "mine"]);
+    expect(questions(h)).toContain("a.md");
+  });
+
+  it.each([false, true])("is no backup of an unreadable file, unknown: %j", async (isUnknown) => {
+    const h = await opened();
+    const { fs } = h.ports;
+    const { readText, lstat } = fs;
+    move(h, PATH, "/p/a.bak");
+    fs.files.set(PATH, { text: "too large", ino: 99, mode: 0o100644 });
+    fs.readText = async (path) => {
+      if (fs.files.get(path)?.ino === 99) {
+        throw new Error("too large");
+      }
+      return readText(path);
+    };
+    fs.lstat = async (path) => (isUnknown ? Promise.reject(new Error("denied")) : lstat(path));
+    fs.emit(PATH);
+    await wait(LONG_MS);
+    fs.files.delete(PATH);
+    fs.emit(PATH);
+    await wait(LONG_MS);
+    expect([h.doc.path(), h.doc.isFileMissing()]).toEqual([PATH, true]);
   });
 
   it("is missing when it was moved to another folder", async () => {
@@ -229,6 +263,20 @@ it("asks about a deleted file although the search for a new name hangs", async (
   await wait(LONG_MS);
   await closing;
   expect(h.ports.dialogs.missingAsked).toEqual(["a.md"]);
+});
+
+it.each([
+  ["is refused", () => Promise.reject(new Error("forbidden path"))],
+  ["hangs", () => new Promise<boolean>(() => undefined)],
+])("asks on closing when the access to the new name %s", async (_, exists) => {
+  const h = await opened();
+  h.ports.fs.exists = exists;
+  await renameOutside(h);
+  await wait(LONG_MS);
+  expect([h.doc.path(), h.doc.isFileMissing()]).toEqual([PATH, true]);
+  const closing = h.ports.close();
+  await wait(LONG_MS);
+  expect([await closing, h.ports.dialogs.missingAsked]).toEqual([true, ["a.md"]]);
 });
 
 it("closes without a question right after a rename", async () => {

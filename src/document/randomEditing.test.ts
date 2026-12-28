@@ -38,8 +38,8 @@ async function run(seed: number): Promise<void> {
   const { readText, writeText, isThere } = fs;
   const { setText } = h.content;
   const onDisk = () => fs.files.get(h.doc.path() ?? "")?.text ?? "";
-  /** The new path of the file that was renamed last by another program. */
-  let renamed = "";
+  /** The new paths of the files that another program renamed, by their old ones. */
+  const renamed = new Map<string, string>();
   const deleted = new Map<string, NonNullable<ReturnType<typeof fs.files.get>>>();
   const lost: string[] = [];
   let givenUp: string | undefined;
@@ -48,7 +48,8 @@ async function run(seed: number): Promise<void> {
   let savedAt = -Infinity;
   let target: string | null | undefined;
   const expectCopy = (what: string) => {
-    if (![onDisk(), givenUp, fs.files.get(renamed)?.text].includes(h.content.getText())) {
+    const moved = fs.files.get(renamed.get(h.doc.path() ?? "") ?? "");
+    if (![onDisk(), givenUp, moved?.text].includes(h.content.getText())) {
       lost.push(`${what} ${h.content.getText()}`);
     }
   };
@@ -105,11 +106,11 @@ async function run(seed: number): Promise<void> {
     const file = fs.files.get(path);
     if (file) {
       target = target === path ? undefined : target;
-      renamed = `${path.slice(0, path.lastIndexOf("/"))}/outside ${step}.md`;
+      const next = `${path.slice(0, path.lastIndexOf("/"))}/outside ${step}.md`;
+      renamed.set(path, next);
       fs.files.delete(path);
-      fs.files.set(renamed, file);
-      const reported = renamed;
-      setTimeout(() => fs.emit(reported), REPORT_AFTER_MS);
+      fs.files.set(next, file);
+      setTimeout(() => fs.emit(next), REPORT_AFTER_MS);
     }
   };
   const putBack = () => {

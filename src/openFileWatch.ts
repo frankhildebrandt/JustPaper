@@ -1,3 +1,4 @@
+import { isCaseOnlyRename } from "./caseRename";
 import { isSamePath } from "./projectPath";
 
 type StartWatch = (
@@ -14,7 +15,7 @@ export const OPEN_FILE_WATCH_DELAY_MS = 200;
 
 /**
  * Follows one open file and notifies when that file's path appears in a watch
- * event, or separately when only other paths do.
+ * event, in whatever case, or separately when only other paths do.
  */
 export function bindOpenFileWatch(
   startWatch: StartWatch,
@@ -40,11 +41,10 @@ export function bindOpenFileWatch(
       if (my !== generation) {
         return;
       }
-      if (!eventPaths.some((eventPath) => isSamePath(eventPath, path))) {
-        onOthersChanged();
-        return;
-      }
-      onFileChanged();
+      const isAboutFile = eventPaths.some(
+        (eventPath) => isSamePath(eventPath, path) || isCaseOnlyRename(path, eventPath),
+      );
+      (isAboutFile ? onFileChanged : onOthersChanged)();
     }).then((unwatch) => {
       if (my !== generation) {
         unwatch();
