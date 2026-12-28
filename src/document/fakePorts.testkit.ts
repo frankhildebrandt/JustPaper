@@ -1,3 +1,4 @@
+import { DocumentMissingError } from "./errors";
 import type {
   ConflictChoice,
   DocumentPorts,
@@ -16,6 +17,8 @@ export type FakeFileSystem = FileSystemPort & {
   failWatch: boolean;
   caseInsensitive: boolean;
   gate: (path: string) => { release: () => void };
+  /** Holds the next read of `path`, which then returns the text from before the wait. */
+  gateRead: (path: string) => { release: () => void };
 };
 
 /**
@@ -27,6 +30,7 @@ export function createFakeFileSystem(
   const files = new Map<string, FakeFile>();
   const watchers = new Set<{ path: string; recursive: boolean; onEvent: (paths: string[]) => void }>();
   const gates = new Map<string, Promise<void>>();
+  const readGates = new Map<string, Promise<void>>();
   let nextIno = 1;
   for (const [path, text] of Object.entries(initial)) {
     files.set(path, { text, ino: nextIno++, mode: 0o100644 });
@@ -64,12 +68,23 @@ export function createFakeFileSystem(
       }));
       return { release };
     },
+    gateRead: (path) => {
+      let release = (): void => undefined;
+      readGates.set(path, new Promise<void>((resolve) => {
+        release = resolve;
+      }));
+      return { release: () => release() };
+    },
     readText: async (path) => {
       const found = key(path);
       if (found === undefined) {
-        throw new Error(`ENOENT ${path}`);
+        throw new DocumentMissingError();
       }
-      return files.get(found)!.text;
+      const { text } = files.get(found)!;
+      const gate = readGates.get(path);
+      readGates.delete(path);
+      await gate;
+      return text;
     },
     writeText: async (path, text, mode) => {
       await gates.get(path);
@@ -84,7 +99,13 @@ export function createFakeFileSystem(
       fs.writes.push(path);
       notify(found);
     },
+    createFile: async (path) => {
+      if (key(path) === undefined) {
+        await fs.writeText(path, "");
+      }
+    },
     exists: async (path) => key(path) !== undefined,
+    isThere: async (path) => key(path) !== undefined,
     lstat: async (path): Promise<FileInfo> => {
       const found = key(path);
       if (found === undefined) {
@@ -122,9 +143,11 @@ export function createFakeFileSystem(
   return fs;
 }
 
-export type FakeDialogs = DocumentPorts["dialogs"] & {
+type FakeDialogs = DocumentPorts["dialogs"] & {
   errors: string[];
   saveChoice: SaveChoice;
+  missingChoice: SaveChoice;
+  missingAsked: string[];
   conflictChoice: ConflictChoice;
   conflictsAsked: string[];
   nextPick: string | null;
@@ -133,10 +156,12 @@ export type FakeDialogs = DocumentPorts["dialogs"] & {
 /**
  * Scripted dialogs that record errors and answer questions with preset choices.
  */
-export function createFakeDialogs(): FakeDialogs {
+function createFakeDialogs(): FakeDialogs {
   const dialogs: FakeDialogs = {
     errors: [],
     saveChoice: "discard",
+    missingChoice: "discard",
+    missingAsked: [],
     conflictChoice: "keep",
     conflictsAsked: [],
     nextPick: null,
@@ -144,6 +169,10 @@ export function createFakeDialogs(): FakeDialogs {
       dialogs.errors.push(text);
     },
     askSaveChanges: async () => dialogs.saveChoice,
+    askSaveMissing: async (name) => {
+      dialogs.missingAsked.push(name);
+      return dialogs.missingChoice;
+    },
     askReloadExternalChange: async (name) => {
       dialogs.conflictsAsked.push(name);
       return dialogs.conflictChoice;

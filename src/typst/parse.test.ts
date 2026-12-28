@@ -61,3 +61,11 @@ it("reaches the innermost content of deeply nested calls even while they are bei
     expect(source.slice(span.from, span.to)).toBe("leaf");
   }
 });
+
+it("keeps the text behind a condition out of its code", () => {
+  const bold = '#text(weight: "bold")[#if(true)[Ja] danach]';
+  expect(inline(bold)).toMatchObject([{ kind: "hash", to: bold.length, textStyle: "strong" }]);
+  const address = "#if true { [Mehr auf https://example.org lesen] }\n";
+  const condition = inline(`${address}Weiter`).find((span) => span.kind === "hash");
+  expect(condition?.to).toBeLessThan(address.length);
+});

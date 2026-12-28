@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-spelling"
+description = "Check text with the spell checker of macOS, and teach it words the user picks."
+commands.allow = ["check_spelling", "spelling_guesses", "learn_spelling"]

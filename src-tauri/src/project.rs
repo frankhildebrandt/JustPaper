@@ -172,7 +172,7 @@ fn is_note(path: &Path) -> bool {
     path.extension()
         .and_then(|extension| extension.to_str())
         .is_some_and(|ext| {
-            ["md", "txt", "typ"]
+            ["md", "markdown", "txt", "typ"]
                 .iter()
                 .any(|candidate| ext.eq_ignore_ascii_case(candidate))
         })
@@ -206,10 +206,11 @@ mod tests {
     fn splits_notes_and_assets_and_skips_hidden_files() {
         let dir = vault();
         fs::write(dir.path().join(".hidden.md"), "private").unwrap();
+        fs::write(dir.path().join("Chapter.markdown"), "one").unwrap();
         let root = dir.path().to_str().unwrap();
         assert_eq!(
             list_project_files(root.into()).unwrap(),
-            ["Hello.MD", "Paper.typ", "sub/Note.txt"]
+            ["Chapter.markdown", "Hello.MD", "Paper.typ", "sub/Note.txt"]
         );
         assert_eq!(list_project_assets(root.into()).unwrap(), ["scan.pdf"]);
     }

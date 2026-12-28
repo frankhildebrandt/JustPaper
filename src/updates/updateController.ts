@@ -41,10 +41,12 @@ export type UpdateController = {
 /**
  * Drives the update lifecycle: check, optionally ask, download, install.
  * With auto-install the update downloads in the background and installs when
- * the app quits. Without it, automatic checks ask once per version. Failures
- * become a `failed` status; nothing here ever throws into the editor.
- * Installing always lands unsaved work first and runs before relaunch, because
- * the Windows installer quits the app itself.
+ * the app quits. Without it, automatic checks ask once per version, and nothing
+ * installs without a yes. Failures become a `failed` status; nothing here ever
+ * throws into the editor. Unsaved work lands before installing, because the
+ * Windows installer quits the app itself, and again before the relaunch, because
+ * installing takes a while. Once installed, only the restart is left to do.
+ * Quitting waits for an installation that is already running.
  */
 export function createUpdateController(
   ports: UpdatePorts,
@@ -54,6 +56,7 @@ export function createUpdateController(
   let pending: AvailableUpdate | null = null;
   let declinedVersion: string | null = null;
   let working = false;
+  let installing: Promise<void> | null = null;
   const listeners = new Set<(status: UpdateStatus) => void>();
 
   const setStatus = (next: UpdateStatus): void => {
@@ -81,6 +84,17 @@ export function createUpdateController(
     return true;
   };
 
+  /** Runs the installer, or joins it when it is already running. */
+  const runInstaller = (update: AvailableUpdate, options: InstallOptions): Promise<void> => {
+    installing ??= update
+      .install(options)
+      .then(() => setStatus({ kind: "installed", version: update.version }))
+      .finally(() => {
+        installing = null;
+      });
+    return installing;
+  };
+
   const install = async (update: AvailableUpdate): Promise<void> => {
     if (status.kind !== "ready" && !(await download(update))) {
       return;
@@ -89,10 +103,17 @@ export function createUpdateController(
       return;
     }
     try {
-      await update.install({ relaunch: true });
-      await ports.relaunch();
+      await runInstaller(update, { relaunch: true });
     } catch (error) {
       fail(error);
+      return;
+    }
+    await restart();
+  };
+
+  const restart = async (): Promise<void> => {
+    if (await ports.prepareToQuit()) {
+      await ports.relaunch().catch(() => undefined);
     }
   };
 
@@ -155,21 +176,23 @@ export function createUpdateController(
     },
     check: (trigger) =>
       exclusive(async () => {
-        if (status.kind !== "ready") {
+        if (status.kind !== "ready" && status.kind !== "installed") {
           await runCheck(trigger);
         }
       }),
     installNow: () =>
       exclusive(async () => {
-        if (pending !== null) {
+        if (status.kind === "installed") {
+          await restart();
+        } else if (pending !== null) {
           await install(pending);
         }
       }),
     installOnQuit: async () => {
-      if (pending === null || status.kind !== "ready") {
-        return;
+      const isDue = installing !== null || (status.kind === "ready" && policy.autoInstall());
+      if (pending !== null && isDue) {
+        await runInstaller(pending, { relaunch: false }).catch(() => undefined);
       }
-      await pending.install({ relaunch: false }).catch(() => undefined);
     },
   };
 }

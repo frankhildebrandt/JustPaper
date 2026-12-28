@@ -1,18 +1,24 @@
+import type { SourceRange } from "../highlightRange";
 import type { PaperEditor } from "../markdown/editor";
+import type { FollowedRange } from "../markdown/followedRange";
 import type { SettingsBinding } from "../settings";
-import { readClaims, readLesson, readSuggestions, type Source, type Suggestions } from "./answers";
+import { readClaims, readLesson, readSuggestions, type Source } from "./answers";
 import { asFailure, failureText, type AssistantAnswer, type AssistantPort, type AssistantRequest } from "./assistantPort";
+import { contextAt } from "./continuation";
 import { footnoteChanges } from "./footnote";
-import type { AssistantPanel } from "./panel";
-import { findPassage, partSaying, passageAt, trimmed, type Passage } from "./passage";
-import { checkRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
-import { withDecisions, type Decision } from "./styleProfile";
+import type { AssistantPanel, NoticeOptions } from "./panel";
+import { partSaying, passageAt, trimmed, type Passage } from "./passage";
+import { checkRequest, continueRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
+import { bindSuggestions } from "./suggestions";
 
 const MAX_PASSAGE = 6_000;
 const MAX_SAMPLE = 60_000;
 
+/** Where a text is now; undefined once it was changed itself. */
+type Place = FollowedRange["place"];
+
 type AssistantDeps = {
-  editor: Pick<PaperEditor, "getDocument" | "getSelection" | "select" | "kind" | "isReading" | "change">;
+  editor: Pick<PaperEditor, "getDocument" | "getSelection" | "select" | "follow" | "kind" | "isReading" | "change">;
   panel: AssistantPanel;
   port: AssistantPort;
   settings: Pick<SettingsBinding, "get">;
@@ -22,6 +28,8 @@ type AssistantDeps = {
 
 export type Assistant = {
   improve: () => Promise<void>;
+  /** Suggests how the text could go on at the caret, or at the end of the selection. */
+  continueText: () => Promise<void>;
   check: () => Promise<void>;
   findSources: () => Promise<void>;
   /** Learns the writer's style from the selection or the whole document. */
@@ -36,15 +44,32 @@ export type Assistant = {
 export function createAssistant(deps: AssistantDeps): Assistant {
   const { editor, panel, port, settings, openSettings } = deps;
   let latest = 0;
+  let followed: FollowedRange[] = [];
+
+  /** Follows the text at `range` until the panel closes or another request starts. */
+  const follow = (range: SourceRange): Place => {
+    const text = editor.follow(range);
+    followed.push(text);
+    return text.place;
+  };
+
+  const stopFollowing = (): void => {
+    followed.forEach(({ stop }) => stop());
+    followed = [];
+  };
+  panel.onLeave(stopFollowing);
 
   /**
    * Sends one request and hands its answer to `use`, unless another request
-   * replaced it. Failures are shown in the panel.
+   * replaced it or its panel was closed. `use` asks `isCurrent` again after
+   * waiting for something. `place` tells where the text at `range` is by then.
+   * Failures are shown in the panel.
    */
   const ask = async (
     title: string,
     build: () => Promise<AssistantRequest>,
-    use: (answer: AssistantAnswer) => void | Promise<void>,
+    use: (answer: AssistantAnswer, isCurrent: () => boolean, place: Place) => void | Promise<void>,
+    range: SourceRange = { from: 0, to: 0 },
   ): Promise<void> => {
     const access = settings.get().assistant;
     if (access === "off") {
@@ -53,18 +78,32 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     }
     latest += 1;
     const current = latest;
-    panel.showBusy(title, port.cancel);
+    const isCurrent = (): boolean => current === latest;
+    stopFollowing();
+    const place = follow(range);
+    panel.showBusy(title, () => {
+      latest += 1;
+      port.cancel();
+    });
     try {
-      const answer = await port.ask(access, await build());
-      if (current === latest) await use(answer);
+      const request = await build();
+      if (!isCurrent()) return;
+      const answer = await port.ask(access, request);
+      if (isCurrent()) await use(answer, isCurrent, place);
     } catch (error) {
-      if (current === latest) showFailure(title, error);
+      if (isCurrent()) showFailure(title, error);
     }
   };
 
   const setUp = (): void => {
     panel.close();
     openSettings();
+  };
+
+  /** Shows a notice in place of a running request, which ends with it. */
+  const interrupt = (notice: NoticeOptions): void => {
+    panel.close();
+    panel.showNotice(notice);
   };
 
   const showFailure = (title: string, error: unknown): void => {
@@ -95,7 +134,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     if (text !== "" && text.length <= limit) {
       return true;
     }
-    panel.showNotice({
+    interrupt({
       title,
       text:
         text === ""
@@ -105,9 +144,8 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     return false;
   };
 
-  /** Runs `edit` at the place where the passage is now. */
-  const editAt = (passage: Passage, edit: (from: number, to: number) => void): boolean => {
-    const place = findPassage(editor.getDocument(), passage);
+  /** Runs `edit` at `place`, if the text there is still the one that was sent. */
+  const editAt = (place: SourceRange | undefined, edit: (from: number, to: number) => void): boolean => {
     if (place === undefined || editor.isReading()) {
       panel.showNotice({
         title: "Nichts geändert",
@@ -119,34 +157,10 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     return true;
   };
 
-  const remember = async (decisions: readonly Decision[]): Promise<void> => {
-    try {
-      await port.writeStyle(withDecisions(await port.readStyle(), decisions));
-    } catch (error) {
-      panel.showNotice({ title: "Stilprofil", text: `Es konnte nicht gespeichert werden. ${failureText(error)}` });
-    }
-  };
+  const showSuggestions = bindSuggestions({ editor, panel, port, editAt, interrupt });
 
-  const showSuggestions = (passage: Passage, result: Suggestions): void => {
-    const decision = (accepted: boolean, suggestion: string): Decision => ({ accepted, passage: passage.text, suggestion });
-    panel.showSuggestions(
-      result,
-      (index) => {
-        const { text } = result.suggestions[index];
-        if (editAt(passage, (from, to) => editor.change([{ from, to, insert: text }]))) {
-          panel.close();
-          void remember([decision(true, text)]);
-        }
-      },
-      () => {
-        panel.close();
-        void remember(result.suggestions.map(({ text }) => decision(false, text)));
-      },
-    );
-  };
-
-  const cite = (passage: Passage, source: Source): void => {
-    editAt(passage, (_from, to) => {
+  const cite = (place: SourceRange | undefined, source: Source): void => {
+    editAt(place, (_from, to) => {
       editor.change(footnoteChanges(editor.kind(), editor.getDocument(), to, source));
     });
   };
@@ -159,14 +173,19 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     await ask(
       title,
       async () => request(passage.text),
-      (answer) => {
+      (answer, _isCurrent, place) => {
         const claims = readClaims(answer);
         if (claims.length === 0) {
           panel.showNotice({ title, text: "In dieser Stelle steht keine Behauptung, die sich prüfen lässt." });
           return;
         }
-        panel.showClaims(claims, ({ url }) => deps.openUrl(url), (source, { claim }) => cite(partSaying(passage, claim), source));
+        const now = place();
+        const places = new Map(
+          claims.map((claim) => [claim, now && follow(partSaying({ ...now, text: passage.text }, claim.claim))]),
+        );
+        panel.showClaims(claims, ({ url }) => deps.openUrl(url), (source, claim) => cite(places.get(claim)?.(), source));
       },
+      passage,
     );
   };
 
@@ -180,7 +199,24 @@ export function createAssistant(deps: AssistantDeps): Assistant {
       await ask(
         title,
         async () => improveRequest(passage.text, await port.readStyle()),
-        (answer) => showSuggestions(passage, readSuggestions(answer, passage.text)),
+        (answer, _isCurrent, place) => showSuggestions(passage.text, place, readSuggestions(answer, passage.text)),
+        passage,
+      );
+    },
+    continueText: async () => {
+      const title = "Fortsetzung vorschlagen";
+      const { to } = editor.getSelection();
+      const context = contextAt(editor.getDocument(), to);
+      const { before } = context;
+      if (before.trim() === "") {
+        interrupt({ title, text: "Vor dem Cursor steht noch nichts. Schreib erst ein paar Worte." });
+        return;
+      }
+      await ask(
+        title,
+        async () => continueRequest(context, await port.readStyle()),
+        (answer, _isCurrent, place) => showSuggestions(before, place, readSuggestions(answer, before), true),
+        { from: to, to },
       );
     },
     check: () => research("Fakten prüfen", checkRequest),
@@ -193,12 +229,17 @@ export function createAssistant(deps: AssistantDeps): Assistant {
       if (!fits(title, text, MAX_SAMPLE)) {
         return;
       }
+      let known = "";
       await ask(
         title,
-        async () => learnRequest(text, await port.readStyle()),
-        async (answer) => {
+        async () => {
+          known = await port.readStyle();
+          return learnRequest(text, known);
+        },
+        async (answer, isCurrent) => {
           const { profile, summary } = readLesson(answer);
-          await port.writeStyle(profile);
+          await port.writeStyle(profile, known);
+          if (!isCurrent()) return;
           panel.showNotice({
             title: "Stilprofil aktualisiert",
             text: summary,

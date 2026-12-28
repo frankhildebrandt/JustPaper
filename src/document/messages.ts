@@ -7,6 +7,8 @@ const quoted = (name: string): string => `„${name}“`;
  */
 export const messages = {
   cannotSave: (name: string) => `${quoted(name)} konnte nicht gespeichert werden.`,
+  unreadable: (name: string) =>
+    `${quoted(name)} kann nicht gelesen werden und wurde deshalb nicht überschrieben. Der Text im Editor ist nicht gespeichert. „Speichern unter …“ ist weiter möglich.`,
   cannotOpen: (name: string) => `${quoted(name)} konnte nicht geöffnet werden.`,
   tooLarge: (name: string) =>
     `${quoted(name)} ist größer als ${MAX_DOCUMENT_MEGABYTES} MB.`,
@@ -22,10 +24,13 @@ export const messages = {
   includeOutsideProject: "Das Include zeigt aus dem Projekt heraus.",
   projectUnreadable: "Das Projekt konnte nicht gelesen werden.",
   askSaveChanges: "Sollen die Änderungen gespeichert werden?",
+  askSaveMissing: (name: string) =>
+    `${quoted(name)} ist nicht mehr auffindbar. Der Text ist nur noch in JustPaper.`,
   askReload: (name: string) =>
     `${quoted(name)} wurde außerhalb von JustPaper geändert. Neu laden und die eigenen Änderungen verwerfen?`,
   buttons: {
     save: "Speichern",
+    saveAs: "Speichern unter …",
     discard: "Nicht speichern",
     cancel: "Abbrechen",
     reload: "Neu laden",

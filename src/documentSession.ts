@@ -3,7 +3,10 @@ import { dirName } from "./projectPath";
 
 export type DocumentSession = {
   path: string | null;
-  lastSaved: string;
+  /** The text as it is on disk; null when its file is gone. */
+  lastSaved: string | null;
+  /** Whether the last attempt to save failed or the file is gone. */
+  hasSaveFailed: boolean;
   recents: string[];
   projectRoot: string | null;
   typstMain: string | null;
@@ -13,7 +16,14 @@ export type DocumentSession = {
  * Starts an untitled session, optionally restoring recent files.
  */
 export function createDocumentSession(recents: string[] = []): DocumentSession {
-  return { path: null, lastSaved: "", recents, projectRoot: null, typstMain: null };
+  return {
+    path: null,
+    lastSaved: "",
+    hasSaveFailed: false,
+    recents,
+    projectRoot: null,
+    typstMain: null,
+  };
 }
 
 /**
@@ -32,7 +42,7 @@ type DiskChangeAction = "ignore" | "reload" | "conflict";
  */
 export function diskChangeAction(
   editorText: string,
-  lastSaved: string,
+  lastSaved: string | null,
   diskText: string,
 ): DiskChangeAction {
   if (diskText === editorText || diskText === lastSaved) {
@@ -45,7 +55,7 @@ export function diskChangeAction(
  * Returns an untitled session that keeps recents and the project root.
  */
 export function applyNew(session: DocumentSession): DocumentSession {
-  return { ...session, path: null, lastSaved: "" };
+  return { ...session, path: null, lastSaved: "", hasSaveFailed: false };
 }
 
 /**
@@ -60,8 +70,16 @@ export function recordSnapshot(
     ...session,
     path,
     lastSaved: content,
+    hasSaveFailed: false,
     recents: rememberRecent(session.recents, path),
   };
+}
+
+/**
+ * Marks the open text as unsaved, whatever it is, because its file is gone.
+ */
+export function applyFileGone(session: DocumentSession): DocumentSession {
+  return { ...session, lastSaved: null, hasSaveFailed: true };
 }
 
 /**

@@ -72,12 +72,28 @@ function isValidBaseName(name: string): boolean {
   return !name.includes("/") && !name.includes("\\");
 }
 
+const NOTE_EXTENSION = /\.(md|markdown|txt|typ)$/i;
+
+/**
+ * Returns whether `path` is a project note (Markdown, text, or Typst).
+ */
+export function isNotePath(path: string): boolean {
+  return NOTE_EXTENSION.test(path);
+}
+
+/**
+ * Returns `path` without a trailing note extension.
+ */
+export function noteStem(path: string): string {
+  return path.replace(NOTE_EXTENSION, "");
+}
+
 const FILE_EXTENSION = /^[a-z0-9]{1,5}$/i;
 const HAS_LETTER = /[a-z]/i;
 
 /**
- * Returns whether `name` ends in a plausible file extension: one to five
- * alphanumeric characters with at least one letter after the last dot.
+ * Returns whether `name` ends in a note extension or a plausible other one: one
+ * to five alphanumeric characters with at least one letter after the last dot.
  * Dotted names such as "v1.2", "Dr. Smith" or "Meeting 2024.05.01" do not.
  */
 export function hasFileExtension(name: string): boolean {
@@ -86,7 +102,7 @@ export function hasFileExtension(name: string): boolean {
     return false;
   }
   const suffix = name.slice(dot + 1);
-  return FILE_EXTENSION.test(suffix) && HAS_LETTER.test(suffix);
+  return isNotePath(name) || (FILE_EXTENSION.test(suffix) && HAS_LETTER.test(suffix));
 }
 
 function dottedExtension(path: string): string {

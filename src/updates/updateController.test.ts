@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AvailableUpdate, UpdatePorts } from "./updateController";
 import { createUpdateController } from "./updateController";
 import type { UpdateStatus } from "./updateStatus";
@@ -49,10 +49,10 @@ function controller(p: UpdatePorts, autoInstall = false) {
 }
 
 describe("automatic checks without auto-install", () => {
-  it("asks, downloads, lands unsaved work, installs, and relaunches in that order", async () => {
+  it("asks, downloads, installs, and relaunches, landing unsaved work before each of the last two", async () => {
     const p = ports();
     await controller(p).check("automatic");
-    expect(p.log).toEqual(["ask 0.4.0", "download", "prepare", "install", "relaunch"]);
+    expect(p.log).toEqual(["ask 0.4.0", "download", "prepare", "install", "prepare", "relaunch"]);
   });
 
   it("does not ask again for a version the user postponed", async () => {
@@ -133,11 +133,90 @@ describe("installNow", () => {
     const updates = controller(p, true);
     await updates.check("automatic");
     await updates.installNow();
-    expect(p.log).toEqual(["download", "prepare", "install", "relaunch"]);
+    expect(p.log).toEqual(["download", "prepare", "install", "prepare", "relaunch"]);
+  });
+});
+
+describe("an installed update", () => {
+  /** Says yes to installing and no to the restart that follows. */
+  function stayingOpen() {
+    const answers = [true, false];
+    const p = ports({ prepareToQuit: async () => answers.shift() ?? true });
+    return { p, updates: controller(p) };
+  }
+
+  it("stays open for text typed while installing and restarts later without installing again", async () => {
+    const { p, updates } = stayingOpen();
+    await updates.check("automatic");
+    expect(updates.status()).toEqual({ kind: "installed", version: "0.4.0" });
+    expect(p.log).toEqual(["ask 0.4.0", "download", "install"]);
+    await updates.installNow();
+    expect(p.log).toEqual(["ask 0.4.0", "download", "install", "relaunch"]);
+  });
+
+  it("is neither looked for nor installed again", async () => {
+    const { p, updates } = stayingOpen();
+    await updates.check("automatic");
+    await updates.check("manual");
+    await updates.installOnQuit();
+    expect(p.log).toEqual(["ask 0.4.0", "download", "install"]);
+    expect(updates.status().kind).toBe("installed");
+  });
+
+  it("is not installed twice when quitting is called off", async () => {
+    const p = ports();
+    const updates = controller(p, true);
+    await updates.check("automatic");
+    await updates.installOnQuit();
+    await updates.installOnQuit();
+    expect(p.log).toEqual(["download", "install on quit"]);
+    expect(updates.status()).toEqual({ kind: "installed", version: "0.4.0" });
+  });
+
+  it.each([true, false])("is waited for, not installed twice, when the app quits meanwhile (auto-install: %s)", async (auto) => {
+    let finish = (): void => undefined;
+    const p = ports({
+      check: async () =>
+        fakeUpdate(p.log, {
+          install: () => {
+            p.log.push("install");
+            return new Promise((resolve) => (finish = resolve));
+          },
+        }),
+      prepareToQuit: async () => true,
+    });
+    const updates = controller(p, auto);
+    await updates.check("manual");
+    const installing = updates.installNow();
+    await vi.waitFor(() => expect(p.log).toContain("install"));
+    const quitting = updates.installOnQuit().then(() => p.log.push("quit"));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(p.log).toEqual(["download", "install"]);
+    finish();
+    await Promise.all([installing, quitting]);
+    expect(p.log.filter((entry) => entry === "install")).toHaveLength(1);
+    expect(updates.status().kind).toBe("installed");
+  });
+
+  it("stays installed when the restart fails", async () => {
+    const p = ports({ relaunch: async () => Promise.reject("denied") });
+    const updates = controller(p);
+    await updates.check("automatic");
+    expect(updates.status().kind).toBe("installed");
   });
 });
 
 describe("installOnQuit", () => {
+  it("leaves a downloaded update alone while automatic installation is off", async () => {
+    const p = ports({ prepareToQuit: async () => false });
+    const updates = controller(p);
+    await updates.check("automatic");
+    expect(updates.status().kind).toBe("ready");
+    await updates.installOnQuit();
+    expect(p.log).toEqual(["ask 0.4.0", "download"]);
+  });
+
   it("does nothing while an update is only available, not downloaded", async () => {
     const p = ports();
     const updates = controller(p);

@@ -1,0 +1,44 @@
+/* Eight colors, chosen to stay apart as far as such pale ones can, also for
+   color-blind eyes; the first ones differ most. On either paper, the text keeps
+   a contrast of 7:1 on each of them. */
+.rhyme {
+  --rhyme-strength: 30%;
+  border-radius: 0.25em;
+  background: color-mix(in srgb, var(--rhyme) var(--rhyme-strength), transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.rhyme.is-rough {
+  --rhyme-strength: 18%;
+}
+
+[data-theme="dark"] .rhyme {
+  --rhyme-strength: 40%;
+}
+
+[data-theme="dark"] .rhyme.is-rough {
+  --rhyme-strength: 24%;
+}
+
+.markdown-host .highlight-dim .rhyme {
+  --rhyme-strength: 10%;
+}
+
+.rhyme-0 { --rhyme: #7aa87b; }
+.rhyme-1 { --rhyme: #60a7fb; }
+.rhyme-2 { --rhyme: #e1f62f; }
+.rhyme-3 { --rhyme: #40e7fb; }
+.rhyme-4 { --rhyme: #fe794c; }
+.rhyme-5 { --rhyme: #d27bd0; }
+.rhyme-6 { --rhyme: #60fe89; }
+.rhyme-7 { --rhyme: #fda805; }
+
+[data-theme="dark"] .rhyme-0 { --rhyme: #8b1260; }
+[data-theme="dark"] .rhyme-1 { --rhyme: #095303; }
+[data-theme="dark"] .rhyme-2 { --rhyme: #5a0603; }
+[data-theme="dark"] .rhyme-3 { --rhyme: #4c0078; }
+[data-theme="dark"] .rhyme-4 { --rhyme: #51438a; }
+[data-theme="dark"] .rhyme-5 { --rhyme: #843821; }
+[data-theme="dark"] .rhyme-6 { --rhyme: #021541; }
+[data-theme="dark"] .rhyme-7 { --rhyme: #011da0; }

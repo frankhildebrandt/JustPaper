@@ -5,6 +5,11 @@ import type { TextEdit } from "./languageBackend";
 const LIST_PREFIX = /^(\s*)(?:([-*+])|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?/;
 const QUOTE_PREFIX = /^\s*(?:>\s?)+/;
 
+/** The marker a list line starts with, as in "1) " or "- [x] "; empty for any other line. */
+export function listMarker(line: string): string {
+  return LIST_PREFIX.exec(line)?.[0] ?? "";
+}
+
 /**
  * Returns the edit for Enter at `column` of a list or quote line: the next
  * item continues the marker, and an empty item ends the list.
@@ -32,7 +37,8 @@ function nextMarker(line: string): { length: number; next: string } | undefined 
 }
 
 /**
- * Enter continues Markdown lists, tasks, and quotes.
+ * Enter continues Markdown lists, tasks, and quotes. Its own user event tells
+ * the marker apart from what the writer typed.
  */
 export const continueListKey: KeyBinding = {
   key: "Enter",
@@ -52,7 +58,7 @@ export const continueListKey: KeyBinding = {
       changes: { from, to: line.from + edit.to, insert: edit.insert },
       selection: { anchor: from + edit.insert.length },
       scrollIntoView: true,
-      userEvent: "input",
+      userEvent: "input.list",
     });
     return true;
   },

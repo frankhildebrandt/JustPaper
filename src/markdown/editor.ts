@@ -1,15 +1,17 @@
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, isolateHistory } from "@codemirror/commands";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, type ChangeDesc } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import { offsetAtLine } from "../caret";
 import { codeExtensions } from "../code/codeExtensions";
 import { documentKind, type DocumentKind } from "../documentKind";
 import type { HighlightMode } from "../highlightMode";
 import type { SectionHeading, SourceRange } from "../highlightRange";
+import { createSpellingPort } from "../spelling/spellingPort";
 import { revealCaretLine, type TypewriterTarget } from "../typewriter";
 import { backendFor } from "./backendFor";
 import { loadDocument } from "./documentLoad";
+import { draftInput, keepDraft, PICKED_SUGGESTION } from "./draftMode";
 import {
   assetBaseField,
   externalImagesField,
@@ -31,6 +33,7 @@ import {
   type WritingAids,
 } from "./editorFields";
 import { paperTheme } from "./editorTheme";
+import { followRange, type FollowedRange } from "./followedRange";
 import { goalColumnField } from "./goalColumn";
 import { graphicNavKeymap } from "./graphicArrowNav";
 import { applyHeadingCssVars } from "./headingStyle";
@@ -39,11 +42,16 @@ import { linkFollowClick, linkFollowKey, type LinkFollowHandlers } from "./linkF
 import { continueListKey } from "./listContinuation";
 import { paperMouseSelectionStyle } from "./paperMouseSelection";
 import { docSource, trackDocEdits } from "./parsedDoc";
+import { proseText } from "./proseText";
 import { bindPointerSelectionLock } from "./pointerSelectionLock";
+import { rhymeColors, type RhymeFinder } from "./rhymeColors";
 import { searchExtensions } from "./search";
+import { systemCorrection } from "./spelling/systemCorrection";
+import { wholeTextSpelling } from "./spelling/wholeTextSpelling";
 import { syntaxDecorations } from "./syntaxDecorations";
 import { headingKeymap, toggleTodoKey } from "./syntaxKeymap";
 import { tabKey } from "./tabKey";
+import { typedWords } from "./typedWords";
 import { writingAids } from "./writingAids";
 
 type CaretScreenBox = {
@@ -74,6 +82,10 @@ export type PaperEditor = {
   getSelectedText: () => string;
   select: (from: number, to: number) => void;
   headings: () => SectionHeading[];
+  /** Keeps an eye on the text at `range` while the writer goes on. */
+  follow: (range: SourceRange) => FollowedRange;
+  /** The text with blanks in place of code and markup. */
+  getProse: () => string;
   setDocument: (text: string, caretLine?: number, resetUndo?: boolean) => void;
   getCaretOffset: () => number;
   setCaretOffset: (offset: number) => void;
@@ -81,18 +93,26 @@ export type PaperEditor = {
   isSelectionEmpty: () => boolean;
   caretScreenBox: () => CaretScreenBox | null;
   replaceRange: (from: number, to: number, text: string) => void;
-  /** Applies several changes as one step of the undo history. */
-  change: (changes: readonly TextChange[]) => void;
+  /**
+   * Applies changes the writer picked, as one step of the undo history. `caret`
+   * is its place in the new text; without one it moves along with the text.
+   */
+  change: (changes: readonly TextChange[], caret?: number) => void;
   offsetAtClientPoint: (clientX: number, clientY: number) => number | undefined;
   revealCaret: () => void;
   isReading: () => boolean;
   setReading: (reading: boolean) => void;
+  isDrafting: () => boolean;
+  /** Turns writing without deleting on or off; source code is never affected. */
+  setDrafting: (drafting: boolean) => void;
   setFormatted: (formatted: boolean) => void;
   setHighlightMode: (mode: HighlightMode) => void;
   setExternalImages: (enabled: boolean) => void;
   /** Turns the system's spelling and grammar marks on, except in source code. */
   setSpelling: (enabled: boolean) => void;
   setWritingAid: (aid: keyof WritingAids, enabled: boolean) => void;
+  /** Colors the words that `find` tells to rhyme; without it, there are no colors. */
+  setRhymeFinder: (find: RhymeFinder | undefined) => void;
   setMarkdownGraphic: (enabled: boolean) => void;
   setAssetBase: (dir: string | null, projectRoot?: string | null) => void;
   setLinkHelperKeys: (handler: LinkHelperKeys | undefined) => void;
@@ -105,7 +125,9 @@ export type PaperEditor = {
   typewriterTarget: TypewriterTarget;
   onChange: (listener: () => void) => () => void;
   onCaretOrDoc: (listener: () => void) => () => void;
-  /** Reports a new document kind or a switch between editing and reading. */
+  /** Reports how many words typing added or deleting at the caret took back. */
+  onWordsTyped: (listener: (delta: number) => void) => () => void;
+  /** Reports a new document kind or a switch between editing, drafting, and reading. */
   onSurfaceChange: (listener: () => void) => () => void;
   onScroll: (listener: () => void) => () => void;
   onWheel: (listener: () => void) => () => void;
@@ -118,22 +140,35 @@ export type PaperEditor = {
  * text, and source code. The language backend supplies decorations and links;
  * source files add line numbers and highlighting.
  */
-export function bindPaperEditor(parent: HTMLElement): PaperEditor {
+export function bindPaperEditor(
+  parent: HTMLElement,
+  spellingPort = createSpellingPort(),
+): PaperEditor {
   applyHeadingCssVars(parent);
   const editable = new Compartment();
   const undoHistory = new Compartment();
   const codeSupport = new Compartment();
   const spellcheck = new Compartment();
+  const rhymes = new Compartment();
+  const ownSpelling = spellingPort ? wholeTextSpelling(spellingPort) : [];
   const caretListeners = new Set<() => void>();
+  const measureListeners = new Set<() => void>();
+  const editListeners = new Set<(changes: ChangeDesc) => void>();
   const changeListeners = new Set<() => void>();
   const surfaceListeners = new Set<() => void>();
+  const typedListeners = new Set<(delta: number) => void>();
   const linkHandlers: LinkFollowHandlers = {};
   let linkHelperKeys: LinkHelperKeys | undefined;
   let reading = false;
+  let drafting = false;
   let spelling = false;
 
-  const view = new EditorView({
+  const draftsProse = (): boolean => drafting && view.state.field(kindField) !== "code";
+
+  const view: EditorView = new EditorView({
     parent,
+    dispatchTransactions: (transactions) =>
+      view.update(draftsProse() ? transactions.map(keepDraft) : transactions),
     state: EditorState.create({
       extensions: [
         trackDocEdits(),
@@ -146,6 +181,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         formattedField,
         goalColumnField,
         syntaxDecorations,
+        rhymes.of([]),
         highlightModeField,
         highlightDecorations,
         writingAidsField,
@@ -166,18 +202,25 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         EditorView.lineWrapping,
         EditorState.tabSize.of(4),
         EditorView.contentAttributes.of({ "aria-label": "Text" }),
-        spellcheck.of(spellcheckOf(false)),
+        spellcheck.of(webSpellcheck(false)),
         codeSupport.of([]),
         editable.of(editability(true)),
         paperTheme,
+        typedWords((delta) => notify(typedListeners, delta)),
         EditorView.mouseSelectionStyle.of(paperMouseSelectionStyle),
         linkFollowClick(linkHandlers),
+        draftInput(draftsProse),
+        systemCorrection(),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
+            notify(editListeners, update.changes);
             notify(changeListeners);
           }
           if (update.docChanged || update.selectionSet) {
             notify(caretListeners);
+          }
+          if (update.heightChanged || update.viewportChanged) {
+            notify(measureListeners);
           }
         }),
       ],
@@ -205,8 +248,8 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
 
   const onCaretOrDoc = (listener: () => void): (() => void) => subscribe(caretListeners, listener);
 
-  const spellcheckAttribute = (kind = view.state.field(kindField)) =>
-    spellcheckOf(spelling && kind !== "code");
+  const spellingSupport = (kind = view.state.field(kindField)) =>
+    spelling && kind !== "code" ? [webSpellcheck(true), ownSpelling] : webSpellcheck(false);
 
   return {
     setPath: (path) => {
@@ -214,7 +257,7 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
       view.dispatch({
         effects: [
           setKindEffect.of(kind),
-          spellcheck.reconfigure(spellcheckAttribute(kind)),
+          spellcheck.reconfigure(spellingSupport(kind)),
           codeSupport.reconfigure(
             kind === "code" && path !== null ? codeExtensions(path, docSource(view.state.doc)) : [],
           ),
@@ -236,6 +279,8 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
       return view.state.sliceDoc(from, to);
     },
     headings: () => backendFor(view.state).headings(view.state),
+    follow: (range) => followRange(view, range, (listener) => subscribe(editListeners, listener)),
+    getProse: () => proseText(view.state),
     setDocument: (text, caretLine, resetUndo) =>
       loadDocument(
         view,
@@ -273,9 +318,16 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
         selection: { anchor: insertFrom + text.length },
       });
     },
-    change: (changes) => {
+    change: (changes, caret) => {
       if (!reading) {
-        view.dispatch({ changes, userEvent: "input", scrollIntoView: true });
+        const selection = caret === undefined ? undefined : { anchor: caret };
+        view.dispatch({
+          changes,
+          selection,
+          userEvent: PICKED_SUGGESTION,
+          annotations: isolateHistory.of("full"),
+          scrollIntoView: true,
+        });
       }
     },
     offsetAtClientPoint: (clientX, clientY) =>
@@ -292,6 +344,11 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
       });
       notify(surfaceListeners);
     },
+    isDrafting: () => drafting,
+    setDrafting: (next) => {
+      drafting = next;
+      notify(surfaceListeners);
+    },
     setFormatted: (formatted) => {
       view.dispatch({ effects: setFormattedEffect.of(formatted) });
     },
@@ -303,11 +360,14 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
     },
     setSpelling: (enabled) => {
       spelling = enabled;
-      view.dispatch({ effects: spellcheck.reconfigure(spellcheckAttribute()) });
+      view.dispatch({ effects: spellcheck.reconfigure(spellingSupport()) });
     },
     setWritingAid: (aid, enabled) => {
       const aids = { ...view.state.field(writingAidsField), [aid]: enabled };
       view.dispatch({ effects: setWritingAidsEffect.of(aids) });
+    },
+    setRhymeFinder: (find) => {
+      view.dispatch({ effects: rhymes.reconfigure(find ? rhymeColors(find) : []) });
     },
     setMarkdownGraphic: (enabled) => {
       view.dispatch({ effects: setGraphicEffect.of(enabled) });
@@ -334,12 +394,15 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
     contentElement: view.contentDOM,
     typewriterTarget: {
       scrollElement: view.scrollDOM,
+      contentElement: view.contentDOM,
       isFocused: () => view.hasFocus,
       measureCaretTopPx: () => measureEditorCaretTopPx(view),
       onCaretMoved: onCaretOrDoc,
+      onMeasured: (listener) => subscribe(measureListeners, listener),
     },
     onChange: (listener) => subscribe(changeListeners, listener),
     onCaretOrDoc,
+    onWordsTyped: (listener) => subscribe(typedListeners, listener),
     onSurfaceChange: (listener) => subscribe(surfaceListeners, listener),
     onScroll: (listener) => listen(view.scrollDOM, "scroll", listener),
     onWheel: (listener) =>
@@ -351,21 +414,24 @@ export function bindPaperEditor(parent: HTMLElement): PaperEditor {
       view.contentDOM.removeEventListener("keydown", onLinkHelperKeyDown, true);
       selectionLock.destroy();
       caretListeners.clear();
+      measureListeners.clear();
+      editListeners.clear();
       changeListeners.clear();
       surfaceListeners.clear();
+      typedListeners.clear();
       view.destroy();
     },
   };
 }
 
-function notify(listeners: ReadonlySet<() => void>): void {
+function notify<T extends unknown[]>(listeners: ReadonlySet<(...values: T) => void>, ...values: T): void {
   for (const listener of listeners) {
-    listener();
+    listener(...values);
   }
 }
 
 /** Adds `listener` and returns the matching removal. */
-function subscribe(listeners: Set<() => void>, listener: () => void): () => void {
+function subscribe<T>(listeners: Set<T>, listener: T): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -397,18 +463,18 @@ function editability(enabled: boolean) {
   ];
 }
 
-function spellcheckOf(enabled: boolean) {
+/** Whether the web view itself checks what is typed. */
+function webSpellcheck(enabled: boolean) {
   return EditorView.contentAttributes.of({ spellcheck: String(enabled) });
 }
 
 /**
- * Measures the caret line's Y offset inside the CodeMirror scroller.
+ * Measures the caret line's Y offset inside the CodeMirror scroller. Where a line
+ * wraps, the caret is drawn on the side it came from. Far out of sight nothing
+ * is drawn, so there the start of its paragraph has to do.
  */
 function measureEditorCaretTopPx(view: EditorView): number {
-  const coords = view.coordsAtPos(view.state.selection.main.head);
-  if (!coords) {
-    return parseFloat(getComputedStyle(view.contentDOM).paddingTop) || 0;
-  }
-  const scroller = view.scrollDOM.getBoundingClientRect();
-  return coords.top - scroller.top + view.scrollDOM.scrollTop;
+  const { head, assoc } = view.state.selection.main;
+  const top = view.coordsAtPos(head, assoc || 1)?.top ?? view.documentTop + view.lineBlockAt(head).top;
+  return top - view.scrollDOM.getBoundingClientRect().top + view.scrollDOM.scrollTop;
 }

@@ -9,22 +9,40 @@ import {
   rename,
   watch,
   writeTextFile,
+  type FileHandle,
 } from "@tauri-apps/plugin-fs";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { ProjectNote, SearchHit } from "./types";
-import { DocumentTooLargeError, MAX_DOCUMENT_BYTES } from "./errors";
+import {
+  DocumentMissingError,
+  DocumentTooLargeError,
+  isAlreadyExists,
+  isNotFound,
+  MAX_DOCUMENT_BYTES,
+} from "./errors";
 import { messages } from "./messages";
-import type { DialogPort, DocumentPorts, FileSystemPort } from "./ports";
+import type { DialogPort, DocumentPorts, FileSystemPort, SaveChoice } from "./ports";
 
 const READ_CHUNK_BYTES = 64 * 1024;
 const DIALOG_TITLE = "JustPaper";
 const TYPST_FILTERS = [{ name: "Typst", extensions: ["typ"] }];
 
 /**
+ * Opens a file for reading, telling a missing one from one that is refused.
+ */
+async function openForReading(path: string): Promise<FileHandle> {
+  try {
+    return await openFile(path, { read: true });
+  } catch (error) {
+    throw isNotFound(error) ? new DocumentMissingError() : error;
+  }
+}
+
+/**
  * Reads strict UTF-8 text in chunks, failing fast above `MAX_DOCUMENT_BYTES`.
  */
 async function readBoundedText(path: string): Promise<string> {
-  const file = await openFile(path, { read: true });
+  const file = await openForReading(path);
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const chunks: string[] = [];
   let bytesRead = 0;
@@ -47,11 +65,27 @@ async function readBoundedText(path: string): Promise<string> {
   }
 }
 
+/**
+ * Creates an empty file without ever touching an existing one, even one that
+ * appears at the last moment.
+ */
+async function createFile(path: string): Promise<void> {
+  try {
+    await writeTextFile(path, "", { createNew: true });
+  } catch (error) {
+    if (!isAlreadyExists(error)) {
+      throw error;
+    }
+  }
+}
+
 const tauriFileSystem: FileSystemPort = {
   readText: readBoundedText,
   writeText: (path, text, mode) =>
     writeTextFile(path, text, mode === undefined ? undefined : { mode }),
+  createFile,
   exists: (path) => exists(path),
+  isThere: (path) => invoke<boolean>("is_file_there", { path }),
   lstat: async (path) => {
     const info = await lstat(path);
     return { isSymlink: info.isSymlink, ino: info.ino, dev: info.dev, mode: info.mode };
@@ -76,22 +110,29 @@ async function withAccess(path: string | null): Promise<string | null> {
   return path;
 }
 
+/**
+ * Asks whether to save the open text, with `yes` on the button that does.
+ */
+async function askToSave(text: string, yes: string): Promise<SaveChoice> {
+  const { discard: no, cancel } = messages.buttons;
+  const choice = await message(text, {
+    title: DIALOG_TITLE,
+    kind: "warning",
+    buttons: { yes, no, cancel },
+  });
+  if (choice === yes) {
+    return "save";
+  }
+  return choice === no ? "discard" : "cancel";
+}
+
 const tauriDialogs: DialogPort = {
   showError: async (text) => {
     await message(text, { title: DIALOG_TITLE, kind: "error" });
   },
-  askSaveChanges: async () => {
-    const { save: yes, discard: no, cancel } = messages.buttons;
-    const choice = await message(messages.askSaveChanges, {
-      title: DIALOG_TITLE,
-      kind: "warning",
-      buttons: { yes, no, cancel },
-    });
-    if (choice === yes) {
-      return "save";
-    }
-    return choice === no ? "discard" : "cancel";
-  },
+  askSaveChanges: () => askToSave(messages.askSaveChanges, messages.buttons.save),
+  askSaveMissing: (fileName) =>
+    askToSave(messages.askSaveMissing(fileName), messages.buttons.saveAs),
   askReloadExternalChange: async (fileName) => {
     const { reload, keep } = messages.buttons;
     const choice = await message(messages.askReload(fileName), {

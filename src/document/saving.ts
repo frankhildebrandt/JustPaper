@@ -1,25 +1,34 @@
 import { bindDebounce, type Debounced } from "../debounce";
 import { recordSnapshot, isDirty } from "../documentSession";
-import { withLineEnding } from "../lineEndings";
+import { withLineEnding, type LineEnding } from "../lineEndings";
 import { baseName } from "../projectPath";
 import { writeTextAtomically } from "./atomicWrite";
-import { readDiskSnapshot } from "./diskText";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
-import type { WriteQueue } from "./writeQueue";
+import { runStep, type FollowUp, type WriteQueue } from "./writeQueue";
 
 const AUTOSAVE_DELAY_MS = 800;
 const UNTITLED_FILE = "Unbenannt.md";
 
 type WriteOrigin = "user" | "autosave";
-type WriteOutcome = "saved" | "failed" | "diverged";
+
+/** What to write, taken from the editor at one moment. */
+type Draft = { text: string; lineEnding: LineEnding; generation: number };
 
 export type Saving = {
-  writeTo: (path: string, origin?: WriteOrigin) => Promise<boolean>;
+  /** Takes the text as it is now, for a later `saveAs`. */
+  takeDraft: () => Draft;
+  /** Writes to `path` whatever is there; the caller has settled that with the user. */
+  writeTo: (path: string) => Promise<boolean>;
+  /** Writes the text of this moment to `path`; only for use within a queue step. */
+  overwrite: (path: string) => Promise<FollowUp>;
+  /** Tells the user that `path` cannot be read and was left alone. */
+  reportUnreadable: (path: string) => Promise<false>;
   save: () => Promise<boolean>;
-  saveAs: (defaultPath?: string) => Promise<boolean>;
+  /** Asks for a place and saves the open text there, or `chosen` if that is not open anymore. */
+  saveAs: (defaultPath?: string, chosen?: Draft) => Promise<boolean>;
   autosave: Debounced;
   flushPending: () => Promise<void>;
   confirmProceed: () => Promise<boolean>;
@@ -31,15 +40,20 @@ type SavingDeps = {
   dialogs: DialogPort;
   buffer: EditorBuffer;
   queue: WriteQueue;
-  isConflictPending: () => boolean;
-  onDiverged: (path: string) => void;
+  /**
+   * Takes over what changed on disk; undefined when the file may be written,
+   * "unreadable" when it must be left alone.
+   */
+  reconcile: () => Promise<FollowUp | "unreadable" | undefined>;
+  openQuestion: () => Promise<boolean> | null;
 };
 
 /**
  * Owns every write of the open document: explicit saves, Save As, and
- * debounced autosave. Writes are queued and atomic; autosave refuses to
- * overwrite a file that changed on disk since the last save and hands the
- * divergence to `onDiverged` instead.
+ * debounced autosave. Writes are atomic, and saving back is one queue step from
+ * comparing to recording. Saving the open document to its own file never
+ * overwrites a change made on disk since the last save, nor a file that cannot
+ * be read; `reconcile` takes care of it instead. Only `writeTo` and Save As overwrite.
  */
 export function bindSaving(deps: SavingDeps): Saving {
   const { store, fs, dialogs, buffer, queue } = deps;
@@ -49,89 +63,140 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Shows a save failure once per path for autosaves, so a broken disk does not
    * pop a modal after every typing pause; explicit saves always report.
    */
-  const reportFailure = async (path: string, origin: WriteOrigin): Promise<void> => {
-    if (origin === "autosave" && reportedFailure === path) {
-      return;
+  const reportFailure = async (
+    path: string,
+    origin: WriteOrigin,
+    message: string,
+  ): Promise<false> => {
+    if (store.get().path === path) {
+      store.set({ ...store.get(), hasSaveFailed: true });
     }
-    reportedFailure = path;
-    await dialogs.showError(messages.cannotSave(baseName(path)));
+    if (origin === "user" || reportedFailure !== path) {
+      reportedFailure = path;
+      await dialogs.showError(message);
+    }
+    return false;
+  };
+
+  const reportUnreadable = (path: string, origin: WriteOrigin = "user"): Promise<false> =>
+    reportFailure(path, origin, messages.unreadable(baseName(path)));
+
+  const takeDraft = (): Draft => ({
+    text: buffer.text(),
+    lineEnding: buffer.lineEnding(),
+    generation: buffer.generation(),
+  });
+
+  /**
+   * Writes `draft` to `path`, as a queue step, and records it unless the editor
+   * was loaded anew since the draft was taken.
+   */
+  const write = async (path: string, origin: WriteOrigin, draft: Draft): Promise<FollowUp> => {
+    try {
+      await writeTextAtomically(fs, path, withLineEnding(draft.text, draft.lineEnding));
+    } catch {
+      return () => reportFailure(path, origin, messages.cannotSave(baseName(path)));
+    }
+    reportedFailure = null;
+    if (buffer.generation() === draft.generation) {
+      store.set(recordSnapshot(store.get(), path, draft.text));
+    }
+    return () => true;
+  };
+
+  const overwrite = (path: string): Promise<FollowUp> => write(path, "user", takeDraft());
+
+  /**
+   * Writes the text the user just chose a place for, even when the open file
+   * is reloaded before the write gets its turn.
+   */
+  const writeTo = (path: string, draft = takeDraft()): Promise<boolean> =>
+    runStep(queue, () => write(path, "user", draft));
+
+  /**
+   * Writes the open document back to its own file, as a queue step, unless that
+   * file changed on disk since the last save or cannot be read; then that is
+   * settled or reported instead.
+   */
+  const writeBack = async (origin: WriteOrigin): Promise<FollowUp> => {
+    const settled = await deps.reconcile();
+    if (typeof settled === "function") {
+      return settled;
+    }
+    const path = store.get().path;
+    if (path === null) {
+      return () => false;
+    }
+    return settled === "unreadable"
+      ? () => reportUnreadable(path, origin)
+      : write(path, origin, takeDraft());
   };
 
   /**
-   * Returns whether `path` holds text that is neither the last save nor the buffer.
+   * Saves the text the user wants to have elsewhere, along with what was typed
+   * while the place was chosen, but never another text opened by then.
    */
-  const hasDiverged = async (path: string, lastSaved: string, text: string): Promise<boolean> => {
-    const disk = await readDiskSnapshot(fs, path);
-    return disk !== undefined && disk.text !== lastSaved && disk.text !== text;
-  };
-
-  const write = async (
-    path: string,
-    origin: WriteOrigin,
-    text: string,
-    source: { path: string | null; lastSaved: string; generation: number },
-  ): Promise<WriteOutcome> => {
-    if (origin === "autosave" && source.path === path && (await hasDiverged(path, source.lastSaved, text))) {
-      return "diverged";
-    }
-    try {
-      await writeTextAtomically(fs, path, withLineEnding(text, buffer.lineEnding()));
-    } catch {
-      await reportFailure(path, origin);
-      return "failed";
-    }
-    reportedFailure = null;
-    const session = store.get();
-    if (session.path === source.path && buffer.generation() === source.generation) {
-      store.set(recordSnapshot(session, path, text));
-    }
-    return "saved";
-  };
-
-  const writeTo = async (path: string, origin: WriteOrigin = "user"): Promise<boolean> => {
-    const text = buffer.text();
-    const session = store.get();
-    const source = { path: session.path, lastSaved: session.lastSaved, generation: buffer.generation() };
-    const outcome = await queue.run(() => write(path, origin, text, source));
-    if (outcome === "diverged") {
-      deps.onDiverged(path);
-    }
-    return outcome === "saved";
-  };
-
-  const saveAs = async (defaultPath?: string): Promise<boolean> => {
+  const saveAs = async (defaultPath?: string, chosen = takeDraft()): Promise<boolean> => {
     const path = await dialogs.pickSavePath(defaultPath ?? store.get().path ?? UNTITLED_FILE);
-    return path === null ? false : writeTo(path);
+    if (path === null) {
+      return false;
+    }
+    return writeTo(path, buffer.generation() === chosen.generation ? takeDraft() : chosen);
   };
 
+  /**
+   * Saves the open text to its own file. Once the editor was loaded anew,
+   * nothing is left to save, as the text was left or replaced in good order.
+   */
   const save = async (): Promise<boolean> => {
-    const path = store.get().path;
-    return path === null ? saveAs() : writeTo(path);
+    if (store.get().path === null) {
+      return saveAs();
+    }
+    const generation = buffer.generation();
+    return runStep(queue, async () =>
+      buffer.generation() === generation ? writeBack("user") : () => true,
+    );
   };
+
+  /**
+   * Compares with the last save only once earlier writes have landed, as they
+   * may have saved text that was undone since.
+   */
+  const autosaveStep = async (): Promise<FollowUp> =>
+    isDirty(store.get(), buffer.text()) ? writeBack("autosave") : () => true;
 
   const autosave = bindDebounce(async () => {
-    const session = store.get();
-    if (session.path === null || deps.isConflictPending() || !isDirty(session, buffer.text())) {
-      return;
-    }
-    await writeTo(session.path, "autosave");
+    await runStep(queue, autosaveStep);
   }, AUTOSAVE_DELAY_MS);
 
+  /**
+   * Lands a due autosave and waits until neither a step nor the conflict
+   * question is left, as each can lead to the other.
+   */
   const flushPending = async (): Promise<void> => {
-    await autosave.flush();
-    await queue.idle();
+    let steps: Promise<void>;
+    do {
+      await Promise.allSettled([deps.openQuestion()]);
+      await autosave.flush();
+      steps = queue.idle();
+      await steps;
+    } while (deps.openQuestion() !== null || queue.idle() !== steps);
   };
 
+  /**
+   * Asks about unsaved changes; true means nothing would be lost by going on.
+   * Text typed while the save was running is asked about again.
+   */
   const confirmProceed = async (): Promise<boolean> => {
     if (!isDirty(store.get(), buffer.text())) {
       return true;
     }
     const choice = await dialogs.askSaveChanges();
     if (choice === "save") {
-      return save();
+      return (await save()) && confirmProceed();
     }
     return choice === "discard";
   };
 
-  return { writeTo, save, saveAs, autosave, flushPending, confirmProceed };
+  return { takeDraft, writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
 }

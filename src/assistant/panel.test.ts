@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, test, vi } from "vitest";
+import { bindTextPanel } from "../textPanel";
 import { bindAssistantPanel } from "./panel";
 
 afterEach(() => document.body.replaceChildren());
@@ -14,7 +15,7 @@ test("walks through the buttons with the arrow keys and stops at the ends", () =
     document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
   };
   const suggestions = ["Eins", "Zwei"].map((text) => ({ text, reason: "" }));
-  bindAssistantPanel(root, vi.fn()).showSuggestions({ note: "", suggestions }, onPick, onReject);
+  bindAssistantPanel(bindTextPanel(root, vi.fn())).showSuggestions({ note: "", suggestions }, onPick, onReject);
 
   press("ArrowUp");
   press("ArrowDown");

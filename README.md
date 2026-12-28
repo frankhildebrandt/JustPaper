@@ -11,15 +11,27 @@ Open a single file, or a folder as a project. The text keeps its size and a read
 | **⌘F** | **Ctrl+F** | find and replace |
 | **⌘K** | **Ctrl+K** | jump to a chapter; shows the words of each |
 | **⇧⌘T** | **Ctrl+Shift+T** | typewriter: the line you write stays in the middle |
+| **⇧⌘D** | **Ctrl+Shift+D** | find rhymes |
+| **⇧⌘Y** | **Ctrl+Shift+Y** | find synonyms |
 | **⇧⌘E** / **⇧⌘B** | **Ctrl+Shift+E** / **Ctrl+Shift+B** | improve a passage / check its facts with the AI |
+| **⇧⌘↩** | **Ctrl+Shift+Enter** | let the AI suggest how the text could go on |
 | **⇧⌘N** | **Ctrl+Shift+N** | new window |
 | **⇧⌘R** / **⇧⌘M** | **Ctrl+Shift+R** / **Ctrl+Shift+M** | reading mode / raw source |
 
 The **Schreiben** menu keeps only the current line, sentence, paragraph, or chapter in focus. It also turns on help in the text:
 
-- spelling and grammar, checked by the operating system while you type
+- spelling and grammar, checked by the operating system. macOS checks the text on the screen, and more of it as you scroll, offline; right-click a marked word or press **⌥↩** at the caret for corrections, to teach the system a word, or to ignore it. On Windows and Linux the web view marks what you type
 - filler words, repeated words, and long sentences (German and English)
 - syllables per line, for lyrics and verse
+- rhymes in color: the words of a stanza that rhyme share one, at the end of the lines and inside of them, paler for rough rhymes (German and English)
+
+**Schreiben → Reime finden …** lists German and English rhymes for the word at the caret, or on a new line for the last word of the line above. It goes by sound and works offline: below the text you see pure rhymes, rhymes over several syllables, rough ones, and words that only share the vowels. Select up to four words to rhyme with all of them. The words of the line you are writing stand ready as well, for rhymes inside of it. The arrow keys walk through the list, and **↩** puts the rhyme into the text.
+
+**Schreiben → Synonyme finden …** lists other words for the one at the caret or for a selected phrase, in German and English, offline and in the same place below the text. The words are grouped by meaning, with notes such as "ugs." or "geh." beside them. Inflected words work as well: for "Häuser" you see the synonyms of "Haus". JustPaper inserts the word as it is in the dictionary, with a capital at the start of a sentence, and leaves the ending to you.
+
+Rhymes and synonyms leave out vulgar words and insults unless you turn on **Settings → Schreiben → Derbe Wörter anbieten**; slurs for origin, skin color, faith, disability, or sexuality are never offered.
+
+For a first draft, **Schreiben → Entwurf ohne Löschen** only lets you move forward: deleting, cutting, and undo leave the text alone, and typing over a selection writes behind it. It belongs to the open window and is off after every start. Under **Settings → Schreiben** you can set a daily goal; the status line then counts the words you typed today. Pasted and suggested text does not count, and only Backspace and Delete take words back, at most one per key, so revising never costs you the day.
 
 The status line counts words and estimates the speaking time, for the selection as well.
 
@@ -28,10 +40,11 @@ The status line counts words and estimates the speaking time, for the selection 
 The **Lektorat** menu asks an AI about the selected passage, or the paragraph at the caret. It suggests and explains; the text changes only when you pick something. **↑** and **↓** walk through the answer, **↩** picks, **Esc** closes.
 
 - **Improve a passage:** up to three versions in your own voice, for speeches, lyrics, and prose.
+- **Suggest a continuation:** up to three short ways to go on at the caret, each in another direction: a few sentences, or lines that take up the rhyme scheme and rhythm of the stanza. Where a fact is missing, the AI is told to leave a gap such as `[Zahl]` instead of inventing one.
 - **Check facts, find sources:** a web search on demand. JustPaper drops every source that the search did not really return, and calls a claim unclear if none is left. Pick a source to add it as a footnote.
 - **Learn your style:** from a text you choose and from the suggestions you take or reject. What it learns is a Markdown file, *Mein Stil*, which you can read, change, and empty.
 
-It is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`). JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps. The passage and your style profile go to OpenAI, for learning the whole text.
+It is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`). JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps. The selected passage goes to OpenAI, or the paragraph at the caret if nothing is selected. For a continuation it is the text around the caret, or around the end of the selection: at most 6,000 characters in front of it and 1,000 behind. For learning your style it is the selection or else the whole text. Your style profile goes along only when you improve a passage, ask for a continuation, or let it learn.
 
 ## Files
 
@@ -61,8 +74,7 @@ The macOS, Windows, and AppImage builds update themselves: JustPaper checks for 
 ### macOS (Homebrew Cask)
 
 ```bash
-brew tap frankhildebrandt/justpaper
-brew install --cask justpaper
+brew install --cask frankhildebrandt/justpaper/justpaper
 ```
 
 Or download the `.dmg` from [Releases](https://github.com/frankhildebrandt/JustPaper/releases). macOS builds are signed with Developer ID and notarized.
@@ -72,7 +84,7 @@ Or download the `.dmg` from [Releases](https://github.com/frankhildebrandt/JustP
 Download the `.deb` from [Releases](https://github.com/frankhildebrandt/JustPaper/releases) and install it:
 
 ```bash
-sudo apt install ./justpaper_*_amd64.deb
+sudo apt install ./JustPaper_*_amd64.deb
 ```
 
 ### Arch Linux
@@ -110,3 +122,7 @@ On macOS, `make install` builds the app and copies it to `/Applications`.
 Copyright (C) 2026 Frank Hildebrandt.
 
 JustPaper is **AGPLv3**. Bundled libraries are compatible (MIT, Apache-2.0, Unlicense, SIL OFL-1.1 for Courier Prime). See [LICENSE](LICENSE).
+
+The rhyme lists build on [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) (BSD style), and [german-wordlist](https://github.com/enz/german-wordlist) (CC0), and are licensed under CC BY-SA 4.0. All sources and notices: [`src/rhymes/data/SOURCES.md`](src/rhymes/data/SOURCES.md).
+
+The synonym lists build on [OpenThesaurus](https://www.openthesaurus.de/) (CC BY-SA 4.0), [Open English WordNet](https://github.com/globalwordnet/english-wordnet) (CC BY 4.0, with the WordNet license), and FrequencyWords, and are licensed under CC BY-SA 4.0. All sources and notices: [`src/synonyms/data/SOURCES.md`](src/synonyms/data/SOURCES.md).

@@ -29,7 +29,10 @@ tauri-plugin-updater = "2.14.1"
 tokio = { version = "1.55.0", default-features = false, features = ["io-util", "macros", "process", "rt", "sync", "time"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSDictionary", "NSString", "NSUserDefaults", "NSValue"] }
+block2 = "0.6.2"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["block2", "NSSpellChecker"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSArray", "NSDictionary", "NSOrthography", "NSRange", "NSSpellServer", "NSString", "NSTextCheckingResult", "NSUserDefaults", "NSValue"] }
 
 [dev-dependencies]
 tauri = { version = "2.13.1", features = ["test"] }

@@ -5,8 +5,8 @@ const FOCUSED_SELECTION =
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground";
 
 /**
- * Paper look: inherited font, transparent page, quiet gutters, heading line metrics from
- * CSS variables, and the accent caret and selection.
+ * Paper look: inherited font, transparent page, quiet gutters, and the accent
+ * caret and selection. Headings are styled in markdown.css.
  */
 export const paperTheme = EditorView.theme({
   "&": {
@@ -39,54 +39,6 @@ export const paperTheme = EditorView.theme({
   },
   ".cm-line": {
     padding: "0",
-  },
-  ".cm-line.md-h1": {
-    position: "relative",
-    fontSize: "var(--md-h1-font)",
-    fontWeight: "700",
-    lineHeight: "var(--md-h1-line)",
-    paddingTop: "var(--md-h1-before)",
-    paddingBottom: "var(--md-h1-after)",
-  },
-  ".cm-line.md-h2": {
-    position: "relative",
-    fontSize: "var(--md-h2-font)",
-    fontWeight: "700",
-    lineHeight: "var(--md-h2-line)",
-    paddingTop: "var(--md-h2-before)",
-    paddingBottom: "var(--md-h2-after)",
-  },
-  ".cm-line.md-h3": {
-    position: "relative",
-    fontSize: "var(--md-h3-font)",
-    fontWeight: "700",
-    lineHeight: "var(--md-h3-line)",
-    paddingTop: "var(--md-h3-before)",
-    paddingBottom: "var(--md-h3-after)",
-  },
-  ".cm-line.md-h4": {
-    position: "relative",
-    fontSize: "var(--md-h4-font)",
-    fontWeight: "700",
-    lineHeight: "var(--md-h4-line)",
-    paddingTop: "var(--md-h4-before)",
-    paddingBottom: "var(--md-h4-after)",
-  },
-  ".cm-line.md-h5": {
-    position: "relative",
-    fontSize: "var(--md-h5-font)",
-    fontWeight: "700",
-    lineHeight: "var(--md-h5-line)",
-    paddingTop: "var(--md-h5-before)",
-    paddingBottom: "var(--md-h5-after)",
-  },
-  ".cm-line.md-h6": {
-    position: "relative",
-    fontSize: "var(--md-h6-font)",
-    fontWeight: "700",
-    lineHeight: "var(--md-h6-line)",
-    paddingTop: "var(--md-h6-before)",
-    paddingBottom: "var(--md-h6-after)",
   },
   ".cm-gutters": {
     border: "none",

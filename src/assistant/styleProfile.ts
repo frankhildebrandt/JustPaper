@@ -1,32 +1,65 @@
+import { detectLineEnding, toLf, withLineEnding } from "../lineEndings";
+
 export type Decision = {
   accepted: boolean;
   passage: string;
   suggestion: string;
+  /** Whether the suggestion goes on after the passage instead of replacing it. */
+  continues?: boolean;
 };
 
 const HEADING = "## Entscheidungen";
+const SECTION_START = /^#{1,2} /;
 const DECISION = /^- (?:Übernommen|Abgelehnt): /;
 const MAX_DECISIONS = 30;
 const MAX_QUOTE = 160;
 
 /**
- * Notes `decisions` at the end of the style profile. The oldest ones give way,
- * so the profile stays short; everything the writer added stays as it is.
+ * Notes `decisions` at the end of their section of the style profile. The oldest
+ * ones there give way, so the profile stays short; everything the writer added
+ * stays as it is.
  */
 export function withDecisions(profile: string, decisions: readonly Decision[]): string {
-  const lines = profile.trimEnd().split("\n");
-  const surplus = lines.filter((line) => DECISION.test(line)).length + decisions.length - MAX_DECISIONS;
+  const lines = toLf(profile).trimEnd().split("\n");
+  if (!lines.includes(HEADING)) {
+    lines.push("", HEADING);
+  }
+  const start = lines.indexOf(HEADING) + 1;
+  const next = lines.findIndex((line, index) => index >= start && SECTION_START.test(line));
+  const end = next < 0 ? lines.length : next;
+  const section = withLatest(lines.slice(start, end), decisions.map(decisionLine));
+  const text = [...lines.slice(0, start), "", section, "", ...lines.slice(end)].join("\n");
+  return withLineEnding(`${text.trimEnd()}\n`, detectLineEnding(profile));
+}
+
+/** Adds the `latest` decisions to the lines of a section and drops the oldest surplus ones. */
+function withLatest(section: readonly string[], latest: readonly string[]): string {
+  const surplus = section.filter((line) => DECISION.test(line)).length + latest.length - MAX_DECISIONS;
   let dropped = 0;
-  const kept = lines.filter((line) => !(DECISION.test(line) && dropped++ < surplus));
-  const heading = kept.includes(HEADING) ? [] : ["", HEADING, ""];
-  return [...kept, ...heading, ...decisions.map(decisionLine), ""].join("\n");
+  const kept = section.filter((line) => !(DECISION.test(line) && dropped++ < surplus));
+  return [...withoutOuterBlanks(kept), ...latest].join("\n");
 }
 
-function decisionLine({ accepted, passage, suggestion }: Decision): string {
-  return `- ${accepted ? "Übernommen" : "Abgelehnt"}: ${quoted(passage)} → ${quoted(suggestion)}`;
+/** Leaves out the blank lines at both ends. */
+function withoutOuterBlanks(lines: readonly string[]): readonly string[] {
+  const isWritten = (line: string): boolean => line.trim() !== "";
+  return lines.filter((_, index) => lines.slice(0, index + 1).some(isWritten) && lines.slice(index).some(isWritten));
 }
 
-function quoted(text: string): string {
+function decisionLine({ accepted, passage, suggestion, continues }: Decision): string {
+  const change = continues ? `${quoted(passage, lastWords)} weiter mit` : `${quoted(passage)} →`;
+  return `- ${accepted ? "Übernommen" : "Abgelehnt"}: ${change} ${quoted(suggestion)}`;
+}
+
+function quoted(text: string, shorten = firstLetters): string {
   const line = text.trim().replace(/\s*\n\s*/g, " / ");
-  return `„${line.length > MAX_QUOTE ? `${line.slice(0, MAX_QUOTE)} …` : line}“`;
+  return `„${line.length > MAX_QUOTE ? shorten(line) : line}“`;
+}
+
+function firstLetters(line: string): string {
+  return `${line.slice(0, MAX_QUOTE)} …`;
+}
+
+function lastWords(line: string): string {
+  return `… ${line.slice(-MAX_QUOTE).replace(/^\S*\s+/, "")}`;
 }

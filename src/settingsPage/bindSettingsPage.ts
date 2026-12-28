@@ -12,7 +12,9 @@ export type SettingsPage = {
   /** Opens the page, at the section with `sectionId` if one is given. */
   open: (sectionId?: string) => void;
   close: () => void;
-  refresh: () => void;
+  isOpen: () => boolean;
+  /** Redraws the open page, or only does so while the section with `sectionId` is shown. */
+  refresh: (sectionId?: string) => void;
 };
 
 /**
@@ -76,8 +78,9 @@ export function bindSettingsPage(root: HTMLElement, options: SettingsPageOptions
       root.focus();
     },
     close,
-    refresh: () => {
-      if (isOpen) {
+    isOpen: () => isOpen,
+    refresh: (sectionId = activeId) => {
+      if (isOpen && sectionId === activeId) {
         render();
       }
     },

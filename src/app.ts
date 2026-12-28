@@ -3,6 +3,7 @@ import { bindAccount } from "./assistant/account";
 import { createAssistant } from "./assistant/assistant";
 import { createAssistantPort } from "./assistant/assistantPort";
 import { bindAssistantPanel } from "./assistant/panel";
+import { bindDailyGoal } from "./dailyGoal";
 import { bindDocument, type DocumentBinding } from "./document";
 import { documentLabel } from "./documentKind";
 import { coalesceToFrame } from "./editorEvents";
@@ -22,13 +23,18 @@ import type { SubmenuSpec } from "./menu/spec";
 import { openOutline } from "./outline";
 import { bindPalette, type PaletteBinding } from "./palette";
 import { bindParagraphNav } from "./paragraphNav";
-import { bindProjectCommands, type ProjectCommands } from "./projectCommands";
+import { bindProjectCommands, currentRelative, type ProjectCommands } from "./projectCommands";
 import { baseName } from "./projectPath";
+import { bindRhymes } from "./rhymes/rhymePanel";
+import { isMac } from "./runtime";
 import { bindSettings } from "./settings";
 import { installSettingsPage } from "./settingsPage";
 import { ASSISTANT_SECTION } from "./settingsPage/assistantSection";
 import { bindStartHint } from "./startHint";
 import { bindStatusBar } from "./statusBar";
+import { bindSynonyms } from "./synonyms/synonymPanel";
+import { bindTextPanel } from "./textPanel";
+import { closePanelWithText, panelCommands } from "./textPanelUse";
 import { bindTheme } from "./theme";
 import { bindUpdates } from "./updates/bindUpdates";
 import { bindViewMode } from "./viewMode";
@@ -42,6 +48,9 @@ import {
   isWindowsChrome,
 } from "./windowChrome";
 import type { AppWindows, Opening } from "./windows/appWindows";
+import { createSearches } from "./wordHelp/searches";
+import { createWordPanel } from "./wordPanel";
+import { DAILY_WORDS_KEY } from "./writing/dailyWords";
 
 const CARET_GAP_PX = 4;
 const FALLBACK_MIN_PX = 12;
@@ -63,6 +72,7 @@ function requiredElement<T extends HTMLElement>(id: string): T {
  */
 export function startApp(appWindows: AppWindows, opening: Opening | null): void {
   const windows = isWindowsChrome();
+  const mac = isMac();
   const paper = requiredElement("paper");
   const host = requiredElement("markdown");
   const editor = bindPaperEditor(host);
@@ -85,13 +95,16 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     path: paperDoc.path,
     projectRoot: paperDoc.projectRoot,
     isDirty: paperDoc.isDirty,
+    savesItself: paperDoc.savesItself,
     text: editor.getDocument,
     selectedText: editor.getSelectedText,
     caret: editor.caretPosition,
     kind: editor.kind,
     label: () => documentLabel(paperDoc.path()),
     isReading: editor.isReading,
+    isDrafting: editor.isDrafting,
   });
+  const searches = createSearches();
   const settings = bindSettings(bindTheme(document.documentElement), {
     viewMode: bindViewMode(host, editor).setViewMode,
     formatted: editor.setFormatted,
@@ -105,7 +118,10 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     repeatedWords: (on) => editor.setWritingAid("repeatedWords", on),
     longSentences: (on) => editor.setWritingAid("longSentences", on),
     syllables: (on) => editor.setWritingAid("syllables", on),
+    rhymeColors: (on) => editor.setRhymeFinder(on ? searches.stanzaRhymes : undefined),
+    dailyGoal: status.setDailyGoal,
   });
+  bindDailyGoal(editor, status.refreshDailyGoal);
   editor.setWikiFollow((target) => void paperDoc.followWiki(target));
   editor.setIncludeFollow((target) => void paperDoc.followTypstInclude(target));
 
@@ -122,7 +138,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   const account = bindAccount(assistantPort, settings);
   const settingsPage = installSettingsPage({
     root: requiredElement("settings"),
-    background: [requiredElement("sheet"), requiredElement("link-helper"), requiredElement("assistant")],
+    background: [requiredElement("sheet"), requiredElement("link-helper"), requiredElement("text-panel")],
     settings,
     updates,
     account,
@@ -133,33 +149,41 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     void account.refresh();
     settingsPage.open(ASSISTANT_SECTION);
   };
+  const textPanelRoot = requiredElement("text-panel");
+  const textPanel = bindTextPanel(textPanelRoot, () => resumeWriting(editor));
+  keepCaretAbove(textPanelRoot, editor, host);
+  const rhymes = bindRhymes(editor, createWordPanel(textPanel, "Reime"), settings, searches.rhymes);
+  const synonyms = bindSynonyms(editor, createWordPanel(textPanel, "Synonyme"), settings, searches.synonyms);
   const assistant = createAssistant({
     editor,
-    panel: bindAssistantPanel(requiredElement("assistant"), () => resumeWriting(editor)),
+    panel: bindAssistantPanel(textPanel),
     port: assistantPort,
     settings,
     openSettings: openAssistantSettings,
     openUrl: (url) => void openExternalUrl(url),
   });
+  closePanelWithText(textPanel, editor, paperDoc);
+  const helpers = panelCommands({ rhymes, synonyms, assistant }, settingsPage.isOpen);
   const specs = (): SubmenuSpec[] =>
     menuSpecs({
       windows,
+      mac,
       editor,
       paperDoc,
       project,
       settings,
       appWindows,
-      assistant,
+      ...helpers,
       openSettings: () => {
         void account.refresh();
         settingsPage.open();
       },
       openAssistantSettings,
-      openCommands: () => openCommands(palette, specs, windows),
+      openCommands: () => openCommands(palette, specs, mac),
       openOutline: () => openOutline(palette, editor),
     });
   const menu = bindAppMenu(specs, appWindows);
-  const refreshStartHint = installStartHint(editor, paperDoc, project, windows);
+  const refreshStartHint = installStartHint(editor, paperDoc, project, mac);
 
   const showDocumentKind = (): void => {
     paper.dataset.kind = editor.kind();
@@ -208,7 +232,11 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     settings.reload();
     paperDoc.reloadRecents();
   };
-  window.addEventListener("storage", adoptSharedState);
+  window.addEventListener("storage", ({ key }) => {
+    if (key !== DAILY_WORDS_KEY) {
+      adoptSharedState();
+    }
+  });
   appWindows.onFocus(() => {
     adoptSharedState();
     menu.rebuild();
@@ -237,6 +265,16 @@ function resumeWriting(editor: PaperEditor): void {
   editor.focus();
 }
 
+/** Scrolls the text when the growing panel below it would cover the line with the caret. */
+function keepCaretAbove(panel: HTMLElement, editor: PaperEditor, host: HTMLElement): void {
+  new ResizeObserver(() => {
+    const caret = editor.caretScreenBox();
+    if (caret && caret.bottom > host.getBoundingClientRect().bottom) {
+      editor.revealCaret();
+    }
+  }).observe(panel);
+}
+
 /** Whether the window still shows an untouched, untitled document. */
 function isBlank(paperDoc: DocumentBinding): boolean {
   return paperDoc.path() === null && !paperDoc.isDirty();
@@ -253,8 +291,8 @@ function windowTitle(paperDoc: DocumentBinding): string {
 /**
  * Opens the command palette with every menu command.
  */
-function openCommands(palette: PaletteBinding, specs: () => SubmenuSpec[], windows: boolean): void {
-  const commands = menuCommands(specs(), windows);
+function openCommands(palette: PaletteBinding, specs: () => SubmenuSpec[], mac: boolean): void {
+  const commands = menuCommands(specs(), mac);
   palette.open({
     placeholder: "Befehl suchen",
     emptyText: "Kein passender Befehl",
@@ -306,6 +344,7 @@ function installLinkHelper(
   const controller = bindLinkHelperController({
     editor,
     hasProject: () => paperDoc.projectRoot() !== null,
+    currentPath: () => currentRelative(paperDoc),
     listFiles: paperDoc.listFiles,
     anchor: caretAnchor(paper, host, editor),
     createView: (onPick) =>
@@ -349,9 +388,9 @@ function installStartHint(
   editor: PaperEditor,
   paperDoc: DocumentBinding,
   project: ProjectCommands,
-  windows: boolean,
+  mac: boolean,
 ): () => void {
-  const label = (accelerator: string) => shortcutLabel(accelerator, windows);
+  const label = (accelerator: string) => shortcutLabel(accelerator, mac);
   return bindStartHint(requiredElement("start-hint"), {
     isBlank: () => isBlank(paperDoc) && editor.getDocument() === "",
     recents: paperDoc.recents,

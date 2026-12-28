@@ -94,11 +94,9 @@ mod tests {
         let base = dir.path().canonicalize().unwrap();
         fs::create_dir(base.join("sub")).unwrap();
         fs::write(base.join("a.lua"), "").unwrap();
-        fs::write(base.join("b:3"), "").unwrap();
         let read = |text: &str| Target::resolve(text, &base).unwrap();
         assert_eq!(read("./a.lua"), Target::new(base.join("a.lua"), None));
         assert_eq!(read("a.lua:12"), Target::new(base.join("a.lua"), Some(12)));
-        assert_eq!(read("b:3"), Target::new(base.join("b:3"), None));
         assert_eq!(read("sub/../a.lua").path, base.join("a.lua"));
         assert!(read("sub").is_folder);
     }
@@ -109,6 +107,17 @@ mod tests {
         let target = Target::resolve("new.md", dir.path()).unwrap();
         assert_eq!(fs::read(&target.path).unwrap(), b"");
         assert!(Target::resolve("missing/new.md", dir.path()).is_err());
+    }
+
+    /// Windows does not allow a colon in file names.
+    #[cfg(unix)]
+    #[test]
+    fn prefers_a_file_whose_name_looks_like_a_line_number() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("b:3");
+        fs::write(&file, "").unwrap();
+        let target = Target::resolve("b:3", dir.path()).unwrap();
+        assert_eq!(target, Target::new(file, None));
     }
 
     #[cfg(unix)]

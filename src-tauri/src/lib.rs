@@ -48,6 +48,7 @@ fn run_app(targets: Vec<Target>) {
         .manage(assistant::Requests::default())
         .invoke_handler(tauri::generate_handler![
             access::grant_document_access,
+            access::is_file_there,
             assistant::assistant_ask,
             assistant::assistant_cancel,
             assistant::assistant_account,
@@ -60,6 +61,12 @@ fn run_app(targets: Vec<Target>) {
             project::list_project_assets,
             project::search_project,
             project::read_project_notes,
+            #[cfg(target_os = "macos")]
+            spelling::check_spelling,
+            #[cfg(target_os = "macos")]
+            spelling::spelling_guesses,
+            #[cfg(target_os = "macos")]
+            spelling::learn_spelling,
             updates::can_self_update,
             windows::take_opening,
             windows::report_document,

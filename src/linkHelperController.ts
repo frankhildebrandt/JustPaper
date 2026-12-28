@@ -1,8 +1,8 @@
 import { fuzzyMatch } from "./fuzzyMatch";
 import type { LinkHelperAnchor, LinkHelperBinding } from "./linkHelper";
 import { openWikiQuery, type OpenWikiQuery } from "./openWikiQuery";
-import { noteStem } from "./wikiLink";
 import type { PaperEditor } from "./markdown/editor";
+import { wikiTargetFor } from "./wikiLink";
 
 const LINK_HELPER_LIMIT = 10;
 
@@ -12,6 +12,8 @@ type LinkHelperControllerDeps = {
     "kind" | "isReading" | "isSelectionEmpty" | "getDocument" | "getCaretOffset" | "replaceRange"
   >;
   hasProject: () => boolean;
+  /** Project-relative path of the open note, which decides between equal names. */
+  currentPath: () => string | undefined;
   listFiles: () => Promise<string[]>;
   anchor: () => LinkHelperAnchor;
   createView: (onPick: (path: string) => void) => LinkHelperBinding;
@@ -33,6 +35,7 @@ export function bindLinkHelperController(deps: LinkHelperControllerDeps): LinkHe
   const { editor } = deps;
   let files: Promise<string[]> | undefined;
   let current: OpenWikiQuery | undefined;
+  let offered: readonly string[] = [];
   let dismissedFrom: number | undefined;
 
   const close = (): void => {
@@ -61,7 +64,7 @@ export function bindLinkHelperController(deps: LinkHelperControllerDeps): LinkHe
     const valid = open && matchesCurrent(open);
     close();
     if (!valid) return false;
-    editor.replaceRange(open.from, editor.getCaretOffset(), `[[${noteStem(path)}]]`);
+    editor.replaceRange(open.from, editor.getCaretOffset(), `[[${wikiTargetFor(path, offered, deps.currentPath())}]]`);
     return true;
   };
 
@@ -95,6 +98,7 @@ export function bindLinkHelperController(deps: LinkHelperControllerDeps): LinkHe
     current = open;
     void loadFiles().then((available) => {
       if (current !== open) return;
+      offered = available;
       view.show(fuzzyMatch(available, open.query).slice(0, LINK_HELPER_LIMIT), deps.anchor());
     });
   };

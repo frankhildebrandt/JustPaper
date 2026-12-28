@@ -1,15 +1,30 @@
+/*
+ * Starts below the line to write on, which follows the file name or, in the
+ * typewriter view, sits in the middle. What the room down to the status bar
+ * cannot hold is left out: first the recent files, then the commands as well.
+ */
 .start-hint {
+  --line: calc(1.55 * var(--editor-font-size));
+  --distance: 22px;
   position: absolute;
-  top: 30%;
+  top: max(30%, calc(var(--filename-height, var(--line)) + 2 * var(--line) + var(--distance)));
+  bottom: 12px;
   left: var(--margin-x);
   right: var(--margin-x);
   z-index: 1;
-  display: grid;
-  gap: 22px;
+  container-type: size;
   pointer-events: none;
   color: color-mix(in srgb, var(--ink) 55%, transparent);
   font-family: var(--ui-font);
   font-size: 13px;
+}
+
+.markdown-host.is-typewriter ~ .start-hint {
+  top: calc(50% + var(--line) / 2 + var(--distance));
+}
+
+.start-hint-recents {
+  margin-top: 22px;
 }
 
 .start-hint[hidden] {
@@ -47,17 +62,27 @@
   pointer-events: auto;
 }
 
+/* One line per row keeps the heights above true for long file names. */
+.start-hint-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .start-hint-row:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--ink);
 }
 
-@media (max-height: 520px) {
-  .start-hint {
-    top: 22%;
-  }
-
+/* Three commands take about 80px, five recent files with their title 180px more. */
+@container (max-height: 275px) {
   .start-hint-recents {
+    display: none;
+  }
+}
+
+@container (max-height: 95px) {
+  .start-hint-list {
     display: none;
   }
 }

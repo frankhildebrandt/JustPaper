@@ -11,6 +11,7 @@ import { createDefaultPorts } from "./defaultPorts";
 import { bindDiskSync } from "./diskSync";
 import { createEditorBuffer } from "./editorBuffer";
 import { bindFileOps } from "./fileOps";
+import { bindLeaving } from "./leaving";
 import { bindNavigationHistory } from "./navigationHistory";
 import { loadRecents, loadStoredSession, saveRecents } from "./persistence";
 import type { DocumentPorts } from "./ports";
@@ -80,27 +81,42 @@ export function bindDocument(
   const carets = bindCaretMemory({ store, storage, buffer });
   const recentsListeners = new Set<() => void>();
   const sessionListeners = new Set<() => void>();
+  const switchListeners = new Set<() => void>();
   const stateListeners = new Set<() => void>();
 
+  const queue = createWriteQueue();
   const diskSync = bindDiskSync({
     store,
     fs,
     dialogs,
     buffer,
-    writeTo: (path) => saving.writeTo(path),
+    queue,
+    overwrite: (path) => saving.overwrite(path),
+    reportUnreadable: (path) => saving.reportUnreadable(path),
   });
   const saving = bindSaving({
     store,
     fs,
     dialogs,
     buffer,
-    queue: createWriteQueue(),
-    isConflictPending: diskSync.isConflictPending,
-    onDiverged: () => void diskSync.handleExternalChange(),
+    queue,
+    reconcile: diskSync.reconcile,
+    openQuestion: diskSync.openQuestion,
   });
+  const leaving = bindLeaving({ store, fs, dialogs, buffer, queue, saving });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
-  const fileOps = bindFileOps({ store, fs, dialogs, buffer, saving, carets, history });
+  const fileOps = bindFileOps({
+    store,
+    fs,
+    dialogs,
+    buffer,
+    saving,
+    leaving,
+    carets,
+    history,
+    onSwitch: () => switchListeners.forEach((listener) => listener()),
+  });
   const navigation = bindProjectNavigation({
     store,
     fs,
@@ -110,7 +126,7 @@ export function bindDocument(
     saving,
     fileOps,
   });
-  const rename = bindRenaming({ store, fs, dialogs, saving, history });
+  const rename = bindRenaming({ store, fs, dialogs, buffer, queue, saving, history });
 
   const stopStore = store.subscribe((previous, current) => {
     carets.persist();
@@ -124,6 +140,9 @@ export function bindDocument(
     }
     sessionListeners.forEach((listener) => listener());
     diskSync.follow(current.path);
+    if (previous.path === null && isDirty(current, buffer.text())) {
+      saving.autosave.schedule();
+    }
     if (sameProject(previous, current)) {
       tags.indexOpenFile();
     } else {
@@ -143,10 +162,10 @@ export function bindDocument(
   });
   const stopCaret = content.onCaretOrDoc(carets.onCaretMoved);
 
-  const prepareToQuit = createQuitPreparation(carets, saving);
+  const prepareToQuit = createQuitPreparation(carets, leaving);
   const quitTasks = new Set<QuitTask>();
   let unlistenClose: (() => void) | undefined;
-  void bindCloseGuard(ports.window, prepareToQuit, quitTasks).then((unlisten) => {
+  void bindCloseGuard(ports.window, leaving, prepareToQuit, quitTasks).then((unlisten) => {
     unlistenClose = unlisten;
   });
   if (restore && stored?.lastFile) {
@@ -188,12 +207,17 @@ export function bindDocument(
       }
     },
     isDirty: () => isDirty(store.get(), buffer.text()),
+    savesItself: () => {
+      const { path, hasSaveFailed } = store.get();
+      return path !== null && !hasSaveFailed;
+    },
     prepareToQuit,
     addQuitTask: (task) => addListener(quitTasks, task),
     goBack: () => history.hop("back", store.get().path, (path) => fileOps.switchTo(path)),
     goForward: () => history.hop("forward", store.get().path, (path) => fileOps.switchTo(path)),
     onRecentsChange: (listener) => addListener(recentsListeners, listener),
     onSessionChange: (listener) => addListener(sessionListeners, listener),
+    onDocumentSwitch: (listener) => addListener(switchListeners, listener),
     onStateChange: (listener) => addListener(stateListeners, listener),
     disconnect: (): void => {
       carets.persist();
@@ -202,10 +226,12 @@ export function bindDocument(
       tags.disconnect();
       stopStore();
       stopChange();
+      buffer.disconnect();
       stopCaret();
       unlistenClose?.();
       recentsListeners.clear();
       sessionListeners.clear();
+      switchListeners.clear();
       stateListeners.clear();
     },
   };

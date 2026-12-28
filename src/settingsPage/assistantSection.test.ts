@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import type { AccountStatus, AssistantAccount } from "../assistant/account";
 import { DEFAULT_SETTINGS, type AssistantMode } from "../settings";
 import { assistantSection } from "./assistantSection";
 import { renderSettings } from "./renderSettings";
+
+afterEach(() => void vi.restoreAllMocks());
 
 function render(assistant: AssistantMode, status: AccountStatus, problem?: string) {
   const root = document.createElement("div");
@@ -36,4 +38,15 @@ it("signs in to ChatGPT in the browser and shows what went wrong", () => {
 
 it("asks for no account while the AI is off", () => {
   expect(render("off", "unknown").root.querySelector('[data-focus="assistant-account"]')).toBeNull();
+});
+
+it.each([
+  ["Macintosh; Intel Mac OS X", true],
+  ["Windows NT 10.0", false],
+  ["X11; Linux x86_64", false],
+])("names Homebrew only on a Mac (%s)", (userAgent, isNamed) => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+  const { textContent } = render("api", "missing").root;
+  expect(textContent).toContain("Codex fehlt noch");
+  expect(textContent?.includes("brew")).toBe(isNamed);
 });
