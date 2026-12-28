@@ -1,4 +1,4 @@
-import type { Access } from "./assistant/assistantPort";
+import type { Access, Effort } from "./assistant/assistantPort";
 import type { HighlightMode } from "./highlightMode";
 import type { Choice } from "./menu/spec";
 import {
@@ -6,6 +6,7 @@ import {
   ASSISTANT_CHOICES,
   COLOR_CHOICES,
   DAILY_GOAL_CHOICES,
+  EFFORT_CHOICES,
   FONT_CHOICES,
   HIGHLIGHT_CHOICES,
   VIEW_CHOICES,
@@ -18,6 +19,9 @@ export type Appearance = "system" | "light" | "dark";
 /** Words to write per day; 0 means no goal. */
 export type DailyGoal = 0 | 250 | 500 | 1000 | 2000;
 export type AssistantMode = "off" | Access;
+
+/** How long the AI thinks; empty leaves it to JustPaper. */
+export type AssistantEffort = Effort | "";
 
 export type AppSettings = {
   fontSize: FontSize;
@@ -45,6 +49,9 @@ export type AppSettings = {
   crudeWords: boolean;
   /** Whether and through which account the AI may be asked. */
   assistant: AssistantMode;
+  /** The name of a model; empty leaves it to Codex. */
+  assistantModel: string;
+  assistantEffort: AssistantEffort;
   autoCheckUpdates: boolean;
   autoInstallUpdates: boolean;
 };
@@ -69,6 +76,8 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   dailyGoal: 0,
   crudeWords: false,
   assistant: "off",
+  assistantModel: "",
+  assistantEffort: "",
   autoCheckUpdates: true,
   autoInstallUpdates: false,
 };
@@ -115,6 +124,8 @@ function loadSettings(): AppSettings {
     dailyGoal: storedChoice(saved.dailyGoal, DAILY_GOAL_CHOICES, defaults.dailyGoal),
     crudeWords: storedBoolean(saved.crudeWords, defaults.crudeWords),
     assistant: storedChoice(saved.assistant, ASSISTANT_CHOICES, defaults.assistant),
+    assistantModel: typeof saved.assistantModel === "string" ? saved.assistantModel : defaults.assistantModel,
+    assistantEffort: storedChoice(saved.assistantEffort, EFFORT_CHOICES, defaults.assistantEffort),
     autoCheckUpdates: storedBoolean(saved.autoCheckUpdates, defaults.autoCheckUpdates),
     autoInstallUpdates: storedBoolean(saved.autoInstallUpdates, defaults.autoInstallUpdates),
   };

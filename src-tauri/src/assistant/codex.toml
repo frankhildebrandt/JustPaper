@@ -1,5 +1,5 @@
 # JustPaper writes this file anew when it is outdated.
-# The assistant only gets text to read. codex-web.toml adds the web search.
+# The assistant only gets text to read. A profile adds the web search or another effort.
 approval_policy = "never"
 sandbox_mode = "read-only"
 cli_auth_credentials_store = "auto"

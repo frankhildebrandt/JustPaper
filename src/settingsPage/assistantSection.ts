@@ -1,7 +1,8 @@
 import type { AssistantAccount } from "../assistant/account";
+import { effortsOf, fittingChoice, type ModelCatalog } from "../assistant/models";
 import { isMac } from "../runtime";
 import type { SettingsBinding } from "../settings";
-import { ASSISTANT_CHOICES } from "../settingsChoices";
+import { ASSISTANT_CHOICES, EFFORT_CHOICES } from "../settingsChoices";
 import { choiceField, type SettingsField, type SettingsSection } from "./fields";
 
 export const ASSISTANT_SECTION = "assistant";
@@ -9,12 +10,14 @@ export const ASSISTANT_SECTION = "assistant";
 type AssistantSectionDeps = {
   settings: Pick<SettingsBinding, "get" | "update">;
   account: AssistantAccount;
+  catalog: Pick<ModelCatalog, "models" | "failed">;
   openStyle: () => void;
 };
 
 /**
- * Describes the AI section: who pays for the answers, the sign-in for it, and
- * the style profile that the assistant learns.
+ * Describes the AI section: who pays for the answers, the sign-in for it, the
+ * model, and the style profile that the assistant learns. Another access starts
+ * with the automatic model, as it may not offer the chosen one.
  */
 export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
   const { settings, account } = deps;
@@ -26,8 +29,11 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
     groups: [
       {
         fields: [
-          choiceField("assistant", "Zugang", ASSISTANT_CHOICES, assistant, (next) => settings.update({ assistant: next })),
+          choiceField("assistant", "Zugang", ASSISTANT_CHOICES, assistant, (next) => {
+            if (next !== assistant) settings.update({ assistant: next, assistantModel: "", assistantEffort: "" });
+          }),
           ...(assistant === "off" ? [] : accountFields(assistant === "api", account)),
+          ...(assistant !== "off" && account.status() === "signedIn" ? modelFields(deps, assistant === "api") : []),
           ...(problem === undefined ? [] : [{ kind: "info", id: "assistant-problem", label: "Das hat nicht geklappt", hint: problem } as const]),
           {
             kind: "info",
@@ -52,6 +58,34 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
       },
     ],
   };
+}
+
+/** Offers what Codex names. Without its list, only the current choice and the automatic one are left. */
+function modelFields({ settings, catalog }: AssistantSectionDeps, withKey: boolean): SettingsField[] {
+  const { assistantModel, assistantEffort } = settings.get();
+  const models = catalog.models() ?? (assistantModel === "" ? [] : [{ name: assistantModel, title: assistantModel, efforts: [] }]);
+  const efforts = effortsOf(models, assistantModel);
+  const modelChoices = [
+    { value: "", id: "model-auto", text: "Automatisch" },
+    ...models.map(({ name, title }) => ({ value: name, id: name, text: title })),
+  ];
+  const effortChoices = EFFORT_CHOICES.filter(({ value }) => value === "" || value === assistantEffort || efforts.includes(value));
+  return [
+    {
+      ...choiceField("assistant-model", "Modell", modelChoices, assistantModel, (next) =>
+        settings.update(fittingChoice(models, { assistantModel: next, assistantEffort })),
+      ),
+      kind: "select",
+      hint: catalog.failed() ? "Codex nennt gerade keine Modelle. Oft hilft ein Update von Codex." : undefined,
+    },
+    {
+      ...choiceField("assistant-effort", "Denkaufwand", effortChoices, assistantEffort, (next) =>
+        settings.update({ assistantEffort: next }),
+      ),
+      kind: "select",
+      hint: `Gründlicher dauert länger und verbraucht mehr von deinem ${withKey ? "API-Guthaben" : "Abo"}.`,
+    },
+  ];
 }
 
 /** Homebrew is at home on macOS only. */

@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { bindPaperEditor, type PaperEditor } from "../markdown/editor";
-import { DEFAULT_SETTINGS, type AssistantMode } from "../settings";
+import { DEFAULT_SETTINGS, type AppSettings, type AssistantMode } from "../settings";
 import { bindTextPanel, type TextPanel } from "../textPanel";
 import { createAssistant } from "./assistant";
-import type { AssistantAnswer, AssistantPort, AssistantRequest } from "./assistantPort";
+import type { AssistantAnswer, AssistantPort, AssistantRequest, Choice } from "./assistantPort";
 import { bindAssistantPanel } from "./panel";
 
 let mode: AssistantMode;
+let choice: Pick<AppSettings, "assistantModel" | "assistantEffort">;
 let style: string;
 let editor: PaperEditor;
 let root: HTMLElement;
@@ -21,7 +22,7 @@ const suggestions = reply({ note: "Etwas lang.", suggestions: [{ text: "Kurz.", 
 
 function assistant() {
   const port = {
-    ask: vi.fn((_access: string, request: AssistantRequest) => answer(request)),
+    ask: vi.fn((_access: string, request: AssistantRequest, _choice: Choice) => answer(request)),
     cancel,
     readStyle: async () => style,
     writeStyle: async (text: string, expected: string) => {
@@ -35,7 +36,7 @@ function assistant() {
       editor,
       panel: bindAssistantPanel(textPanel),
       port: port as unknown as AssistantPort,
-      settings: { get: () => ({ ...DEFAULT_SETTINGS, assistant: mode }) },
+      settings: { get: () => ({ ...DEFAULT_SETTINGS, ...choice, assistant: mode }) },
       openSettings,
       openUrl: () => undefined,
     }),
@@ -60,6 +61,7 @@ beforeEach(() => {
   editor.setDocument("Anfang.\n\nEin langer Satz.\n\nEnde.");
   editor.setCaretOffset(12);
   mode = "subscription";
+  choice = { assistantModel: "", assistantEffort: "" };
   style = "# Mein Stil\n";
   answer = suggestions;
 });
@@ -299,6 +301,20 @@ it("learns from the whole document and offers setup when signed out", async () =
 
   answer = () => Promise.reject({ kind: "signedOut" });
   await learn();
+  press("Einrichten");
+  expect(openSettings).toHaveBeenCalledOnce();
+});
+
+it("sends the chosen model and effort along, and offers the settings when OpenAI rejects them", async () => {
+  const { improve, port } = assistant();
+  await improve();
+  expect(port.ask.mock.calls[0][2]).toEqual({ model: null, effort: null });
+
+  choice = { assistantModel: "gpt-big", assistantEffort: "xhigh" };
+  answer = () => Promise.reject({ kind: "model" });
+  await improve();
+  expect(port.ask.mock.calls[1][2]).toEqual({ model: "gpt-big", effort: "xhigh" });
+  expect(root.textContent).toContain("OpenAI lehnt das Modell oder den Denkaufwand ab.");
   press("Einrichten");
   expect(openSettings).toHaveBeenCalledOnce();
 });

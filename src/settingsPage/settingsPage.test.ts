@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { expect, it } from "vitest";
-import type { AssistantAccount } from "../assistant/account";
+import { expect, it, vi } from "vitest";
+import type { AccountStatus, AssistantAccount } from "../assistant/account";
+import type { AssistantPort, Model } from "../assistant/assistantPort";
 import { DEFAULT_SETTINGS, type SettingsBinding } from "../settings";
 import type { UpdateController } from "../updates/updateController";
 import type { UpdateStatus } from "../updates/updateStatus";
@@ -8,8 +9,10 @@ import { installSettingsPage } from ".";
 import { ASSISTANT_SECTION } from "./assistantSection";
 import { UPDATES_SECTION } from "./updatesSection";
 
-it("shows update progress without emptying the API key that is being typed", () => {
+function install(accountStatus: AccountStatus) {
   const root = document.createElement("div");
+  const models = vi.fn(async (): Promise<Model[]> => []);
+  let accountChanged = (): void => undefined;
   let status: UpdateStatus = { kind: "idle" };
   let report = (_status: UpdateStatus): void => undefined;
   const page = installSettingsPage({
@@ -26,11 +29,13 @@ it("shows update progress without emptying the API key that is being typed", () 
       },
     } as unknown as UpdateController,
     account: {
-      status: () => "signedOut",
+      status: () => accountStatus,
       problem: () => undefined,
-      onChange: () => undefined,
+      onChange: (listener: () => void) => {
+        accountChanged = listener;
+      },
     } as unknown as AssistantAccount,
-    openStyle: () => undefined,
+    port: { models } as unknown as AssistantPort,
     onClose: () => undefined,
   });
   const download = (progress: number): void => {
@@ -38,14 +43,34 @@ it("shows update progress without emptying the API key that is being typed", () 
     report(status);
   };
 
+  return { root, page, models, download, accountChanged: () => accountChanged() };
+}
+
+it("redraws without emptying the API key that is being typed", () => {
+  const { root, page, download, accountChanged } = install("signedOut");
   page.open(ASSISTANT_SECTION);
   const key = (): HTMLInputElement => root.querySelector<HTMLInputElement>('[data-focus="assistant-key"]')!;
   key().value = "sk-half";
   download(0.1);
   expect(key().value).toBe("sk-half");
+  const before = key();
+  accountChanged();
+  expect(key()).not.toBe(before);
+  expect(key().value).toBe("sk-half");
 
   page.open(UPDATES_SECTION);
   download(0.2);
   expect(root.textContent).toContain("20 %");
+  page.close();
+});
+
+it("asks Codex for its models only while the AI section is shown", () => {
+  const { page, models, accountChanged } = install("signedIn");
+  accountChanged();
+  page.open(UPDATES_SECTION);
+  accountChanged();
+  expect(models).not.toHaveBeenCalled();
+  page.open(ASSISTANT_SECTION);
+  expect(models).toHaveBeenCalledOnce();
   page.close();
 });

@@ -16,6 +16,9 @@ export type ChoiceField = {
   select: (value: string) => void;
 };
 
+/** A choice with too many options, or too long ones, to show all at once. */
+export type SelectField = Omit<ChoiceField, "kind"> & { kind: "select"; hint?: string };
+
 export type ToggleField = {
   kind: "toggle";
   id: string;
@@ -54,7 +57,7 @@ export type SecretField = {
   submit: (value: string) => void;
 };
 
-export type SettingsField = ChoiceField | ToggleField | InfoField | ActionField | SecretField;
+export type SettingsField = ChoiceField | SelectField | ToggleField | InfoField | ActionField | SecretField;
 
 export type SettingsGroup = {
   title?: string;

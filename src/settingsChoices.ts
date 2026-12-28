@@ -1,6 +1,6 @@
 import type { HighlightMode } from "./highlightMode";
 import type { Choice } from "./menu/spec";
-import type { Appearance, AppSettings, AssistantMode, DailyGoal, FontSize, HighlightColor, SettingsBinding } from "./settings";
+import type { Appearance, AppSettings, AssistantEffort, AssistantMode, DailyGoal, FontSize, HighlightColor, SettingsBinding } from "./settings";
 import type { ViewMode } from "./viewMode";
 
 export const VIEW_CHOICES: Choice<ViewMode>[] = [
@@ -50,6 +50,15 @@ export const ASSISTANT_CHOICES: Choice<AssistantMode>[] = [
   { value: "off", id: "assistant-off", text: "Aus" },
   { value: "subscription", id: "assistant-subscription", text: "ChatGPT-Abo" },
   { value: "api", id: "assistant-api", text: "API-Schlüssel" },
+];
+
+export const EFFORT_CHOICES: Choice<AssistantEffort>[] = [
+  { value: "", id: "effort-auto", text: "Automatisch" },
+  { value: "low", id: "effort-low", text: "Niedrig" },
+  { value: "medium", id: "effort-medium", text: "Mittel" },
+  { value: "high", id: "effort-high", text: "Hoch" },
+  { value: "xhigh", id: "effort-xhigh", text: "Sehr hoch" },
+  { value: "max", id: "effort-max", text: "Maximal" },
 ];
 
 /** The settings that are simply on or off. */

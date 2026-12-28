@@ -10,12 +10,18 @@ use tokio::{
     process::{Child, ChildStderr, ChildStdout, Command},
 };
 
-use super::{answer::Answer, failure::Failure};
+use super::{
+    answer::{failure_of, Answer},
+    failure::Failure,
+    model::{read_models, Choice, Effort, Model},
+};
 
 /// Settings go into files because older versions of Codex lack the matching flags.
 const CONFIG: &str = include_str!("codex.toml");
-const WEB_CONFIG: &str = include_str!("codex-web.toml");
-const WEB_PROFILE: &str = "web";
+
+const WEB_SEARCH: &str = "web_search = \"live\"\n";
+/// Checking facts and finding sources takes more thought than codex.toml allows.
+const WEB_EFFORT: Effort = Effort::Medium;
 
 /// How much of what Codex complained about last is shown to the user.
 const MAX_COMPLAINT_BYTES: usize = 500;
@@ -29,7 +35,7 @@ const PROGRAM_NAMES: [&str; 2] = ["codex.exe", "codex.cmd"];
 const PROGRAM_NAMES: [&str; 1] = ["codex"];
 
 /// Who pays for the answers.
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub enum Access {
     Subscription,
@@ -82,7 +88,6 @@ impl Codex {
         });
         fs::create_dir_all(home.join("work"))?;
         keep_file(&home.join("config.toml"), CONFIG)?;
-        keep_file(&home.join(format!("{WEB_PROFILE}.config.toml")), WEB_CONFIG)?;
         Ok(Self {
             program,
             search_path,
@@ -102,13 +107,20 @@ impl Codex {
     /// Saves the API `key`, or lets the user sign in to ChatGPT in the browser.
     pub async fn sign_in(&self, key: Option<String>) -> Result<(), Failure> {
         match key {
-            Some(key) => self.run(&["login", "--with-api-key"], &key).await,
-            None => self.run(&["login"], "").await,
-        }
+            Some(key) => self.run(&["login", "--with-api-key"], &key).await?,
+            None => self.run(&["login"], "").await?,
+        };
+        Ok(())
     }
 
     pub async fn sign_out(&self) -> Result<(), Failure> {
-        self.run(&["logout"], "").await
+        self.run(&["logout"], "").await?;
+        Ok(())
+    }
+
+    /// The models that Codex offers for `access`. Older versions cannot tell.
+    pub async fn models(&self, access: Access) -> Result<Vec<Model>, Failure> {
+        read_models(&self.run(&["debug", "models"], "").await?, access)
     }
 
     /**
@@ -116,7 +128,12 @@ impl Codex {
      * it has read everything. Dropping the returned future stops Codex, and so
      * does any attempt to do more than read and search.
      */
-    pub async fn ask(&self, request: &Request, name: &str) -> Result<Answer, Failure> {
+    pub async fn ask(
+        &self,
+        request: &Request,
+        choice: &Choice,
+        name: &str,
+    ) -> Result<Answer, Failure> {
         if self.account().await? != Account::SignedIn {
             return Err(Failure::SignedOut);
         }
@@ -126,8 +143,11 @@ impl Codex {
         command
             .args(["--skip-git-repo-check", "--output-schema"])
             .arg(&schema);
-        if request.web {
-            command.args(["--profile", WEB_PROFILE]);
+        if let Some(model) = choice.model() {
+            command.args(["--model", model]);
+        }
+        if let Some(profile) = self.keep_profile(request.web, choice.effort)? {
+            command.args(["--profile", &profile]);
         }
         command.arg("-");
         let mut child = command.spawn()?;
@@ -139,19 +159,39 @@ impl Codex {
         )?;
         let status = child.wait().await?;
         if !status.success() {
-            return Err(Failure::Other(format!(
+            return Err(failure_of(format!(
                 "Codex brach ab ({status}). {complaint}"
             )));
         }
         answer.finish(&complaint)
     }
 
-    async fn run(&self, arguments: &[&str], input: &str) -> Result<(), Failure> {
+    /**
+     * Returns the profile that lays the web search and the chosen `effort` over
+     * codex.toml, or none if that says it all. Older versions of Codex have no
+     * flag for the effort. Each combination has a file of its own, as another
+     * window may be reading one.
+     */
+    fn keep_profile(&self, web: bool, effort: Option<Effort>) -> io::Result<Option<String>> {
+        let (name, search) = match (web, effort) {
+            (false, None) => return Ok(None),
+            (false, Some(effort)) => (effort.name().to_owned(), ""),
+            (true, None) => ("web".to_owned(), WEB_SEARCH),
+            (true, Some(effort)) => (format!("web-{}", effort.name()), WEB_SEARCH),
+        };
+        let level = effort.unwrap_or(WEB_EFFORT).name();
+        let config = format!("model_reasoning_effort = \"{level}\"\n{search}");
+        keep_file(&self.home.join(format!("{name}.config.toml")), &config)?;
+        Ok(Some(name))
+    }
+
+    /// Runs one command and returns what it prints, or why it failed.
+    async fn run(&self, arguments: &[&str], input: &str) -> Result<Vec<u8>, Failure> {
         let mut child = self.command(arguments)?.spawn()?;
         feed(&mut child, input).await?;
         let output = child.wait_with_output().await?;
         if output.status.success() {
-            return Ok(());
+            return Ok(output.stdout);
         }
         let error = String::from_utf8_lossy(&output.stderr);
         Err(Failure::Other(error.trim().to_owned()))
@@ -274,12 +314,21 @@ mod tests {
     }
 
     fn ask_about(codex: &Codex, prompt: &str, web: bool) -> Result<Answer, Failure> {
+        ask_with(codex, prompt, web, &Choice::default())
+    }
+
+    fn ask_with(
+        codex: &Codex,
+        prompt: &str,
+        web: bool,
+        choice: &Choice,
+    ) -> Result<Answer, Failure> {
         let request = Request {
             prompt: prompt.into(),
             schema: serde_json::json!({}),
             web,
         };
-        tauri::async_runtime::block_on(codex.ask(&request, "main"))
+        tauri::async_runtime::block_on(codex.ask(&request, choice, "main"))
     }
 
     #[test]
@@ -296,18 +345,88 @@ mod tests {
         );
     }
 
+    /// Answers with the arguments that depend on the request, and the profile.
+    const TELL_CHOICE: &str = r#"shift 6; profile= last=
+        for word; do [ "$last" = --profile ] && profile=$(tr '\n"' ';_' <"$CODEX_HOME/$word.config.toml"); last=$word; done
+        printf '{"type":"item.completed","item":{"type":"agent_message","text":"%s|%s"}}' "$*" "$profile""#;
+
     #[test]
-    fn searches_the_web_only_when_asked_to() {
-        let (folder, codex) = codex_running(
-            r#"case "$*" in *"--profile web"*) web=yes;; *) web=no;; esac
-            printf '{"type":"item.completed","item":{"type":"agent_message","text":"%s"}}' "$web""#,
-        );
-        assert_eq!(ask(&codex, true).unwrap().text, "yes");
-        assert_eq!(ask(&codex, false).unwrap().text, "no");
+    fn leaves_the_model_to_codex_and_thinks_longer_when_it_searches_the_web() {
+        let (_folder, codex) = codex_running(TELL_CHOICE);
+        assert_eq!(ask(&codex, false).unwrap().text, "-|");
         assert_eq!(
-            fs::read_to_string(folder.path().join("codex/api/web.config.toml")).unwrap(),
-            WEB_CONFIG
+            ask(&codex, true).unwrap().text,
+            "--profile web -|model_reasoning_effort = _medium_;web_search = _live_;"
         );
+    }
+
+    #[test]
+    fn passes_the_chosen_model_and_effort_with_and_without_web_search() {
+        let (_folder, codex) = codex_running(TELL_CHOICE);
+        let choice = Choice {
+            model: Some("gpt-6.3-astra".into()),
+            effort: Some(Effort::High),
+        };
+        assert_eq!(
+            ask_with(&codex, "", false, &choice).unwrap().text,
+            "--model gpt-6.3-astra --profile high -|model_reasoning_effort = _high_;"
+        );
+        assert_eq!(
+            ask_with(&codex, "", true, &choice).unwrap().text,
+            "--model gpt-6.3-astra --profile web-high -|model_reasoning_effort = _high_;web_search = _live_;"
+        );
+    }
+
+    #[test]
+    fn leaves_the_model_to_codex_when_its_name_is_none() {
+        let (_folder, codex) = codex_running(TELL_CHOICE);
+        for name in ["--oss", "gpt 6", "gpt\"6"] {
+            let choice = Choice {
+                model: Some(name.into()),
+                effort: None,
+            };
+            assert_eq!(ask_with(&codex, "", false, &choice).unwrap().text, "-|");
+        }
+    }
+
+    #[test]
+    fn asks_codex_for_its_models_unless_it_is_too_old() {
+        let (_folder, codex) = codex_running("");
+        let models = || tauri::async_runtime::block_on(codex.models(Access::Api));
+        let command = codex.home.join("work/debug");
+        fs::write(&command, "echo 'unrecognized subcommand' >&2; exit 2").unwrap();
+        assert!(models().is_err());
+        fs::write(
+            &command,
+            r#"[ "$1" = models ] && echo '{"models":[{"slug":"gpt-6","visibility":"list","supported_in_api":true,"supported_reasoning_levels":[]}]}'"#,
+        )
+        .unwrap();
+        assert_eq!(models().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn takes_no_models_from_a_codex_that_failed() {
+        let (_folder, codex) = codex_running("");
+        fs::write(
+            codex.home.join("work/debug"),
+            r#"echo '{"models":[{"slug":"gpt-6","visibility":"list","supported_in_api":true,"supported_reasoning_levels":[]}]}'
+            echo 'no network' >&2; exit 1"#,
+        )
+        .unwrap();
+        assert_eq!(
+            tauri::async_runtime::block_on(codex.models(Access::Api)),
+            Err(Failure::Other("no network".into()))
+        );
+    }
+
+    #[test]
+    fn recognizes_a_rejected_model_that_codex_names_only_when_it_quits() {
+        for status in [0, 1] {
+            let (_folder, codex) = codex_running(&format!(
+                "echo 'ERROR: The model gpt-6 does not exist or you do not have access to it.' >&2; exit {status}"
+            ));
+            assert_eq!(ask(&codex, false), Err(Failure::Model));
+        }
     }
 
     #[test]
@@ -375,7 +494,11 @@ mod tests {
             web: false,
         };
         let answer = tauri::async_runtime::block_on(async {
-            tokio::time::timeout(Duration::from_secs(10), codex.ask(&request, "main")).await
+            tokio::time::timeout(
+                Duration::from_secs(10),
+                codex.ask(&request, &Choice::default(), "main"),
+            )
+            .await
         });
         assert_eq!(answer.expect("both sides wait").unwrap().text, "done");
     }

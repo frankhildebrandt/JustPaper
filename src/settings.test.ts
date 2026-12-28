@@ -54,6 +54,8 @@ it("keeps valid preferences from earlier versions and rejects malformed flags", 
       fontSize: "huge",
       autoInstallUpdates: "false",
       externalImages: "yes",
+      assistantModel: 5,
+      assistantEffort: "ultra",
       markdownFeatures: { table: false },
     }),
   );
@@ -63,6 +65,8 @@ it("keeps valid preferences from earlier versions and rejects malformed flags", 
     fontSize: "m",
     autoInstallUpdates: false,
     externalImages: false,
+    assistantModel: "",
+    assistantEffort: "",
   });
   expect(saved).not.toHaveProperty("parserMode");
   expect(saved).not.toHaveProperty("markdownFeatures");
