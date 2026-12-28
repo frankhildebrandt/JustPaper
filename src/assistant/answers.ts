@@ -25,14 +25,13 @@ type Lesson = { profile: string; summary: string };
  * They keep the line breaks they start with, which matter for a continuation.
  */
 export function readSuggestions(answer: AssistantAnswer, passage: string): Suggestions {
-  const { note, suggestions } = JSON.parse(answer.text) as Suggestions;
-  return {
+  return read(answer, ({ note, suggestions }: Suggestions) => ({
     note,
     suggestions: suggestions
       .map(({ text, reason }) => ({ text: toLf(text).trimEnd(), reason }))
       .filter(({ text }) => text !== "" && text.trim() !== passage.trim())
       .slice(0, MAX_SUGGESTIONS),
-  };
+  }));
 }
 
 /**
@@ -41,21 +40,31 @@ export function readSuggestions(answer: AssistantAnswer, passage: string): Sugge
  */
 export function readClaims(answer: AssistantAnswer): Claim[] {
   const found = new Set(answer.found.map(pageAddress));
-  const { claims } = JSON.parse(answer.text) as { claims: Claim[] };
-  return claims.map((claim) => {
-    const sources = claim.sources.filter(({ url }) => isWebAddress(url) && found.has(pageAddress(url)));
-    return sources.length > 0
-      ? { ...claim, sources }
-      : { ...claim, sources, verdict: "unclear", explanation: "Dazu fand die Suche keine nachprüfbare Quelle." };
-  });
+  return read(answer, ({ claims }: { claims: Claim[] }) => claims.map((claim) => withFoundSources(claim, found)));
+}
+
+function withFoundSources(claim: Claim, found: ReadonlySet<string>): Claim {
+  const sources = claim.sources.filter(({ url }) => isWebAddress(url) && found.has(pageAddress(url)));
+  return sources.length > 0
+    ? { ...claim, sources }
+    : { ...claim, sources, verdict: "unclear", explanation: "Dazu fand die Suche keine nachprüfbare Quelle." };
 }
 
 export function readLesson(answer: AssistantAnswer): Lesson {
-  const lesson = JSON.parse(answer.text) as Lesson;
-  if (lesson.profile.trim() === "") {
+  const { lesson, isEmpty } = read(answer, (lesson: Lesson) => ({ lesson, isEmpty: lesson.profile.trim() === "" }));
+  if (isEmpty) {
     throw new Error("Das neue Stilprofil war leer. Dein bisheriges bleibt unverändert.");
   }
   return lesson;
+}
+
+/** Takes what `pick` needs out of the answer; whatever it stumbles over makes the answer unreadable. */
+function read<A, T>(answer: AssistantAnswer, pick: (content: A) => T): T {
+  try {
+    return pick(JSON.parse(answer.text) as A);
+  } catch {
+    throw new Error("Die KI hat unverständlich geantwortet. Versuch es noch einmal.");
+  }
 }
 
 function isWebAddress(url: string): boolean {
