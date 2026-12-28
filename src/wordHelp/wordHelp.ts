@@ -19,7 +19,7 @@ export type WordEditor = Pick<
  */
 export type WordTarget = SourceRange & { queries: readonly string[]; startsSentence?: boolean };
 
-export type WordHelper = {
+type WordHelper = {
   title: string;
   target: (editor: WordEditor) => WordTarget;
   load: (query: string, language: Language, withCrude: boolean, target: WordTarget) => Promise<WordResults>;

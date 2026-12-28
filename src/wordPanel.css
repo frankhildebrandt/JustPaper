@@ -13,6 +13,10 @@
 
 .word-panel-query {
   flex: 0 1 16em;
+}
+
+.word-panel-query,
+.rhyme-input {
   min-width: 8em;
   padding: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
@@ -57,7 +61,7 @@
 
 .text-panel .word-panel-other[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Long words break before they make the panel scroll sideways. */
@@ -70,7 +74,7 @@
 .word-panel-effect,
 .word-panel-note {
   margin: 0 0 8px;
-  color: color-mix(in srgb, var(--ink) 68%, transparent);
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
@@ -98,7 +102,7 @@
 .word-panel-group-title {
   flex: 1 0 100%;
   margin: 0;
-  color: color-mix(in srgb, var(--ink) 68%, transparent);
+  color: var(--ink-soft);
   font-size: 11px;
   font-weight: 700;
 }
@@ -117,7 +121,7 @@
 }
 
 .text-panel .word-panel-label {
-  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  color: var(--ink-soft);
   font-family: var(--ui-font);
   font-size: 11px;
 }

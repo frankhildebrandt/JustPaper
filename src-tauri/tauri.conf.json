@@ -72,6 +72,8 @@
     "category": "Productivity",
     "resources": {
       "HyprTools.json": "HyprTools.json",
+      "../LICENSE": "LICENSE.txt",
+      "../licenses/CourierPrime.txt": "CourierPrimeLicense.txt",
       "../src/rhymes/data/SOURCES.md": "RhymeSources.md",
       "../src/synonyms/data/SOURCES.md": "SynonymSources.md"
     },

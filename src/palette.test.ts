@@ -19,7 +19,7 @@ function mount() {
   root.append(input, results);
   document.body.append(editor, root);
   editor.focus();
-  const palette = bindPalette(root, input, results);
+  const palette = bindPalette(root, input, results, () => editor.focus());
   onTestFinished(palette.disconnect);
   const key = (key: string) =>
     input.dispatchEvent(new KeyboardEvent("keydown", { key }));
@@ -77,6 +77,23 @@ it("never selects an item from another command when an earlier Enter is still pe
   expect(palette.results.textContent).toBe("other project");
   palette.key("Escape");
   expect(palette.root.hidden).toBe(true);
+});
+
+it("returns the focus to the button that opened it, or to the text when that is gone or had no focus", () => {
+  const palette = mount();
+  const button = document.createElement("button");
+  document.body.append(button);
+  const focusAfterEscape = (whileOpen?: () => void): Element | null => {
+    palette.open(options(() => []));
+    whileOpen?.();
+    palette.key("Escape");
+    return document.activeElement;
+  };
+  button.focus();
+  expect(focusAfterEscape()).toBe(button);
+  expect(focusAfterEscape(() => button.remove())).toBe(palette.editor);
+  palette.editor.blur();
+  expect(focusAfterEscape()).toBe(palette.editor);
 });
 
 it("waits for the initial results on Enter and leaves failed loads unselectable", async () => {

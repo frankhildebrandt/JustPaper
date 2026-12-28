@@ -1,18 +1,24 @@
 mod answer;
 mod codex;
+mod documents;
 mod failure;
+pub mod instructions;
+mod model;
 pub mod style;
 
 use std::{collections::HashMap, future::Future, sync::Mutex, time::Duration};
 
-use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, State, WebviewWindow, Window, WindowEvent};
 use tokio::{sync::oneshot, time};
 
 use answer::Answer;
 use codex::{Access, Account, Codex, Request};
 use failure::Failure;
+use model::{Choice, Model};
 
-const TIME_LIMIT: Duration = Duration::from_secs(300);
+const TIME_LIMIT: Duration = Duration::from_secs(600);
+/// Codex may refresh its list online, but nobody waits for that.
+const MODELS_TIME_LIMIT: Duration = Duration::from_secs(20);
 
 /// The running request of each window. Dropping a sender cancels its request.
 #[derive(Default)]
@@ -42,16 +48,24 @@ impl Requests {
     }
 }
 
+/// Ends the request of a window that is gone, as nobody waits for its answer.
+pub fn cancel_closed<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
+    if let WindowEvent::Destroyed = event {
+        window.state::<Requests>().cancel(window.label());
+    }
+}
+
 #[tauri::command]
 pub async fn assistant_ask(
     window: WebviewWindow,
     requests: State<'_, Requests>,
     access: Access,
+    choice: Choice,
     request: Request,
 ) -> Result<Answer, Failure> {
     let codex = codex(window.app_handle(), access)?;
     let name = window.label();
-    requests.run(name, codex.ask(&request, name)).await
+    requests.run(name, codex.ask(&request, &choice, name)).await
 }
 
 #[tauri::command]
@@ -66,6 +80,13 @@ pub async fn assistant_account(app: AppHandle, access: Access) -> Result<Account
         Err(Failure::Missing) => Ok(Account::Missing),
         Err(failure) => Err(failure),
     }
+}
+
+/// The models to choose from. Only the settings ask for them.
+#[tauri::command]
+pub async fn assistant_models(app: AppHandle, access: Access) -> Result<Vec<Model>, Failure> {
+    let codex = codex(&app, access)?;
+    time::timeout(MODELS_TIME_LIMIT, codex.models(access)).await?
 }
 
 #[tauri::command]
@@ -114,6 +135,32 @@ mod tests {
             );
             assert_eq!((cancelled, other), (Err(Failure::Cancelled), Ok(())));
             assert_eq!(requests.run("main", ready(Ok(1))).await, Ok(1));
+        });
+    }
+
+    #[test]
+    fn a_closed_window_ends_its_own_request_only() {
+        let app = tauri::test::mock_app();
+        app.manage(Requests::default());
+        let webview = tauri::WebviewWindowBuilder::new(&app, "paper-1", Default::default())
+            .build()
+            .unwrap();
+        let window = webview.as_ref().window();
+        let requests = app.state::<Requests>();
+        tauri::async_runtime::block_on(async {
+            let (closed, other, ()) = tokio::join!(
+                time::timeout(
+                    Duration::from_secs(1),
+                    requests.run("paper-1", pending::<Result<(), _>>())
+                ),
+                requests.run("main", async {
+                    tokio::task::yield_now().await;
+                    Ok(())
+                }),
+                async { cancel_closed(&window, &WindowEvent::Destroyed) },
+            );
+            assert_eq!(closed.expect("still running"), Err(Failure::Cancelled));
+            assert_eq!(other, Ok(()));
         });
     }
 }

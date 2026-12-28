@@ -5,8 +5,6 @@ import type { PaletteBinding, PaletteItem } from "./palette";
 import { countWords } from "./writing/words";
 import { wordCountLabel } from "./writing/textSize";
 
-const INDENT = "\u2003";
-
 /**
  * Lists the headings of `text`, indented by level, with the words of each
  * section including its subsections.
@@ -18,7 +16,8 @@ export function outlineItems(text: string, headings: readonly SectionHeading[]):
     const [line] = text.slice(from).split("\n", 1);
     return {
       id: String(from),
-      title: INDENT.repeat(level - top) + line.replace(/^[#=]+\s*/, ""),
+      depth: level - top,
+      title: line.replace(/^[#=]+\s*/, ""),
       detail: wordCountLabel(countWords(text.slice(from + line.length, next?.from))),
     };
   });

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["nsis"],
+    "fileAssociations": [
+      {
+        "name": "Markdown",
+        "ext": ["md", "markdown"],
+        "mimeType": "text/markdown",
+        "role": "Editor"
+      },
+      {
+        "name": "Typst",
+        "ext": ["typ"],
+        "role": "Editor"
+      }
+    ]
+  }
+}

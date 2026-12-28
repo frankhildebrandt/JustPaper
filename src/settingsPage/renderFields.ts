@@ -1,5 +1,5 @@
 import { button, el } from "../dom";
-import type { ActionField, ChoiceField, InfoField, SecretField, SettingsField, ToggleField } from "./fields";
+import type { ActionField, ChoiceField, InfoField, SecretField, SelectField, SettingsField, ToggleField } from "./fields";
 
 /**
  * Renders one settings row for `field`.
@@ -8,6 +8,8 @@ export function renderField(field: SettingsField): HTMLElement {
   switch (field.kind) {
     case "choice":
       return renderChoice(field);
+    case "select":
+      return renderSelect(field);
     case "toggle":
       return renderToggle(field);
     case "info":
@@ -64,6 +66,17 @@ function renderChoice(field: ChoiceField): HTMLElement {
   ]);
 }
 
+function renderSelect(field: SelectField): HTMLElement {
+  const select = el(
+    "select",
+    { className: "settings-select", attrs: { "data-focus": field.id } },
+    field.options.map(({ value, text }) => el("option", { text, attrs: { value } })),
+  );
+  select.value = field.current;
+  select.addEventListener("change", () => field.select(select.value));
+  return el("label", { className: "settings-row" }, [labelBlock(field.label, field.hint), select]);
+}
+
 /**
  * Renders a switch; the whole row is its label, so clicking anywhere toggles.
  */
@@ -92,6 +105,13 @@ function renderAction(field: ActionField): HTMLElement {
   action.disabled = field.disabled === true;
   return el("div", { className: "settings-row", attrs: { "aria-live": "polite" } }, [
     labelBlock(field.label, field.hint),
+    ...(field.other === undefined ? [action] : [besideOther(field.id, field.other, action)]),
+  ]);
+}
+
+function besideOther(id: string, { buttonText, run }: NonNullable<ActionField["other"]>, action: HTMLElement): HTMLElement {
+  return el("span", { className: "settings-buttons" }, [
+    button(`${id}:other`, { className: "settings-button", text: buttonText }, run),
     action,
   ]);
 }

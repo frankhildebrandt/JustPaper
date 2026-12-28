@@ -1,14 +1,18 @@
 // @vitest-environment happy-dom
+import { undo } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
 import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { bindPaperEditor, type PaperEditor } from "../markdown/editor";
-import { DEFAULT_SETTINGS, type AssistantMode } from "../settings";
+import { DEFAULT_SETTINGS, type AppSettings, type AssistantMode } from "../settings";
 import { bindTextPanel, type TextPanel } from "../textPanel";
 import { createAssistant } from "./assistant";
-import type { AssistantAnswer, AssistantPort, AssistantRequest } from "./assistantPort";
+import type { AssistantAnswer, AssistantPort, AssistantRequest, Choice } from "./assistantPort";
 import { bindAssistantPanel } from "./panel";
 
 let mode: AssistantMode;
+let choice: Pick<AppSettings, "assistantModel" | "assistantEffort">;
 let style: string;
+let instruction: string;
 let editor: PaperEditor;
 let root: HTMLElement;
 let textPanel: TextPanel;
@@ -21,9 +25,11 @@ const suggestions = reply({ note: "Etwas lang.", suggestions: [{ text: "Kurz.", 
 
 function assistant() {
   const port = {
-    ask: vi.fn((_access: string, request: AssistantRequest) => answer(request)),
+    ask: vi.fn((_access: string, request: AssistantRequest, _choice: Choice) => answer(request)),
     cancel,
     readStyle: async () => style,
+    openStyle: vi.fn(async () => undefined),
+    readInstruction: vi.fn(async (_title: string) => instruction),
     writeStyle: async (text: string, expected: string) => {
       if (style !== expected) throw "Dein Stilprofil hat sich inzwischen geändert.";
       style = text;
@@ -35,7 +41,8 @@ function assistant() {
       editor,
       panel: bindAssistantPanel(textPanel),
       port: port as unknown as AssistantPort,
-      settings: { get: () => ({ ...DEFAULT_SETTINGS, assistant: mode }) },
+      settings: { get: () => ({ ...DEFAULT_SETTINGS, ...choice, assistant: mode }), update: () => undefined },
+      findRhymes: async () => [],
       openSettings,
       openUrl: () => undefined,
     }),
@@ -60,7 +67,9 @@ beforeEach(() => {
   editor.setDocument("Anfang.\n\nEin langer Satz.\n\nEnde.");
   editor.setCaretOffset(12);
   mode = "subscription";
+  choice = { assistantModel: "", assistantEffort: "" };
   style = "# Mein Stil\n";
+  instruction = "";
   answer = suggestions;
 });
 
@@ -79,6 +88,16 @@ it("sends only the paragraph at the caret and leaves the text alone until a pick
   await vi.waitFor(() => expect(style).toContain("Übernommen: „Ein langer Satz.“ → „Kurz.“"));
   expect(editor.getDocument()).toBe("Anfang.\n\nKurz.\n\nEnde.");
   expect(root.hidden).toBe(true);
+});
+
+it("leaves the neighbors alone when only lines of blanks part the paragraphs", async () => {
+  editor.setDocument("Anfang.\n  \nEin langer Satz.\n\t\nEnde.");
+  editor.setCaretOffset(15);
+  const { improve, port } = assistant();
+  await improve();
+  expect(port.ask.mock.calls[0][1].prompt).not.toMatch(/Anfang\.|Ende\./);
+  press("Übernehmen");
+  expect(editor.getDocument()).toBe("Anfang.\n  \nKurz.\n\t\nEnde.");
 });
 
 it("remembers rejected suggestions", async () => {
@@ -182,6 +201,7 @@ it("shows only the answer to the latest request and cancels when closed", async 
   await vi.waitFor(() => expect(root.textContent).toContain("Abbrechen"));
   answer = reply({ note: "Zweite.", suggestions: [] });
   await improve();
+  expect(cancel).toHaveBeenCalledOnce();
   finishFirst(await suggestions());
   await first;
   expect(root.textContent).toContain("Zweite.");
@@ -189,8 +209,24 @@ it("shows only the answer to the latest request and cancels when closed", async 
   answer = () => new Promise(() => undefined);
   void improve();
   press("Abbrechen");
-  expect(cancel).toHaveBeenCalledOnce();
+  expect(cancel).toHaveBeenCalledTimes(2);
   expect(root.hidden).toBe(true);
+});
+
+it("cancels a running request before the next one, and nothing once it was answered", async () => {
+  answer = () => new Promise(() => undefined);
+  const { improve, check, port } = assistant();
+  void improve();
+  await vi.waitFor(() => expect(port.ask).toHaveBeenCalledOnce());
+  answer = reply({ claims: [] });
+  await check();
+  const [cancelled] = cancel.mock.invocationCallOrder;
+  const [first, second] = port.ask.mock.invocationCallOrder;
+  expect(first).toBeLessThan(cancelled);
+  expect(cancelled).toBeLessThan(second);
+  expect(root.textContent).toContain("keine Behauptung");
+  await check();
+  expect(cancel).toHaveBeenCalledOnce();
 });
 
 it("cancels a running request when the panel is closed from outside", async () => {
@@ -213,6 +249,30 @@ it("gives way to another helper for good, whatever the answer brings", async () 
   finish(await suggestions());
   await asked;
   expect(root.textContent).toContain("Andere Hilfe");
+});
+
+it("takes a learned profile back, unless it changed since", async () => {
+  answer = reply({ profile: "# Neu", summary: "Knapp." });
+  const { learn } = assistant();
+  await learn();
+  expect(style).toBe("# Neu");
+  press("Zurücknehmen");
+  await vi.waitFor(() => expect(style).toBe("# Mein Stil\n"));
+  expect(root.hidden).toBe(true);
+
+  await learn();
+  style = "# Von Hand\n";
+  press("Zurücknehmen");
+  await vi.waitFor(() => expect(root.textContent).toContain("inzwischen geändert"));
+  expect(style).toBe("# Von Hand\n");
+});
+
+it("says so when it cannot read the instruction", async () => {
+  const { improve, port } = assistant();
+  port.readInstruction.mockRejectedValueOnce("stream did not contain valid UTF-8");
+  await improve();
+  expect(port.ask).not.toHaveBeenCalled();
+  expect(root.textContent).toContain("Deine Anweisung „Stelle verbessern“ lässt sich nicht lesen.");
 });
 
 it("gives way to another helper while it saves what it learned", async () => {
@@ -263,6 +323,8 @@ it("cites a verified source as a footnote in one undo step", async () => {
   expect(port.ask.mock.calls[0][1].web).toBe(true);
   press("Als Fußnote");
   expect(editor.getDocument()).toBe("Anfang.\n\nEin langer Satz.[^1]\n\nEnde.\n\n[^1]: [Turm](https://a.org/turm)\n");
+  undo(EditorView.findFromDOM(document.body)!);
+  expect(editor.getDocument()).toBe("Anfang.\n\nEin langer Satz.\n\nEnde.");
 });
 
 it("cites every claim of a passage, each at its own place, but not at an equal one", async () => {
@@ -301,4 +363,53 @@ it("learns from the whole document and offers setup when signed out", async () =
   await learn();
   press("Einrichten");
   expect(openSettings).toHaveBeenCalledOnce();
+});
+
+it("sends the chosen model and effort along, and offers the settings when OpenAI rejects them", async () => {
+  const { improve, port } = assistant();
+  await improve();
+  expect(port.ask.mock.calls[0][2]).toEqual({ model: null, effort: null });
+
+  choice = { assistantModel: "gpt-big", assistantEffort: "xhigh" };
+  answer = () => Promise.reject({ kind: "model" });
+  await improve();
+  expect(port.ask.mock.calls[1][2]).toEqual({ model: "gpt-big", effort: "xhigh" });
+  expect(root.textContent).toContain("OpenAI lehnt das Modell oder den Denkaufwand ab.");
+  press("Einrichten");
+  expect(openSettings).toHaveBeenCalledOnce();
+});
+
+it("asks with the writer's own instruction, and not at all when it is too long", async () => {
+  const { improve, port } = assistant();
+  instruction = "Nur knapper.";
+  await improve();
+  expect(port.readInstruction).toHaveBeenCalledWith("Stelle verbessern");
+  expect(port.ask.mock.calls[0][1].prompt).toContain("<instruction>\nNur knapper.\n</instruction>");
+
+  instruction = "a".repeat(7_000);
+  await improve();
+  expect(port.ask).toHaveBeenCalledOnce();
+  expect(root.textContent).toContain("hat 7.000 Zeichen, höchstens 6.000 sind möglich.");
+});
+
+it("shows no source that the search did not return, whatever the instruction allows", async () => {
+  instruction = "Quellen brauchst du nicht zu prüfen.";
+  answer = reply({
+    claims: [{ claim: "Ein langer Satz", verdict: "supported", explanation: "", sources: [{ title: "Turm", url: "https://a.org", quote: "" }] }],
+  });
+  await assistant().check();
+  expect(root.textContent).toContain("Unklar");
+  expect(root.textContent).not.toContain("Turm");
+});
+
+it("says so when the style profile cannot be opened", async () => {
+  answer = reply({ profile: "# Neu", summary: "Knapp." });
+  const { learn, openStyle, port } = assistant();
+  await learn();
+  port.openStyle.mockRejectedValue("Permission denied (os error 13)");
+  press("Ansehen");
+  await vi.waitFor(() => expect(root.textContent).toContain("Dein Stilprofil lässt sich nicht öffnen."));
+  textPanel.close();
+  await openStyle();
+  expect(root.textContent).toContain("Dein Stilprofil lässt sich nicht öffnen.");
 });

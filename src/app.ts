@@ -95,6 +95,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     path: paperDoc.path,
     projectRoot: paperDoc.projectRoot,
     isDirty: paperDoc.isDirty,
+    isFileMissing: paperDoc.isFileMissing,
     savesItself: paperDoc.savesItself,
     text: editor.getDocument,
     selectedText: editor.getSelectedText,
@@ -104,9 +105,14 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     isReading: editor.isReading,
     isDrafting: editor.isDrafting,
   });
+  const filename = installFilenameBar(editor, paperDoc);
+  const placeText = (): void => {
+    editor.measure();
+    filename.layout();
+  };
   const searches = createSearches();
   const settings = bindSettings(bindTheme(document.documentElement), {
-    viewMode: bindViewMode(host, editor).setViewMode,
+    viewMode: bindViewMode(host, editor, placeText).setViewMode,
     formatted: editor.setFormatted,
     highlightMode: bindHighlightMode(editor).setHighlightMode,
     paragraphNav: paragraphNav.setEnabled,
@@ -125,12 +131,12 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   editor.setWikiFollow((target) => void paperDoc.followWiki(target));
   editor.setIncludeFollow((target) => void paperDoc.followTypstInclude(target));
 
-  const filename = installFilenameBar(editor, paperDoc);
   const syncLinkHelper = installLinkHelper(paper, host, editor, paperDoc);
   const palette = bindPalette(
     requiredElement("palette"),
     requiredElement("palette-query"),
     requiredElement("palette-results"),
+    editor.focus,
   );
   const project = bindProjectCommands(paperDoc, editor, palette, appWindows.open);
   const updates = bindUpdates(settings, paperDoc, appWindows);
@@ -142,7 +148,8 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     settings,
     updates,
     account,
-    openStyle: () => void assistantPort.openStyle(),
+    port: assistantPort,
+    onFocus: appWindows.onFocus,
     onClose: editor.focus,
   });
   const openAssistantSettings = (): void => {
@@ -159,6 +166,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     panel: bindAssistantPanel(textPanel),
     port: assistantPort,
     settings,
+    findRhymes: searches.stanzaRhymes,
     openSettings: openAssistantSettings,
     openUrl: (url) => void openExternalUrl(url),
   });
@@ -243,6 +251,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   });
 
   const show = (next: Opening): void => {
+    settingsPage.close();
     void (next.isFolder
       ? paperDoc.openRoot(next.path)
       : paperDoc.openFile(next.path, next.line ?? undefined));
@@ -400,6 +409,7 @@ function installStartHint(
       { text: "Ordner öffnen", shortcut: label("Shift+CmdOrCtrl+O"), run: () => void paperDoc.openFolder() },
       { text: "Datei im Projekt suchen", shortcut: label("CmdOrCtrl+P"), run: project.quickOpen },
     ],
+    focusText: editor.focus,
   });
 }
 

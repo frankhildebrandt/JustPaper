@@ -10,7 +10,7 @@ import type { DocumentContent } from "./types";
 
 type FakeFile = { text: string; ino: number; mode: number; symlink?: boolean };
 
-export type FakeFileSystem = FileSystemPort & {
+type FakeFileSystem = FileSystemPort & {
   files: Map<string, FakeFile>;
   writes: string[];
   emit: (path: string) => void;

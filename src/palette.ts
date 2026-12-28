@@ -9,6 +9,8 @@ export type PaletteItem = {
   id: string;
   title: string;
   detail?: string;
+  /** How many steps to indent the item below the others. */
+  depth?: number;
   tags?: readonly string[];
   shortcut?: string;
 };
@@ -51,6 +53,7 @@ function itemRow(
 ): HTMLLIElement {
   const li = document.createElement("li");
   li.className = "palette-item";
+  li.style.setProperty("--depth", String(item.depth ?? 0));
   const title = document.createElement("span");
   title.className = "palette-item-title";
   title.textContent = item.title;
@@ -98,12 +101,14 @@ function statusRow(text: string): HTMLLIElement {
 /**
  * Binds a paper overlay that filters items from a query and picks with Enter.
  * Typing refreshes after a short pause, Escape or leaving the palette closes
- * it, and Escape returns focus to where it was before opening.
+ * it, and Escape returns focus to where it was before opening, or to the text
+ * when nothing had it or can take it anymore.
  */
 export function bindPalette(
   root: HTMLElement,
   queryInput: HTMLInputElement,
   results: HTMLElement,
+  focusText: () => void,
 ): PaletteBinding {
   let active = 0;
   let items: PaletteItem[] = [];
@@ -131,8 +136,9 @@ export function bindPalette(
     results.replaceChildren();
     const target = returnFocus;
     returnFocus = undefined;
-    if (wasOpen && restoreFocus && target?.isConnected) {
-      target.focus({ preventScroll: true });
+    if (wasOpen && restoreFocus) {
+      target?.focus({ preventScroll: true });
+      if (document.activeElement !== target) focusText();
     }
   };
 

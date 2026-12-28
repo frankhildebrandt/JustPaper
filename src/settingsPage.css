@@ -65,7 +65,7 @@
 
 .settings-nav-title {
   padding: 0 10px 10px;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -86,7 +86,7 @@
 
 .settings-nav-item[aria-current="page"] {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -122,7 +122,7 @@
   border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);
   border-radius: 50%;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
 }
 
 .settings-close::before {
@@ -151,7 +151,7 @@
 
 .settings-group-title {
   margin: 0 0 8px 2px;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   font-size: 11px;
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -194,7 +194,7 @@
 
 .settings-hint,
 .settings-value {
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
@@ -219,7 +219,7 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -228,7 +228,7 @@
   color: var(--ink);
 }
 
-.settings-segment[aria-checked="true"] {
+.settings-segment:is([aria-checked="true"], :has(:checked)) {
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 22%, transparent);
@@ -300,7 +300,7 @@
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 6px;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -311,6 +311,28 @@
 
 .settings-button:disabled {
   opacity: 0.45;
+}
+
+.settings-select {
+  flex: 0 0 auto;
+  max-width: 100%;
+  padding: 5px 26px 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  border-radius: 6px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%) right 14px center / 5px 5px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--ink-soft) 50%) right 9px center / 5px 5px no-repeat,
+    var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  appearance: none;
+}
+
+.settings-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
 }
 
 .settings-secret-entry {

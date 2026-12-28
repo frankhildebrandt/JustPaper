@@ -32,7 +32,6 @@ export const messages = {
     save: "Speichern",
     saveAs: "Speichern unter …",
     discard: "Nicht speichern",
-    cancel: "Abbrechen",
     reload: "Neu laden",
     keep: "Meine Version behalten",
   },

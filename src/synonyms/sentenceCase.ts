@@ -1,6 +1,6 @@
 import type { SourceRange } from "../highlightRange";
 import { listMarker } from "../markdown/listContinuation";
-import { lineAt, lineStart } from "../wordHelp/phrase";
+import { lineAt, lineStartAt } from "../markdown/syntax/lineBounds";
 
 /** Nothing but quotes and the like since the start of the line or the end of a sentence. */
 const SENTENCE_START = /(?:^|[.!?…:])[^\p{L}\p{N}]*$/u;
@@ -16,6 +16,6 @@ export function sentenceCase(word: string, text: string, prose: string, { from, 
 
 /** Whether a word at `from` is the first of a sentence, a line, or a list item. */
 export function startsSentence(text: string, prose: string, from: number): boolean {
-  const start = lineStart(text, from);
+  const start = lineStartAt(text, from);
   return SENTENCE_START.test(prose.slice(start + listMarker(lineAt(text, start)).length, from));
 }

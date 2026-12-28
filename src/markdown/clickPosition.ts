@@ -8,58 +8,68 @@ import {
 
 /**
  * Resolves a click to a document position using the visual row under the cursor.
- * Soft-wrap: never trust posAtCoords alone for the line — WebKit often reports
- * the next block for wrapped rows. Prefer the cm-line under the pointer, then
- * pick the offset via coordsAtPos on that line (and native caret as fallback).
+ * Where a line wraps, WebKit's `posAtCoords` often reports the next block. So the
+ * native caret comes first, which is usually accurate there, then a search in the
+ * line under the pointer, by coordinates and by glyphs. `posAtCoords` comes last.
  */
 export function posAtClick(
   view: EditorView,
   clientX: number,
   clientY: number,
 ): number | null {
-  // 1) Native caret — WKWebView soft-wrap is usually accurate here.
-  const native = posFromNativeCaretPoint(view, clientX, clientY);
-  if (native !== null) {
-    return native;
-  }
+  return (
+    posFromNativeCaretPoint(view, clientX, clientY) ??
+    posFromLineCoords(view, clientX, clientY) ??
+    posFromGlyphs(view, clientX, clientY) ??
+    posFromEditorCoords(view, clientX, clientY)
+  );
+}
 
-  // 2) cm-line under the pointer + coordsAtPos scan across its soft-wrap rows.
-  const lineRange = docLineRangeFromDom(view, clientY);
-  if (lineRange) {
-    const scanned = bestPosOnLineByCoords(
-      lineRange.from,
-      lineRange.to,
-      clientX,
-      clientY,
-      (pos) => view.coordsAtPos(pos),
-    );
-    if (scanned !== undefined) {
-      return scanned;
-    }
-  }
+/**
+ * Scans all soft-wrap rows of the line under the pointer with `coordsAtPos`.
+ */
+function posFromLineCoords(
+  view: EditorView,
+  clientX: number,
+  clientY: number,
+): number | undefined {
+  const line = docLineRangeFromDom(view, clientY);
+  return line
+    ? bestPosOnLineByCoords(line.from, line.to, clientX, clientY, (pos) => view.coordsAtPos(pos))
+    : undefined;
+}
 
-  // 3) Glyph getClientRects mapping inside the cm-line.
+/**
+ * Maps the glyph under the pointer into the document, or returns null when its
+ * node has no place there.
+ */
+function posFromGlyphs(
+  view: EditorView,
+  clientX: number,
+  clientY: number,
+): number | null {
   const lineEl = cmLineAtClientY(view.contentDOM, clientY);
-  if (lineEl) {
-    const domPos = domPosFromGlyphPoint(lineEl, clientX, clientY);
-    if (domPos) {
-      try {
-        return view.posAtDOM(domPos.node, domPos.offset);
-      } catch {
-        // Fall through.
-      }
-    }
+  const domPos = lineEl && domPosFromGlyphPoint(lineEl, clientX, clientY);
+  if (!domPos) {
+    return null;
   }
+  try {
+    return view.posAtDOM(domPos.node, domPos.offset);
+  } catch {
+    return null;
+  }
+}
 
-  // 4) posAtCoords only when it visually matches the click (no imprecise fallback).
-  const rough = view.posAtCoords({ x: clientX, y: clientY });
-  if (rough !== null) {
-    const box = view.coordsAtPos(rough);
-    if (clickPosMatchesPoint(clientX, clientY, box, 40, 120)) {
-      return rough;
-    }
-  }
-  return null;
+/**
+ * CodeMirror's own guess, rejected when far from the click.
+ */
+function posFromEditorCoords(
+  view: EditorView,
+  clientX: number,
+  clientY: number,
+): number | null {
+  const pos = view.posAtCoords({ x: clientX, y: clientY });
+  return pos !== null && clickPosMatchesPoint(clientX, clientY, view.coordsAtPos(pos), 40, 120) ? pos : null;
 }
 
 /**

@@ -18,8 +18,14 @@ type ViewModeSurface = Pick<
 /**
  * Keeps the caret line centered in typewriter mode. Source code and reading
  * always use the normal layout, where the text starts at the top.
+ * `onLayoutChange` runs whenever the text has moved to its other place, which
+ * changes no size and thus tells no observer.
  */
-export function bindViewMode(root: HTMLElement, editor: ViewModeSurface): ViewModeBinding {
+export function bindViewMode(
+  root: HTMLElement,
+  editor: ViewModeSurface,
+  onLayoutChange: () => void,
+): ViewModeBinding {
   let mode: ViewMode = "normal";
   let unbindTypewriter: (() => void) | undefined;
 
@@ -29,6 +35,7 @@ export function bindViewMode(root: HTMLElement, editor: ViewModeSurface): ViewMo
       return;
     }
     root.classList.toggle(TYPEWRITER_CLASS, centered);
+    onLayoutChange();
     unbindTypewriter?.();
     unbindTypewriter = centered ? bindTypewriterScroll(editor.typewriterTarget) : undefined;
   };

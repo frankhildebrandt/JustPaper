@@ -8,10 +8,10 @@ it("indents chapters by level and counts the words of their subsections", () => 
     { from: text.indexOf("###"), level: 3 },
     { from: text.indexOf("## Ende"), level: 2 },
   ];
-  expect(outlineItems(text, headings).map(({ title, detail }) => [title, detail])).toEqual([
-    ["Eins", "4 Wörter"],
-    ["\u2003Szene", "1 Wort"],
-    ["Ende", "0 Wörter"],
+  expect(outlineItems(text, headings).map(({ title, detail, depth }) => [title, detail, depth])).toEqual([
+    ["Eins", "4 Wörter", 0],
+    ["Szene", "1 Wort", 1],
+    ["Ende", "0 Wörter", 0],
   ]);
   expect(outlineItems("ohne", [])).toEqual([]);
 });

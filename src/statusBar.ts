@@ -14,6 +14,7 @@ type StatusSource = {
   projectRoot: () => string | null;
   isDirty: () => boolean;
   savesItself: () => boolean;
+  isFileMissing: () => boolean;
   text: () => string;
   selectedText: () => string;
   caret: () => CaretPosition;
@@ -68,7 +69,7 @@ export function bindStatusBar(root: HTMLElement, source: StatusSource): StatusBa
     }
     const file = source.path();
     path.textContent = location(file, source.projectRoot());
-    saved.textContent = saveState(file, source.isDirty(), source.savesItself());
+    saved.textContent = saveState(file, source.isDirty(), source.savesItself(), source.isFileMissing());
     path.title = file ?? "";
     draft.textContent = source.isDrafting() && source.kind() !== "code" ? "Entwurf" : "";
     const { line, column } = source.caret();
@@ -107,9 +108,17 @@ export function location(path: string | null, root: string | null): string {
   return path?.replace(HOME_FOLDER, "~") ?? (root === null ? "" : baseName(root));
 }
 
-export function saveState(path: string | null, isDirty: boolean, savesItself: boolean): string {
+export function saveState(
+  path: string | null,
+  isDirty: boolean,
+  savesItself: boolean,
+  isFileMissing: boolean,
+): string {
   if (path === null) {
     return isDirty ? "Nicht gespeichert" : "Neues Dokument";
+  }
+  if (isFileMissing) {
+    return "Datei fehlt";
   }
   if (!savesItself) {
     return "Nicht gespeichert";

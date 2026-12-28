@@ -27,13 +27,14 @@ function mount(marked: string, texts: string[], { path = "rede.md", mode = "subs
     text: JSON.stringify({ note: "Es geht nach vorn.", suggestions }),
     found: [],
   }));
-  const port = { ask, cancel: vi.fn(), readStyle: async () => style, writeStyle: async (text: string) => void (style = text) };
+  const port = { ask, cancel: vi.fn(), readStyle: async () => style, readInstruction: async () => "", writeStyle: async (text: string) => void (style = text) };
   const openSettings = vi.fn();
   const { continueText } = createAssistant({
     editor,
     panel: bindAssistantPanel(bindTextPanel(root, () => undefined)),
     port: port as unknown as AssistantPort,
-    settings: { get: () => ({ ...DEFAULT_SETTINGS, assistant: mode }) },
+    settings: { get: () => ({ ...DEFAULT_SETTINGS, assistant: mode }), update: () => undefined },
+    findRhymes: async () => [],
     openSettings,
     openUrl: () => undefined,
   });

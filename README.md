@@ -37,14 +37,39 @@ The status line counts words and estimates the speaking time, for the selection 
 
 ## An editor at your side
 
-The **Lektorat** menu asks an AI about the selected passage, or the paragraph at the caret. It suggests and explains; the text changes only when you pick something. **↑** and **↓** walk through the answer, **↩** picks, **Esc** closes.
+The **Lektorat** menu asks an AI about your text. It suggests and explains; the text changes only when you pick something. **↑** and **↓** walk through the answer, **↩** picks, **Esc** closes.
 
-- **Improve a passage:** up to three versions in your own voice, for speeches, lyrics, and prose.
-- **Suggest a continuation:** up to three short ways to go on at the caret, each in another direction: a few sentences, or lines that take up the rhyme scheme and rhythm of the stanza. Where a fact is missing, the AI is told to leave a gap such as `[Zahl]` instead of inventing one.
-- **Check facts, find sources:** a web search on demand. JustPaper drops every source that the search did not really return, and calls a claim unclear if none is left. Pick a source to add it as a footnote.
-- **Learn your style:** from a text you choose and from the suggestions you take or reject. What it learns is a Markdown file, *Mein Stil*, which you can read, change, and empty.
+- **Stelle verbessern** offers up to three versions of a passage in your own voice, for speeches, lyrics, and prose.
+- **Fortsetzung vorschlagen** offers up to three short ways to go on at the caret, each in another direction: a few sentences, or lines that take up the rhyme scheme and rhythm of the stanza. Where a fact is missing, the AI is told to leave a gap such as `[Zahl]` instead of inventing one.
+- **In Reime bringen …** offers up to three rhyming versions of a passage.
+  - A short form asks first for a topic if you like, the rhyme scheme (automatic, a usual one such as ABAB, or up to 16 letters of your own, where AB goes on as ABAB), inner rhymes, how many syllables rhyme, and the purity: only pure rhymes (**Nur reine**), rough ones too (**Auch unreine**), or also words that only share the vowels (**Auch Vokalreime**). It remembers your choices, except for the topic.
+  - JustPaper itself then colors the rhymes it finds in each version and counts the syllables per line, offline. A rhyme without a color need not be a bad one: rare words may be missing in the word lists.
+- **Fakten prüfen** and **Quellen suchen** search the web on demand. JustPaper drops every source that the search did not really return, and calls a claim unclear if none is left. Pick a source to add it as a footnote.
+- **Aus diesem Text meinen Stil lernen** keeps what it learns in a Markdown file, *Mein Stil*, which you can read, change, and empty with **Stilprofil öffnen**. The suggestions you take or reject are noted there as well.
 
-It is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`). JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps. The selected passage goes to OpenAI, or the paragraph at the caret if nothing is selected. For a continuation it is the text around the caret, or around the end of the selection: at most 6,000 characters in front of it and 1,000 behind. For learning your style it is the selection or else the whole text. Your style profile goes along only when you improve a passage, ask for a continuation, or let it learn.
+### What goes to OpenAI
+
+Your text is sent only when you ask for it with one of these commands:
+
+| Command | Your text | Style profile |
+| --- | --- | --- |
+| **Stelle verbessern** | the selection, or the paragraph at the caret; at most 6,000 characters | yes |
+| **Fortsetzung vorschlagen** | the text around the caret, or around the end of the selection; at most 6,000 characters in front of it and 1,000 behind | yes |
+| **In Reime bringen …** | the selection, or the paragraph at the caret, or on a blank line the one above; at most 6,000 characters, with the topic and the choices from the form | yes |
+| **Fakten prüfen**, **Quellen suchen** | the selection, or the paragraph at the caret; at most 6,000 characters | no |
+| **Aus diesem Text meinen Stil lernen** | the selection, or else the whole text; at most 60,000 characters | yes |
+
+The instruction for the command always goes along, your own version as well. If a passage is too long, JustPaper sends nothing and asks you to select less.
+
+### Your own instructions
+
+You can rewrite what each command asks for, under **Settings → KI → Anweisungen**. **Bearbeiten** opens the German instruction as a Markdown file, and **Zurücksetzen** brings the built-in one back. Your own version may have up to 6,000 characters and gets no improvements from later versions of JustPaper. The rules that keep answers readable and sources checked stay fixed.
+
+### Account and model
+
+The AI is off until you choose an account under **Settings → KI**: your ChatGPT plan or an OpenAI API key. Both need [Codex](https://github.com/openai/codex) (`brew install codex`); 0.147.0 is the oldest version tested so far. JustPaper gives Codex a folder of its own, so your Codex settings and sign-in stay untouched, and turns off its access to the shell, files, and connected apps.
+
+Once you are signed in, you can pick the model and how long it thinks. More thought takes longer and counts more against the usage limit of your plan or your API credit. **Automatisch** leaves both to Codex and JustPaper.
 
 ## Files
 
@@ -121,7 +146,7 @@ On macOS, `make install` builds the app and copies it to `/Applications`.
 
 Copyright (C) 2026 Frank Hildebrandt.
 
-JustPaper is **AGPLv3**. Bundled libraries are compatible (MIT, Apache-2.0, Unlicense, SIL OFL-1.1 for Courier Prime). See [LICENSE](LICENSE).
+JustPaper is **AGPLv3**. Bundled libraries are compatible (MIT, Apache-2.0, Unlicense, SIL OFL-1.1 for Courier Prime). See [LICENSE](LICENSE) and the [license of Courier Prime](licenses/CourierPrime.txt).
 
 The rhyme lists build on [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) (BSD style), and [german-wordlist](https://github.com/enz/german-wordlist) (CC0), and are licensed under CC BY-SA 4.0. All sources and notices: [`src/rhymes/data/SOURCES.md`](src/rhymes/data/SOURCES.md).
 

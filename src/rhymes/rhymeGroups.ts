@@ -26,7 +26,7 @@ type Pair<Word> = { words: readonly [Word, Word]; rank: number; end: number };
 /** The founders decide what fits in; `start` is where the first rhyme is complete. */
 type Group<Word> = { founders: readonly Word[]; start: number };
 
-export type RhymingWord<Word> = { word: Word; isRough: boolean };
+type RhymingWord<Word> = { word: Word; isRough: boolean };
 
 /**
  * Sorts the words of a stanza, given in reading order, into groups that rhyme.

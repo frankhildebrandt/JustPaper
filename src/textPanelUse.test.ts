@@ -3,6 +3,7 @@ import { openSearchPanel, searchPanelOpen } from "@codemirror/search";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Assistant } from "./assistant/assistant";
 import { harness, openFile } from "./document/harness.testkit";
+import { el } from "./dom";
 import { mountEditor } from "./markdown/editor.testkit";
 import { bindTextPanel } from "./textPanel";
 import { closePanelWithText, panelCommands } from "./textPanelUse";
@@ -77,20 +78,34 @@ it("leaves Escape to the link helper", async () => {
   expect(panel.isOpen()).toBe(true);
 });
 
+it("shows new content from its top and scrolls only for the arrow keys", async () => {
+  const { panel } = await mount();
+  const buttons = ["Eins", "Zwei"].map((text) => el("button", { text }));
+  const focused = buttons.map((node) => vi.spyOn(node, "focus"));
+  const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+  panel.area("Andere", () => {}).show([], buttons);
+  expect(focused[0]).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  expect(document.activeElement).toBe(buttons[0]);
+  expect(scrolled).not.toHaveBeenCalled();
+  buttons[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  expect(focused[1]).toHaveBeenCalledExactlyOnceWith();
+  expect(scrolled).toHaveBeenCalledOnce();
+});
+
 it("opens no helper behind the settings", async () => {
   const run = vi.fn();
-  const assistant = { improve: run, continueText: run, check: run, findSources: run, learn: run } as unknown as Assistant;
+  const assistant = { improve: run, continueText: run, rhyme: run, check: run, findSources: run, learn: run } as unknown as Assistant;
   let isCovered = true;
   const commands = panelCommands({ rhymes: { open: run }, synonyms: { open: run }, assistant }, () => isCovered);
   const all = async () => {
     commands.openRhymes();
     commands.openSynonyms();
-    const { improve, continueText, check, findSources, learn } = commands.assistant;
-    await Promise.all([improve(), continueText(), check(), findSources(), learn()]);
+    const { improve, continueText, rhyme, check, findSources, learn } = commands.assistant;
+    await Promise.all([improve(), continueText(), rhyme(), check(), findSources(), learn()]);
   };
   await all();
   expect(run).not.toHaveBeenCalled();
   isCovered = false;
   await all();
-  expect(run).toHaveBeenCalledTimes(7);
+  expect(run).toHaveBeenCalledTimes(8);
 });

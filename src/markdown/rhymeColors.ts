@@ -78,6 +78,11 @@ class RhymeColors {
   }
 }
 
-function colorOf({ group, isRough }: RhymeMark): Decoration {
-  return Decoration.mark({ class: `rhyme rhyme-${group % COLORS}${isRough ? " is-rough" : ""}` });
+function colorOf(mark: RhymeMark): Decoration {
+  return Decoration.mark({ class: rhymeClass(mark) });
+}
+
+/** The class that gives a rhyming word the color of its group. */
+export function rhymeClass({ group, isRough }: RhymeMark): string {
+  return `rhyme rhyme-${group % COLORS}${isRough ? " is-rough" : ""}`;
 }

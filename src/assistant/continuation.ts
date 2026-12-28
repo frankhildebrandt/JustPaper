@@ -2,9 +2,9 @@ import type { TextChange } from "../markdown/editor";
 
 const MAX_BEFORE = 6_000;
 const MAX_AFTER = 1_000;
-/** The broken line at the cut, or only the broken word if that line is long. */
-const BROKEN_START = /^(?:[^\n]{0,3000}\n|\S*\s)/;
-const BROKEN_END = /(?:\n[^\n]{0,500}|\s\S*)$/;
+/** The broken line at the cut, only the broken word if that line is long, or a halved emoji without any blank. */
+const BROKEN_START = /^(?:[^\n]{0,3000}\n|\S*\s|[\uDC00-\uDFFF])/;
+const BROKEN_END = /(?:\n[^\n]{0,500}|\s\S*|[\uD800-\uDBFF])$/;
 
 /** What the next word follows without a space: a blank, or opening brackets, quotes, and markup. */
 const OPENING = /(?:^|[\s([{„‚¿¡])["'“‘»«›‹*_]*$/;

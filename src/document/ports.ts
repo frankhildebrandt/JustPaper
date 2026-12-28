@@ -36,7 +36,7 @@ export type FileSystemPort = {
 };
 
 export type SaveChoice = "save" | "discard" | "cancel";
-export type ConflictChoice = "reload" | "keep";
+export type ConflictChoice = "reload" | "keep" | "cancel";
 type PickKind = "document" | "typst";
 
 /**
@@ -47,6 +47,7 @@ export type DialogPort = {
   askSaveChanges: () => Promise<SaveChoice>;
   /** Asks about text whose file is gone; "save" means choosing a place for it. */
   askSaveMissing: (fileName: string) => Promise<SaveChoice>;
+  /** Asks which version wins; "cancel" leaves both as they are for now. */
   askReloadExternalChange: (fileName: string) => Promise<ConflictChoice>;
   pickFile: (kind: PickKind) => Promise<string | null>;
   pickFolder: () => Promise<string | null>;

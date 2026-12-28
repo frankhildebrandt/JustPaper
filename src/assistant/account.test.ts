@@ -52,3 +52,28 @@ it("reports a failed sign-in but not a cancelled one", async () => {
   expect(account.problem()).toBeUndefined();
   expect(account.status()).toBe("signedOut");
 });
+
+it("ignores an old answer after a switch to the API and back", async () => {
+  const { account, choose, port } = setup("off");
+  let answerFirst: (state: AccountState) => void = () => undefined;
+  port.account.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)));
+  choose("subscription");
+  choose("api");
+  choose("subscription");
+  await vi.waitFor(() => expect(account.status()).toBe("signedIn"));
+  answerFirst("signedOut");
+  await Promise.resolve();
+  expect(account.status()).toBe("signedIn");
+});
+
+it("keeps showing a sign-in that began while the account was still being checked", async () => {
+  const { account, port } = setup("api");
+  let answerFirst: (state: AccountState) => void = () => undefined;
+  port.account.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)));
+  port.signIn.mockReturnValueOnce(new Promise(() => undefined));
+  const checking = account.refresh();
+  void account.signIn("key");
+  answerFirst("signedOut");
+  await checking;
+  expect(account.status()).toBe("signingIn");
+});
