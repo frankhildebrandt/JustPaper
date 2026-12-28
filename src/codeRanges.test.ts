@@ -15,3 +15,10 @@ it("ignores unmatched inline runs across lines and protects an unclosed fence th
     { from: source.indexOf("```"), to: source.length },
   ]);
 });
+
+it("closes a tilde fence with tildes only", () => {
+  const source = "a ~~~ b\n~~~md `x`\n```\n[[inside]]\n~~~\nafter";
+  expect(codeRanges(source).map((r) => source.slice(r.from, r.to))).toEqual([
+    "~~~md `x`\n```\n[[inside]]\n~~~\n",
+  ]);
+});
