@@ -27,8 +27,9 @@ export function followRange(view: EditorView, range: SourceRange, onEdit: Edits)
 
 /** The text at the range, up to the ends of its words, so "Nacht" differs from the one in "Nacht-Zug". */
 function wordsAt({ state }: EditorView, { from, to }: SourceRange): string {
-  const line = state.doc.lineAt(from);
-  const words = wordsOf(line.text, line.from).filter((word) => word.from < to && word.to > from);
+  const lineStart = state.doc.lineAt(from).from;
+  const lines = state.sliceDoc(lineStart, state.doc.lineAt(to).to);
+  const words = wordsOf(lines, lineStart).filter((word) => word.from < to && word.to > from);
   const start = Math.min(from, words[0]?.from ?? from);
   return `${from - start} ${state.sliceDoc(start, Math.max(to, words.at(-1)?.to ?? to))}`;
 }

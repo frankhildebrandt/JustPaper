@@ -36,11 +36,12 @@ impl Answer {
         }
     }
 
-    pub fn finish(self) -> Result<Self, Failure> {
+    /// Returns the answer; without one, the failure quotes the `complaint` of Codex.
+    pub fn finish(self, complaint: &str) -> Result<Self, Failure> {
         if self.text.is_empty() {
-            return Err(Failure::Other(
-                "Codex hat nichts geantwortet. Oft hilft ein Update von Codex.".into(),
-            ));
+            return Err(Failure::Other(format!(
+                "Codex hat nichts geantwortet. Oft hilft ein Update von Codex. {complaint}"
+            )));
         }
         Ok(self)
     }
@@ -95,7 +96,7 @@ mod tests {
         for line in lines {
             answer.hear(line)?;
         }
-        answer.finish()
+        answer.finish("")
     }
 
     #[test]

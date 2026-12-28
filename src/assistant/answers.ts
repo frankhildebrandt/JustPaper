@@ -1,6 +1,6 @@
 import type { AssistantAnswer } from "./assistantPort";
 
-export type Suggestion = { text: string; reason: string };
+type Suggestion = { text: string; reason: string };
 
 export type Suggestions = { note: string; suggestions: Suggestion[] };
 

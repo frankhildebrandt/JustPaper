@@ -33,7 +33,8 @@ export type AssistantPort = {
   signIn: (access: Access, key?: string) => Promise<void>;
   signOut: (access: Access) => Promise<void>;
   readStyle: () => Promise<string>;
-  writeStyle: (text: string) => Promise<void>;
+  /** Replaces the profile; rejects if it is no longer the one that was `expected`. */
+  writeStyle: (text: string, expected: string) => Promise<void>;
   openStyle: () => Promise<void>;
 };
 
@@ -44,7 +45,7 @@ const tauriPort: AssistantPort = {
   signIn: (access, key) => invoke("assistant_sign_in", { access, key: key ?? null }),
   signOut: (access) => invoke("assistant_sign_out", { access }),
   readStyle: () => invoke("read_style"),
-  writeStyle: (text) => invoke("write_style", { text }),
+  writeStyle: (text, expected) => invoke("write_style", { text, expected }),
   openStyle: () => invoke("open_style"),
 };
 

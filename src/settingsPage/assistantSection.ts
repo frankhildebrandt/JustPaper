@@ -32,7 +32,7 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
             kind: "info",
             id: "assistant-privacy",
             label: "Was gesendet wird",
-            hint: "Nur wenn du es auslöst: die markierte Stelle oder der aktuelle Absatz, beim Lernen der ganze Text. Dazu dein Stilprofil. Empfänger ist OpenAI.",
+            hint: "Nur auf deine Anfrage sendet JustPaper Text an OpenAI. Beim Lernen ist das deine Auswahl oder, wenn nichts markiert ist, der ganze Text. Sonst ist es die Auswahl oder der aktuelle Absatz. Dein Stilprofil wird beim Verbessern und Lernen mitgesendet.",
           },
         ],
       },
@@ -53,6 +53,13 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
   };
 }
 
+/** Homebrew is at home on macOS only. */
+function installHint(): string {
+  return /Macintosh/.test(navigator.userAgent)
+    ? "Im Terminal: brew install codex"
+    : "Installiere die Codex CLI, wie OpenAI es für dein System beschreibt.";
+}
+
 /** Returns the row that gets the user from the current state to a signed-in one. */
 function accountFields(withKey: boolean, account: AssistantAccount): SettingsField[] {
   const base = { kind: "action", id: "assistant-account" } as const;
@@ -64,7 +71,7 @@ function accountFields(withKey: boolean, account: AssistantAccount): SettingsFie
         {
           ...base,
           label: "Codex fehlt noch",
-          hint: "Im Terminal: brew install codex",
+          hint: installHint(),
           buttonText: "Erneut prüfen",
           run: () => void account.refresh(),
         },
