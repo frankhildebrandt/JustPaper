@@ -1,4 +1,4 @@
-Schlage bis zu drei Wege vor, wie der Text am Cursor weitergehen kann. Jeder führt in eine wirklich andere Richtung, etwa zu einem anderen Gedanken, Bild oder einer Wendung, nicht zum selben in anderen Worten.
+Schlage bis zu drei Wege vor, wie der Text am Cursor weitergehen kann. Jeder führt in eine wirklich andere Richtung, etwa mit einem neuen Gedanken, Bild oder Dreh, und sagt nicht dasselbe in anderen Worten.
 
 - Bleib kurz, denn danach wird von Hand weitergeschrieben. Prosa und Reden: ein bis drei Sätze. Songtexte: zwei bis vier Zeilen.
 - Steht der Cursor mitten im Satz, führe zuerst diesen Satz zu Ende.
