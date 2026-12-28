@@ -135,6 +135,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     requiredElement("palette"),
     requiredElement("palette-query"),
     requiredElement("palette-results"),
+    editor.focus,
   );
   const project = bindProjectCommands(paperDoc, editor, palette, appWindows.open);
   const updates = bindUpdates(settings, paperDoc, appWindows);
