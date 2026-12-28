@@ -6,8 +6,8 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    process::{Child, Command},
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
+    process::{Child, ChildStderr, ChildStdout, Command},
 };
 
 use super::{answer::Answer, failure::Failure};
@@ -16,6 +16,9 @@ use super::{answer::Answer, failure::Failure};
 const CONFIG: &str = include_str!("codex.toml");
 const WEB_CONFIG: &str = include_str!("codex-web.toml");
 const WEB_PROFILE: &str = "web";
+
+/// How much of what Codex complained about last is shown to the user.
+const MAX_COMPLAINT_BYTES: usize = 500;
 
 /// Apps started from the Finder do not see the search path of the terminal.
 const PROGRAM_FOLDERS: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
@@ -109,8 +112,9 @@ impl Codex {
     }
 
     /**
-     * Asks one question. Dropping the returned future stops Codex, and so does
-     * any attempt to do more than read and search.
+     * Asks one question. All pipes are served at once, as Codex may talk before
+     * it has read everything. Dropping the returned future stops Codex, and so
+     * does any attempt to do more than read and search.
      */
     pub async fn ask(&self, request: &Request, name: &str) -> Result<Answer, Failure> {
         if self.account().await? != Account::SignedIn {
@@ -121,19 +125,24 @@ impl Codex {
         let mut command = self.command(&["exec", "--json", "--ephemeral", "--ignore-rules"])?;
         command
             .args(["--skip-git-repo-check", "--output-schema"])
-            .arg(&schema)
-            .stderr(Stdio::null());
+            .arg(&schema);
         if request.web {
             command.args(["--profile", WEB_PROFILE]);
         }
         command.arg("-");
         let mut child = command.spawn()?;
-        feed(&mut child, &request.prompt).await?;
-        let mut answer = Answer::default();
-        if let Some(output) = child.stdout.take() {
-            let mut lines = BufReader::new(output).lines();
-            while let Some(line) = lines.next_line().await? {
-                answer.hear(&line)?;
+        let (output, errors) = (child.stdout.take(), child.stderr.take());
+        let (answer, complaint, ()) = tokio::try_join!(
+            listen(output),
+            last_complaint(errors),
+            feed(&mut child, &request.prompt)
+        )?;
+        if answer.text.is_empty() {
+            let status = child.wait().await?;
+            if !status.success() {
+                return Err(Failure::Other(format!(
+                    "Codex brach ab ({status}). {complaint}"
+                )));
             }
         }
         answer.finish()
@@ -177,14 +186,37 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
  * Passes `input` to Codex and closes the pipe. Codex may quit before it has read
  * everything. That is no failure here, as its output or exit status tells why.
  */
-async fn feed(codex: &mut Child, input: &str) -> io::Result<()> {
+async fn feed(codex: &mut Child, input: &str) -> Result<(), Failure> {
     let Some(mut pipe) = codex.stdin.take() else {
         return Ok(());
     };
     match pipe.write_all(input.as_bytes()).await {
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-        result => result,
+        result => Ok(result?),
     }
+}
+
+/// Reads the events of `codex exec --json` up to the first one that ends the request.
+async fn listen(output: Option<ChildStdout>) -> Result<Answer, Failure> {
+    let mut answer = Answer::default();
+    if let Some(output) = output {
+        let mut lines = BufReader::new(output).lines();
+        while let Some(line) = lines.next_line().await? {
+            answer.hear(&line)?;
+        }
+    }
+    Ok(answer)
+}
+
+/// Reads everything Codex writes to stderr and keeps only the end, which tells why it quit.
+async fn last_complaint(errors: Option<ChildStderr>) -> Result<String, Failure> {
+    let mut kept = Vec::new();
+    if let Some(mut errors) = errors {
+        while errors.read_buf(&mut kept).await? > 0 {
+            kept.drain(..kept.len().saturating_sub(MAX_COMPLAINT_BYTES));
+        }
+    }
+    Ok(String::from_utf8_lossy(&kept).trim().to_owned())
 }
 
 /// Leaves a file that is up to date alone, as another window may be reading it.
@@ -213,6 +245,7 @@ fn find_program(folders: &[PathBuf]) -> Option<PathBuf> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    use std::time::Duration;
     use tempfile::{tempdir, TempDir};
 
     /**
@@ -295,6 +328,37 @@ mod tests {
             tauri::async_runtime::block_on(codex.run(&["exec"], &input)),
             Err(Failure::Other("broken settings".into()))
         );
+    }
+
+    #[test]
+    fn names_the_reason_when_codex_quits_without_an_answer() {
+        let (_folder, codex) = codex_running(
+            r#"head -c 5000 /dev/zero | tr '\0' x >&2; echo 'unknown option' >&2; exit 3"#,
+        );
+        let Err(Failure::Other(message)) = ask(&codex, false) else {
+            panic!("no failure");
+        };
+        assert!(message.contains("3). x"), "{message}");
+        assert!(message.ends_with("unknown option"), "{message}");
+        assert!(message.len() < 2 * MAX_COMPLAINT_BYTES);
+    }
+
+    #[test]
+    fn listens_while_it_passes_a_long_prompt() {
+        let (_folder, codex) = codex_running(
+            r#"head -c 1000000 /dev/zero | tr '\0' x | tee /dev/stderr; echo
+            cat >/dev/null
+            echo '{"type":"item.completed","item":{"type":"agent_message","text":"done"}}'"#,
+        );
+        let request = Request {
+            prompt: "a".repeat(LONG_INPUT_BYTES),
+            schema: serde_json::json!({}),
+            web: false,
+        };
+        let answer = tauri::async_runtime::block_on(async {
+            tokio::time::timeout(Duration::from_secs(10), codex.ask(&request, "main")).await
+        });
+        assert_eq!(answer.expect("both sides wait").unwrap().text, "done");
     }
 
     #[test]
