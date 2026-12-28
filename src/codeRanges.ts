@@ -9,7 +9,7 @@ export function codeRanges(source: string): MarkRange[] {
   const ranges: MarkRange[] = [];
   let lineStart = 0;
   while (lineStart < source.length) {
-    const fence = parseFence(source, lineStart);
+    const fence = parseFence(source, lineStart, true);
     if (fence) {
       ranges.push({ from: fence.from, to: fence.to });
       lineStart = fence.to;

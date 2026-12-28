@@ -2,7 +2,7 @@
 import { undo } from "@codemirror/commands";
 import { runScopeHandlers } from "@codemirror/view";
 import { afterEach, expect, it, vi } from "vitest";
-import { mountEditor } from "./editor.testkit";
+import { mountEditor, placeUnderPointer } from "./editor.testkit";
 import { graphicWidgetFromDomPos } from "./graphicWidgetDom";
 import { ImageWidget } from "./inlineWidgets";
 import { domPosFromGlyphPoint } from "./visualPos";
@@ -128,10 +128,27 @@ it("finds the right widget after an edit and follows a table link only on a modi
   const { node, offset } = view.domAtPos(editor.getDocument().indexOf("|Header|"));
   expect(graphicWidgetFromDomPos(node, offset)).toBe(table);
   const link = table.querySelector(".md-link")!;
+  const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true, ctrlKey: true });
+  link.dispatchEvent(press);
+  expect(press.defaultPrevented).toBe(true);
+  expect(editor.getCaretOffset()).toBe(6);
   link.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   expect(open).not.toHaveBeenCalled();
   link.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
   expect(open).toHaveBeenCalledWith("https://example.org", "_blank", "noopener,noreferrer");
+});
+
+it("follows the link under the pointer on a modified click", () => {
+  const { editor, view, parent } = mountEditor();
+  const follow = vi.fn();
+  editor.setWikiFollow(follow);
+  editor.setDocument("Text [[Notes]]", 1, true);
+  placeUnderPointer(view, "Text [[No".length);
+  const line = parent.querySelector(".cm-line")!;
+  line.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(follow).not.toHaveBeenCalled();
+  line.dispatchEvent(new MouseEvent("click", { bubbles: true, metaKey: true }));
+  expect(follow).toHaveBeenCalledExactlyOnceWith("Notes");
 });
 
 it("preserves the widget root and exposes alt text when an image fails", () => {
@@ -222,6 +239,22 @@ it("marks filler words and counts syllables in prose, but not in code or heading
   editor.setPath("main.lua");
   expect(fillers()).toEqual([]);
   expect(syllables()).toEqual([]);
+});
+
+it.each([
+  ["rede.md", "Das ist ein [Text](https://beispiel.de/eigentlich) `eigentlich` und eigentlich"],
+  ["titel.md", "Das ist ein [Text](https://beispiel.de \"eigentlich\") und eigentlich"],
+  ["rede.typ", "Das ist ein #link(\"https://beispiel.de/eigentlich\")[Text] `eigentlich` und eigentlich"],
+])("reads neither addresses nor code for writing aids in %s", (path, document) => {
+  const { editor, view, parent } = mountEditor();
+  editor.setPath(path);
+  editor.setDocument(`${document}\n\nEnde`, 3, true);
+  editor.setWritingAid("fillerWords", true);
+  editor.setWritingAid("syllables", true);
+  const fillers = parent.querySelectorAll(".style-filler");
+  expect(Array.from(fillers, (node) => node.textContent)).toEqual(["eigentlich"]);
+  expect(view.posAtDOM(fillers[0])).toBe(document.lastIndexOf("eigentlich"));
+  expect(parent.querySelector<HTMLElement>(".syllable-line")?.dataset.syllables).toBe("8");
 });
 
 it("asks the system to check spelling in prose only", () => {

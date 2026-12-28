@@ -143,7 +143,7 @@ export function createFakeFileSystem(
   return fs;
 }
 
-export type FakeDialogs = DocumentPorts["dialogs"] & {
+type FakeDialogs = DocumentPorts["dialogs"] & {
   errors: string[];
   saveChoice: SaveChoice;
   missingChoice: SaveChoice;
@@ -156,7 +156,7 @@ export type FakeDialogs = DocumentPorts["dialogs"] & {
 /**
  * Scripted dialogs that record errors and answer questions with preset choices.
  */
-export function createFakeDialogs(): FakeDialogs {
+function createFakeDialogs(): FakeDialogs {
   const dialogs: FakeDialogs = {
     errors: [],
     saveChoice: "discard",

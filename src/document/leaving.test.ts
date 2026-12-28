@@ -565,3 +565,27 @@ it("asks once when the user closes twice", async () => {
   expect(await patiently(Promise.all([first, second]))).toEqual([true, true]);
   expect(questions(h)).toBe(1);
 });
+
+describe("opening a folder that leaves the document open", () => {
+  it("asks nothing about an untitled draft", async () => {
+    const h = await harness({});
+    h.content.type("draft");
+    const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("cancel");
+    await patiently(h.doc.openRoot(FOLDER));
+    expect(ask).not.toHaveBeenCalled();
+    expect([h.doc.projectRoot(), h.doc.path(), h.content.getText()]).toEqual([FOLDER, null, "draft"]);
+  });
+
+  it("asks nothing about text that could not be saved, but asks before it is replaced", async () => {
+    const h = await opened();
+    const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges");
+    vi.spyOn(h.ports.fs, "writeText").mockRejectedValue(new Error("disk full"));
+    h.content.type("mine");
+    await patiently(h.doc.openRoot("/p"));
+    expect(ask).not.toHaveBeenCalled();
+    expect([h.doc.projectRoot(), h.doc.path(), h.content.getText()]).toEqual(["/p", PATH, "mine"]);
+    await patiently(h.doc.openRoot(FOLDER));
+    expect(ask).toHaveBeenCalledOnce();
+    expect([h.doc.projectRoot(), h.doc.path(), h.content.getText()]).toEqual(["/p", PATH, "mine"]);
+  });
+});

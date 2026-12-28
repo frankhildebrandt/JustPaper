@@ -8,7 +8,7 @@ import { switchEntries } from "./switchEntries";
 type ViewMenuDeps = {
   settings: SettingsBinding;
   editor: Pick<PaperEditor, "isReading" | "setReading">;
-  windows: boolean;
+  mac: boolean;
 };
 
 /** Picks the neighbouring font size and stops at both ends. */
@@ -24,7 +24,7 @@ function stepFontSize(settings: SettingsBinding, step: 1 | -1): void {
  * Describes the View menu. Reading mode belongs to the open window; colors
  * and other rarely changed looks live on the settings page only.
  */
-export function viewMenuSpec({ settings, editor, windows }: ViewMenuDeps): SubmenuSpec {
+export function viewMenuSpec({ settings, editor, mac }: ViewMenuDeps): SubmenuSpec {
   return {
     text: "Darstellung",
     entries: [
@@ -46,7 +46,7 @@ export function viewMenuSpec({ settings, editor, windows }: ViewMenuDeps): Subme
         kind: "action",
         id: "view-fullscreen",
         text: "Vollbild",
-        accelerator: windows ? "F11" : "Ctrl+Cmd+F",
+        accelerator: mac ? "Ctrl+Cmd+F" : "F11",
         run: () => void toggleNativeFullscreen(),
       },
     ],

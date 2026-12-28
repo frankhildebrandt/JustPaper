@@ -23,9 +23,10 @@ import type { SubmenuSpec } from "./menu/spec";
 import { openOutline } from "./outline";
 import { bindPalette, type PaletteBinding } from "./palette";
 import { bindParagraphNav } from "./paragraphNav";
-import { bindProjectCommands, type ProjectCommands } from "./projectCommands";
+import { bindProjectCommands, currentRelative, type ProjectCommands } from "./projectCommands";
 import { baseName } from "./projectPath";
 import { bindRhymes } from "./rhymes/rhymePanel";
+import { isMac } from "./runtime";
 import { bindSettings } from "./settings";
 import { installSettingsPage } from "./settingsPage";
 import { ASSISTANT_SECTION } from "./settingsPage/assistantSection";
@@ -71,6 +72,7 @@ function requiredElement<T extends HTMLElement>(id: string): T {
  */
 export function startApp(appWindows: AppWindows, opening: Opening | null): void {
   const windows = isWindowsChrome();
+  const mac = isMac();
   const paper = requiredElement("paper");
   const host = requiredElement("markdown");
   const editor = bindPaperEditor(host);
@@ -164,6 +166,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
   const specs = (): SubmenuSpec[] =>
     menuSpecs({
       windows,
+      mac,
       editor,
       paperDoc,
       project,
@@ -175,11 +178,11 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
         settingsPage.open();
       },
       openAssistantSettings,
-      openCommands: () => openCommands(palette, specs, windows),
+      openCommands: () => openCommands(palette, specs, mac),
       openOutline: () => openOutline(palette, editor),
     });
   const menu = bindAppMenu(specs, appWindows);
-  const refreshStartHint = installStartHint(editor, paperDoc, project, windows);
+  const refreshStartHint = installStartHint(editor, paperDoc, project, mac);
 
   const showDocumentKind = (): void => {
     paper.dataset.kind = editor.kind();
@@ -287,8 +290,8 @@ function windowTitle(paperDoc: DocumentBinding): string {
 /**
  * Opens the command palette with every menu command.
  */
-function openCommands(palette: PaletteBinding, specs: () => SubmenuSpec[], windows: boolean): void {
-  const commands = menuCommands(specs(), windows);
+function openCommands(palette: PaletteBinding, specs: () => SubmenuSpec[], mac: boolean): void {
+  const commands = menuCommands(specs(), mac);
   palette.open({
     placeholder: "Befehl suchen",
     emptyText: "Kein passender Befehl",
@@ -340,6 +343,7 @@ function installLinkHelper(
   const controller = bindLinkHelperController({
     editor,
     hasProject: () => paperDoc.projectRoot() !== null,
+    currentPath: () => currentRelative(paperDoc),
     listFiles: paperDoc.listFiles,
     anchor: caretAnchor(paper, host, editor),
     createView: (onPick) =>
@@ -383,9 +387,9 @@ function installStartHint(
   editor: PaperEditor,
   paperDoc: DocumentBinding,
   project: ProjectCommands,
-  windows: boolean,
+  mac: boolean,
 ): () => void {
-  const label = (accelerator: string) => shortcutLabel(accelerator, windows);
+  const label = (accelerator: string) => shortcutLabel(accelerator, mac);
   return bindStartHint(requiredElement("start-hint"), {
     isBlank: () => isBlank(paperDoc) && editor.getDocument() === "",
     recents: paperDoc.recents,

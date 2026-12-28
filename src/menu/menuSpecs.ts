@@ -14,6 +14,7 @@ import { writingMenuSpec, type WordHelpCommands } from "./writingMenu";
 
 type MenuSpecDeps = WordHelpCommands & {
   windows: boolean;
+  mac: boolean;
   editor: PaperEditor;
   paperDoc: DocumentBinding;
   project: ProjectCommands;
@@ -31,14 +32,14 @@ type MenuSpecDeps = WordHelpCommands & {
  * command palette are both built from it, so they never drift apart.
  */
 export function menuSpecs(deps: MenuSpecDeps): SubmenuSpec[] {
-  const { windows, editor, paperDoc, project, settings, appWindows } = deps;
+  const { windows, mac, editor, paperDoc, project, settings, appWindows } = deps;
   return [
     appSubmenuSpec(windows, { ...deps, quit: appWindows.quit }),
     fileMenuSpec(paperDoc, () => appWindows.open()),
     editMenuSpec(editor),
     writingMenuSpec(settings, editor, deps),
     assistantMenuSpec(deps.assistant, deps.openAssistantSettings),
-    viewMenuSpec({ settings, editor, windows }),
+    viewMenuSpec({ settings, editor, mac }),
     goMenuSpec(paperDoc, project, { openOutline: deps.openOutline, openGotoLine: editor.openGotoLine }),
   ];
 }

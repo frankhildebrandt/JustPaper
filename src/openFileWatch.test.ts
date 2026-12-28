@@ -17,6 +17,21 @@ describe("bindOpenFileWatch", () => {
     expect(onFileChanged).not.toHaveBeenCalled();
   });
 
+  it("recognizes a Windows file whatever separators the event uses", async () => {
+    const onFileChanged = vi.fn();
+    let emit: ((paths: string[]) => void) | undefined;
+    const watch = bindOpenFileWatch(async (_path, onEvent) => {
+      emit = onEvent;
+      return () => {};
+    }, onFileChanged);
+
+    watch.follow("C:/vault/notes.md");
+    await Promise.resolve();
+    emit?.(["C:\\vault\\notes.md"]);
+
+    expect(onFileChanged).toHaveBeenCalledOnce();
+  });
+
   it("stops notifying after disconnect", async () => {
     const onFileChanged = vi.fn();
     let emit: ((paths: string[]) => void) | undefined;

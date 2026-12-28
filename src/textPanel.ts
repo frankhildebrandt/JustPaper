@@ -1,7 +1,7 @@
 import { button, el } from "./dom";
 
 /** What one helper shows in the panel, as long as no other helper takes its place. */
-export type PanelArea = {
+type PanelArea = {
   show: (heading: readonly Node[], body: readonly Node[]) => void;
   close: () => void;
 };

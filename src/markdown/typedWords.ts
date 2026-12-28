@@ -6,8 +6,9 @@ import { kindField } from "./editorFields";
 
 /**
  * Reports the words written by hand. What was written counts, even if it is
- * struck out later; only backspacing takes words back. Pasting, cutting,
- * undo, suggestions, loading, and source files change nothing.
+ * struck out later; only deleting at the caret, in either direction, takes
+ * words back. Pasting, cutting, undo, suggestions, loading, and source files
+ * change nothing.
  */
 export function typedWords(report: (delta: number) => void): Extension {
   return EditorView.updateListener.of(({ transactions }) => {
@@ -19,9 +20,9 @@ export function typedWords(report: (delta: number) => void): Extension {
 }
 
 /**
- * Typing never costs words, not even over a selection. Backspacing takes back
- * at most one word per key; more than that is striking out a line, which costs
- * nothing. A running composition rewrites its own provisional text, so it may
+ * Typing never costs words, not even over a selection. Deleting at the caret
+ * takes back at most one word per key; more than that is striking out a line,
+ * which costs nothing. A running composition rewrites its own provisional text, so it may
  * lower the count again.
  */
 function writtenWords(tr: Transaction): number {
@@ -31,19 +32,19 @@ function writtenWords(tr: Transaction): number {
   if (isRunningComposition(tr)) {
     return wordDifference(tr);
   }
-  if (isBackspacing(tr)) {
+  if (isDeletingAtCaret(tr)) {
     const difference = wordDifference(tr);
     return difference < -1 ? 0 : difference;
   }
   return isTyping(tr) ? Math.max(0, wordDifference(tr)) : 0;
 }
 
-/** Letters and Enter; Enter is the plain "input" event. */
+/** Letters and Enter; Enter is the plain "input" event, unless it continues a list. */
 function isTyping(tr: Transaction): boolean {
   return tr.isUserEvent("input.type") || tr.annotation(Transaction.userEvent) === "input";
 }
 
-function isBackspacing(tr: Transaction): boolean {
+function isDeletingAtCaret(tr: Transaction): boolean {
   return (
     (tr.isUserEvent("delete.backward") || tr.isUserEvent("delete.forward")) &&
     tr.startState.selection.ranges.every((range) => range.empty)

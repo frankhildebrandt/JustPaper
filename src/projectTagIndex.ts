@@ -1,3 +1,5 @@
+import { isNotePath } from "./filename";
+import { relativeFromRoot } from "./projectPath";
 import { createTagCache, type TagNote } from "./tagCache";
 
 export const PROJECT_TAG_WATCH_DELAY_MS = 200;
@@ -59,7 +61,7 @@ export function bindProjectTagIndex(
       }
       for (const absolute of eventPaths) {
         const relative = relativeFromRoot(root, absolute);
-        if (relative === undefined || !isNote(relative)) {
+        if (relative === undefined || !isNotePath(relative)) {
           continue;
         }
         if (allowed !== undefined && !allowed.has(relative)) {
@@ -101,21 +103,4 @@ function filterNotes(
     return [...notes];
   }
   return notes.filter((note) => allowed.has(note.path));
-}
-
-function relativeFromRoot(root: string, path: string): string | undefined {
-  const normalizedRoot = root.replace(/\\/g, "/").replace(/\/+$/, "");
-  const normalizedPath = path.replace(/\\/g, "/");
-  const prefix = `${normalizedRoot}/`;
-  const caseInsensitive = /^[a-z]:\//i.test(normalizedRoot) || normalizedRoot.startsWith("//");
-  const candidate = caseInsensitive ? normalizedPath.toLowerCase() : normalizedPath;
-  const boundary = caseInsensitive ? prefix.toLowerCase() : prefix;
-  if (!candidate.startsWith(boundary)) {
-    return undefined;
-  }
-  return normalizedPath.slice(prefix.length);
-}
-
-function isNote(path: string): boolean {
-  return /\.(md|txt|typ)$/i.test(path);
 }

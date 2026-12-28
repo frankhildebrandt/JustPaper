@@ -13,6 +13,7 @@ function setup(listFiles: () => Promise<string[]>) {
   const controller = bindLinkHelperController({
     editor,
     hasProject: () => true,
+    currentPath: () => undefined,
     listFiles,
     anchor: () => ({ left: 0, top: 0 }),
     createView: (pick) => bindLinkHelper(root, results, pick),
@@ -40,6 +41,14 @@ it("coalesces requests while typing and inserts only the latest match with its p
   expect(helper.results.querySelector(".link-helper-item-path")?.textContent).toBe("notes");
   expect(helper.handleKey("Enter")).toBe(true);
   expect(helper.editor.getDocument()).toBe("See [[notes/Beta]]");
+});
+
+it("names the extension of a pick whose stem belongs to another file as well", async () => {
+  const helper = setup(async () => ["Kapitel.md", "Kapitel.markdown"]);
+  helper.sync("See [[markdown");
+  await flush();
+  expect(helper.handleKey("Enter")).toBe(true);
+  expect(helper.editor.getDocument()).toBe("See [[Kapitel.markdown]]");
 });
 
 it("ignores an old project response even when it arrives after the new project was cached", async () => {

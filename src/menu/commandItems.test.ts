@@ -18,7 +18,7 @@ it("lists runnable entries with shortcut or check mark and skips the rest", () =
         ],
       },
     ],
-    false,
+    true,
   );
   expect(commands.map(({ item }) => item)).toEqual([
     { id: "new", title: "Datei: Neu", shortcut: "⌘N" },
@@ -29,8 +29,8 @@ it("lists runnable entries with shortcut or check mark and skips the rest", () =
 });
 
 it("orders modifiers the way each platform shows them", () => {
-  expect(shortcutLabel("CmdOrCtrl+Alt+Left", false)).toBe("⌥⌘←");
-  expect(shortcutLabel("Shift+CmdOrCtrl+P", false)).toBe("⇧⌘P");
-  expect(shortcutLabel("Shift+CmdOrCtrl+P", true)).toBe("Strg+Umschalt+P");
-  expect(shortcutLabel("CmdOrCtrl+-", false)).toBe("⌘-");
+  expect(shortcutLabel("CmdOrCtrl+Alt+Left", true)).toBe("⌥⌘←");
+  expect(shortcutLabel("Shift+CmdOrCtrl+P", true)).toBe("⇧⌘P");
+  expect(shortcutLabel("Shift+CmdOrCtrl+P", false)).toBe("Strg+Umschalt+P");
+  expect(shortcutLabel("CmdOrCtrl+-", true)).toBe("⌘-");
 });

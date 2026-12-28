@@ -1,6 +1,7 @@
 import type { Extension } from "@codemirror/state";
 import { EditorView, type KeyBinding } from "@codemirror/view";
 import { backendFor } from "./backendFor";
+import { posAtClick } from "./clickPosition";
 import { openExternalUrl } from "./openExternalUrl";
 
 /** App callbacks for links the editor cannot open itself. */
@@ -56,7 +57,7 @@ export function linkFollowClick(handlers: LinkFollowHandlers): Extension {
       if (!event.metaKey && !event.ctrlKey) {
         return false;
       }
-      const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+      const pos = posAtClick(view, event.clientX, event.clientY);
       return pos !== null && followLinkAt(view, pos, handlers);
     },
   });

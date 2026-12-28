@@ -12,8 +12,8 @@ import { countSyllables } from "../writing/syllables";
 import { styleMarks, type StyleChecks } from "../writing/styleMarks";
 import { backendFor } from "./backendFor";
 import { kindField, writingAidsField } from "./editorFields";
-import { docSource } from "./parsedDoc";
 import { proseLines } from "./proseLines";
+import { proseText } from "./proseText";
 
 /** Text above the viewport that is read too, so repetitions stay marked while scrolling. */
 const LOOKBACK_CHARS = 400;
@@ -26,7 +26,7 @@ const MARKS: Record<keyof StyleChecks, Decoration> = {
 
 /**
  * Marks style issues and counts syllables in the visible prose. Source code,
- * code blocks, tables, and frontmatter stay untouched.
+ * code blocks, tables, frontmatter, and markup within a line stay untouched.
  */
 export const writingAids = ViewPlugin.fromClass(
   class {
@@ -56,8 +56,10 @@ function aidDecorations({ state, viewport }: EditorView): DecorationSet {
   if (state.field(kindField) === "code" || !Object.values(aids).some(Boolean)) {
     return Decoration.none;
   }
-  const source = docSource(state.doc);
-  const lines = proseLines(state, Math.max(0, viewport.from - LOOKBACK_CHARS), viewport.to);
+  const { from } = state.doc.lineAt(Math.max(0, viewport.from - LOOKBACK_CHARS));
+  const range = { from, to: viewport.to };
+  const source = proseText(state, range);
+  const lines = proseLines(state, range.from, range.to);
   const language = guessLanguage(source.slice(viewport.from, viewport.to));
   const marks = styleMarks(source, lines, aids, language).map(({ check, from, to }) =>
     MARKS[check].range(from, to),

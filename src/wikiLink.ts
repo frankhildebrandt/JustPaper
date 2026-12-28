@@ -1,7 +1,7 @@
 import type { ProjectNote, SearchHit } from "./document/types";
 import { incomingReferences } from "./searchLines";
 import { codeRangeAt, codeRanges } from "./codeRanges";
-import { hasFileExtension } from "./filename";
+import { hasFileExtension, isNotePath, noteStem } from "./filename";
 import {
   baseName,
   dirName,
@@ -151,13 +151,6 @@ export function incomingWikiLinks(
 }
 
 /**
- * Returns whether `path` is a project note (markdown, text, or Typst).
- */
-export function isNotePath(path: string): boolean {
-  return /\.(md|txt|typ)$/i.test(path);
-}
-
-/**
  * Returns whether a wiki target names a non-note file such as a PDF.
  */
 export function isWikiAssetTarget(target: string): boolean {
@@ -168,8 +161,10 @@ export function isWikiAssetTarget(target: string): boolean {
 /**
  * Returns the project-relative path of an existing file for `target`.
  * Notes win over attachments; `[[scan]]` matches `scan.pdf` only when no note exists.
- * Ambiguous names prefer a match in the folder of `fromPath` (the linking
- * note's project-relative path), then the shortest path.
+ * A target with an extension prefers the file of exactly that name, one with a
+ * folder starts at the project root, also `./Note`. Ambiguous names prefer a
+ * match in the folder of `fromPath` (the linking note's project-relative
+ * path), then the shortest path.
  */
 export function resolveWikiLink(
   target: string,
@@ -192,22 +187,34 @@ export function resolveWikiLink(
   return matchWiki(target, assets, stripExtension, near);
 }
 
+/**
+ * Returns the shortest target that leads from the note `fromPath` to exactly
+ * `path`: without its extension, with it, or from the project root.
+ */
+export function wikiTargetFor(
+  path: string,
+  files: readonly string[],
+  fromPath?: string,
+): string {
+  const targets = [noteStem(path), path, `./${path}`];
+  return targets.find((target) => resolveWikiLink(target, files, [], fromPath) === path) ?? path;
+}
+
 function matchWiki(
   target: string,
   files: readonly string[],
   stem: (path: string) => string,
   nearDir: string | undefined,
 ): string | undefined {
-  const needle = noteStem(normalizeFsPath(target)).toLowerCase();
-  if (needle.includes("/")) {
-    return files.find(
-      (file) => stem(normalizeFsPath(file)).toLowerCase() === needle,
-    );
+  const fromRoot = normalizeFsPath(target).includes("/");
+  const name = (fromRoot ? normalizeProjectRelative(target) : target)?.toLowerCase();
+  if (name === undefined) {
+    return undefined;
   }
-  const matches = files.filter(
-    (file) => stem(baseName(file)).toLowerCase() === needle,
-  );
-  return closestMatch(matches, nearDir);
+  const nameOf = (file: string) => (fromRoot ? normalizeFsPath(file) : baseName(file));
+  const matches = files.filter((file) => stem(nameOf(file)).toLowerCase() === noteStem(name));
+  const exact = matches.filter((file) => nameOf(file).toLowerCase() === name);
+  return closestMatch(exact.length > 0 ? exact : matches, nearDir);
 }
 
 /**
@@ -217,13 +224,10 @@ function closestMatch(
   matches: readonly string[],
   nearDir: string | undefined,
 ): string | undefined {
-  const sameFolder = matches.find((file) => dirName(file) === nearDir);
-  if (sameFolder !== undefined) {
-    return sameFolder;
-  }
-  return [...matches].sort(
+  const sorted = [...matches].sort(
     (a, b) => a.length - b.length || a.localeCompare(b),
-  )[0];
+  );
+  return sorted.find((file) => dirName(file) === nearDir) ?? sorted[0];
 }
 
 /**
@@ -252,13 +256,6 @@ function withMarkdownExtension(target: string): string {
     return target;
   }
   return `${target}.md`;
-}
-
-/**
- * Returns `path` without a trailing note extension (md, txt, typ).
- */
-export function noteStem(path: string): string {
-  return path.replace(/\.(md|txt|typ)$/i, "");
 }
 
 function stripExtension(path: string): string {

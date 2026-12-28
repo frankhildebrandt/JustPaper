@@ -1,4 +1,4 @@
-import { joinRoot, isSafeProjectRelative, relativeFromRoot } from "../projectPath";
+import { isSafeProjectRelative, isSamePath, joinRoot, relativeFromRoot } from "../projectPath";
 import { SEARCH_LIMIT, searchLines } from "../searchLines";
 import { walkTypstProject } from "../typst/includes";
 import { isContainedDestination } from "./containment";
@@ -40,7 +40,8 @@ export function bindProjectQueries(deps: ProjectQueryDeps): ProjectQueries {
       if (!isSafeProjectRelative(relative)) return undefined;
       const absolute = joinRoot(projectRoot, relative);
       if (!(await isContainedDestination(fs, projectRoot, absolute))) return undefined;
-      return store.get().path === absolute
+      const { path } = store.get();
+      return path !== null && isSamePath(path, absolute)
         ? buffer.text()
         : (await readDiskSnapshot(fs, absolute))?.text;
     });

@@ -47,6 +47,34 @@ describe("bindDocument: rename", () => {
   });
 });
 
+describe("bindDocument: naming a new document in a project", () => {
+  /** Names the draft "name" and runs `meanwhile` while the name is looked up. */
+  async function nameDuring(meanwhile: (h: Harness) => unknown): Promise<[Harness, boolean]> {
+    const h = await harness({ "/p/b.md": "b" }, { root: "/p" });
+    h.ports.dialogs.saveChoice = "discard";
+    h.content.type("draft");
+    const { exists } = h.ports.fs;
+    vi.spyOn(h.ports.fs, "exists").mockImplementationOnce(async (path) => {
+      await meanwhile(h);
+      return exists(path);
+    });
+    return [h, await h.doc.rename("name")];
+  }
+
+  it("does not copy the document that is opened meanwhile", async () => {
+    const [h, isNamed] = await nameDuring((opened) => opened.doc.openRecent("/p/b.md"));
+    expect(isNamed).toBe(false);
+    expect(h.ports.fs.files.has("/p/name.md")).toBe(false);
+    expect(h.doc.path()).toBe("/p/b.md");
+  });
+
+  it("saves what is typed meanwhile", async () => {
+    const [h, isNamed] = await nameDuring(({ content }) => content.type("draft and more"));
+    expect(isNamed).toBe(true);
+    expect(h.ports.fs.files.get("/p/name.md")?.text).toBe("draft and more");
+  });
+});
+
 it("leaves a document alone that was opened while another one is being renamed", async () => {
   const h = await harness({ "/p/a.md": "a", "/p/b.md": "b" });
   await openFile(h, "/p/a.md");
@@ -82,6 +110,22 @@ describe("bindDocument: saving", () => {
     expect(await h.doc.save()).toBe(true);
     expect(h.ports.fs.writes).toEqual([`/p/a.md${ATOMIC_TEMP_SUFFIX}`]);
     expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("one\r\nthree");
+  });
+
+  it("saves on its own what was typed while a new document got its file", async () => {
+    const h = await harness({});
+    h.content.type("first");
+    h.ports.dialogs.nextPick = "/p/a.md";
+    const gate = h.ports.fs.gate(`/p/a.md${ATOMIC_TEMP_SUFFIX}`);
+    const saving = h.doc.save();
+    await settle();
+    h.content.type("first and more");
+    gate.release();
+    expect(await saving).toBe(true);
+    expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("first");
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect(h.ports.fs.files.get("/p/a.md")?.text).toBe("first and more");
+    expect(h.doc.isDirty()).toBe(false);
   });
 
   it("does not let autosave clobber a file changed on disk without a watch event", async () => {
@@ -652,6 +696,15 @@ it("searches unsaved Typst includes, reads each file once and stops at the resul
     "last.typ",
   ]);
   expect(read.mock.calls).toEqual([["/p/first.typ"], ["/p/last.typ"]]);
+});
+
+it("searches the unsaved text of a Typst document picked with Windows separators", async () => {
+  const main = "C:\\p\\main.typ";
+  const h = await harness({ [main]: "= Last save", "C:/p/main.typ": "= Last save" });
+  h.ports.dialogs.nextPick = main;
+  await h.doc.openTypstDocument();
+  h.content.type("typed just now");
+  expect(await h.doc.search("just now")).toEqual([{ path: "main.typ", line: 1, text: "typed just now" }]);
 });
 
 describe("bindDocument: wiki links", () => {

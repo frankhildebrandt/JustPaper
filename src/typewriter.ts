@@ -13,17 +13,13 @@ export type TypewriterTarget = {
 /**
  * Scrolls so the caret line at `caretTopPx` sits on the vertical center.
  */
-export function revealCaretLine(
-  scrollElement: HTMLElement,
-  caretTopPx: number,
-): boolean {
+export function revealCaretLine(scrollElement: HTMLElement, caretTopPx: number): void {
   const lineHeightPx = parseFloat(getComputedStyle(scrollElement).lineHeight);
   const centerTopPx = (scrollElement.clientHeight - lineHeightPx) / 2;
   const next = Math.max(0, caretTopPx - centerTopPx);
-  if (!Number.isFinite(next) || Math.abs(scrollElement.scrollTop - next) < 1)
-    return false;
-  scrollElement.scrollTop = next;
-  return true;
+  if (Number.isFinite(next) && Math.abs(scrollElement.scrollTop - next) >= 1) {
+    scrollElement.scrollTop = next;
+  }
 }
 
 /**

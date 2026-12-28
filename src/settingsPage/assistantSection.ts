@@ -1,4 +1,5 @@
 import type { AssistantAccount } from "../assistant/account";
+import { isMac } from "../runtime";
 import type { SettingsBinding } from "../settings";
 import { ASSISTANT_CHOICES } from "../settingsChoices";
 import { choiceField, type SettingsField, type SettingsSection } from "./fields";
@@ -55,7 +56,7 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
 
 /** Homebrew is at home on macOS only. */
 function installHint(): string {
-  return /Macintosh/.test(navigator.userAgent)
+  return isMac()
     ? "Im Terminal: brew install codex"
     : "Installiere die Codex CLI, wie OpenAI es für dein System beschreibt.";
 }

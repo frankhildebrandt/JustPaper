@@ -2,7 +2,7 @@ import { button, el } from "./dom";
 import { panelTitle, type TextPanel } from "./textPanel";
 
 /** One word to pick; `label` stands beside it, and `hint` is told only when asked for. */
-export type WordChoice = { text: string; label?: string; hint?: string };
+type WordChoice = { text: string; label?: string; hint?: string };
 
 /** A quiet group is set apart by a line and tells its title to screen readers only. */
 export type WordGroup = { title: string; isQuiet?: boolean; words: readonly WordChoice[] };
@@ -10,7 +10,7 @@ export type WordGroup = { title: string; isQuiet?: boolean; words: readonly Word
 /** What was found, below a note on it or on why there is nothing. */
 export type WordResults = { groups: readonly WordGroup[]; note: string };
 
-export type WordPanelOptions = {
+type WordPanelOptions = {
   title: string;
   /** Words to look up, the likeliest first. */
   queries: readonly string[];

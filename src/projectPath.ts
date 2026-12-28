@@ -10,10 +10,18 @@ function trimTrailingSlashes(path: string): string {
 }
 
 /**
- * Windows drive paths compare case-insensitively; POSIX paths stay exact.
+ * Windows drive and network paths compare case-insensitively; POSIX paths stay exact.
  */
 function comparable(path: string, root: string): string {
-  return /^[a-z]:(?:\/|$)/i.test(root) ? path.toLowerCase() : path;
+  return /^(?:[a-z]:(?:\/|$)|\/\/)/i.test(root) ? path.toLowerCase() : path;
+}
+
+/**
+ * Returns whether `a` and `b` are spellings of the same path.
+ */
+export function isSamePath(a: string, b: string): boolean {
+  const [first, second] = [normalizeFsPath(a), normalizeFsPath(b)];
+  return comparable(first, first) === comparable(second, second);
 }
 
 /**

@@ -37,7 +37,7 @@ export type FileSystemPort = {
 
 export type SaveChoice = "save" | "discard" | "cancel";
 export type ConflictChoice = "reload" | "keep";
-export type PickKind = "document" | "typst";
+type PickKind = "document" | "typst";
 
 /**
  * User-facing dialogs; implementations own the wording and native widgets.

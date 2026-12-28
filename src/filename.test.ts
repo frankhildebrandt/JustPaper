@@ -44,5 +44,6 @@ describe("renamePath with dotted names", () => {
   it("keeps a typed plausible file extension", () => {
     expect(renamePath("/vault/Hello.md", "notes.txt")).toBe("/vault/notes.txt");
     expect(renamePath("/vault/Hello.md", "Paper.TYP")).toBe("/vault/Paper.TYP");
+    expect(renamePath("/vault/Hello.md", "Chapter.markdown")).toBe("/vault/Chapter.markdown");
   });
 });

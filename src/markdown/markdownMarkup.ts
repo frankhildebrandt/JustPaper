@@ -5,6 +5,7 @@ import { markdownBlocksAt, markdownParse } from "./parsedDoc";
 const MARKUP = new Set([
   "InlineCode",
   "URL",
+  "LinkTitle",
   "Autolink",
   "HTMLTag",
   "Comment",
@@ -30,7 +31,7 @@ export function markdownNonProse(doc: Text, range: SourceRange): SourceRange[] {
 }
 
 /**
- * Code, addresses, HTML, wiki targets, and callout types that start or end
+ * Code, addresses, link titles, HTML, wiki targets, and callout types that start or end
  * within `range`. Link texts and wiki aliases are prose and stay out.
  */
 export function markdownMarkup(doc: Text, range: SourceRange): SourceRange[] {
