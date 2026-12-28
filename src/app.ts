@@ -23,7 +23,7 @@ import type { SubmenuSpec } from "./menu/spec";
 import { openOutline } from "./outline";
 import { bindPalette, type PaletteBinding } from "./palette";
 import { bindParagraphNav } from "./paragraphNav";
-import { bindProjectCommands, type ProjectCommands } from "./projectCommands";
+import { bindProjectCommands, currentRelative, type ProjectCommands } from "./projectCommands";
 import { baseName } from "./projectPath";
 import { bindRhymes } from "./rhymes/rhymePanel";
 import { isMac } from "./runtime";
@@ -343,6 +343,7 @@ function installLinkHelper(
   const controller = bindLinkHelperController({
     editor,
     hasProject: () => paperDoc.projectRoot() !== null,
+    currentPath: () => currentRelative(paperDoc),
     listFiles: paperDoc.listFiles,
     anchor: caretAnchor(paper, host, editor),
     createView: (onPick) =>

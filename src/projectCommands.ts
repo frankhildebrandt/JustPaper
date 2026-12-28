@@ -49,6 +49,15 @@ function searchable(item: PaletteItem): string {
   return `${item.title} ${item.detail ?? item.id}`;
 }
 
+/** Returns the path of the open document within its project. */
+export function currentRelative(
+  paperDoc: Pick<DocumentBinding, "projectRoot" | "path">,
+): string | undefined {
+  const root = paperDoc.projectRoot();
+  const path = paperDoc.path();
+  return root === null || path === null ? undefined : relativeFromRoot(root, path);
+}
+
 /**
  * Wires the palette-based project commands (quick open, search, link jumps,
  * recents) to the open document and editor.
@@ -94,14 +103,6 @@ export function bindProjectCommands(
     palette.open({ placeholder, emptyText: "Keine Treffer", load, onPick });
   };
 
-  const currentRelative = (): string | undefined => {
-    const root = paperDoc.projectRoot();
-    const path = paperDoc.path();
-    return root === null || path === null
-      ? undefined
-      : relativeFromRoot(root, path);
-  };
-
   /** Offers the files of the project; a Typst project consists of its includes only. */
   const quickOpen = (): void => {
     const files = once(async () => {
@@ -136,7 +137,7 @@ export function bindProjectCommands(
 
   const outgoingItems = async (): Promise<PaletteItem[]> => {
     const source = editor.getDocument();
-    const from = currentRelative();
+    const from = currentRelative(paperDoc);
     if (paperDoc.typstMain() !== null) {
       return from === undefined
         ? []
@@ -172,7 +173,7 @@ export function bindProjectCommands(
   };
 
   const incomingItems = async (): Promise<PaletteItem[]> => {
-    const current = currentRelative();
+    const current = currentRelative(paperDoc);
     if (current === undefined) {
       return [];
     }

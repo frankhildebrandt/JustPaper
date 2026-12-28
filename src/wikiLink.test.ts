@@ -8,6 +8,7 @@ import {
   wikiCreatePath,
   wikiLinkAt,
   wikiLinksIn,
+  wikiTargetFor,
 } from "./wikiLink";
 
 describe("parseWikiLink", () => {
@@ -41,6 +42,33 @@ describe("resolveWikiLink", () => {
 
   it("prefers a note over an attachment with the same stem", () => {
     expect(resolveWikiLink("scan", ["scan.md"], ["scan.pdf"])).toBe("scan.md");
+  });
+});
+
+describe("files that share a stem", () => {
+  const files = ["b/Kapitel.markdown", "b/Kapitel.md", "b/Kapitel.txt", "Kapitel.md", "b/Note.md"];
+
+  it("opens the file a target names with its extension", () => {
+    const open = (target: string) => resolveWikiLink(target, files, [], "b/Note.md");
+    expect(["Kapitel.md", "Kapitel.markdown", "b/Kapitel.txt", "./Kapitel.md"].map(open)).toEqual([
+      "b/Kapitel.md",
+      "b/Kapitel.markdown",
+      "b/Kapitel.txt",
+      "Kapitel.md",
+    ]);
+    expect(open("Kapitel")).toBe("b/Kapitel.md");
+  });
+
+  it("lists an incoming link only for the file it names", () => {
+    const notes = [{ path: "b/Note.md", content: "[[Kapitel.md]]" }];
+    expect(incomingWikiLinks("b/Kapitel.md", notes, files)).toHaveLength(1);
+    expect(incomingWikiLinks("b/Kapitel.markdown", notes, files)).toEqual([]);
+  });
+
+  it("finds a target for every file, as short as possible", () => {
+    const targets = files.map((file) => wikiTargetFor(file, files, "b/Note.md"));
+    expect(targets).toEqual(["b/Kapitel.markdown", "b/Kapitel", "b/Kapitel.txt", "./Kapitel.md", "b/Note"]);
+    expect(targets.map((target) => resolveWikiLink(target, files, [], "b/Note.md"))).toEqual(files);
   });
 });
 
