@@ -7,6 +7,8 @@ export type DocumentSession = {
   lastSaved: string | null;
   /** Whether the last attempt to save came to nothing or the file is gone for good. */
   hasSaveFailed: boolean;
+  /** The text on disk at the time the user put off the question about it; null when none is put off. */
+  putOffText: string | null;
   /** Whether the file was gone when it was last looked at. */
   isFileMissing: boolean;
   recents: string[];
@@ -22,6 +24,7 @@ export function createDocumentSession(recents: string[] = []): DocumentSession {
     path: null,
     lastSaved: "",
     hasSaveFailed: false,
+    putOffText: null,
     isFileMissing: false,
     recents,
     projectRoot: null,
@@ -58,7 +61,14 @@ export function diskChangeAction(
  * Returns an untitled session that keeps recents and the project root.
  */
 export function applyNew(session: DocumentSession): DocumentSession {
-  return { ...session, path: null, lastSaved: "", hasSaveFailed: false, isFileMissing: false };
+  return {
+    ...session,
+    path: null,
+    lastSaved: "",
+    hasSaveFailed: false,
+    putOffText: null,
+    isFileMissing: false,
+  };
 }
 
 /**
@@ -74,6 +84,7 @@ export function recordSnapshot(
     path,
     lastSaved: content,
     hasSaveFailed: false,
+    putOffText: null,
     isFileMissing: false,
     recents: rememberRecent(session.recents, path),
   };
@@ -84,6 +95,14 @@ export function recordSnapshot(
  */
 export function applySaveFailed(session: DocumentSession, path: string): DocumentSession {
   return session.path === path ? { ...session, hasSaveFailed: true } : session;
+}
+
+/**
+ * Notes that the user decided neither for the open text nor for `diskText`,
+ * which is null when the file could not be read by then.
+ */
+export function applyPutOff(session: DocumentSession, diskText: string | null): DocumentSession {
+  return { ...session, hasSaveFailed: true, putOffText: diskText };
 }
 
 /**

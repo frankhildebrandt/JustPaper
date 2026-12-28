@@ -42,9 +42,10 @@ type SavingDeps = {
   queue: WriteQueue;
   /**
    * Takes over what changed on disk; undefined when the file may be written,
-   * "unreadable" when it must be left alone.
+   * "unreadable" when it must be left alone. Asks about a version the user put
+   * off only when `mayAskAgain` is set.
    */
-  reconcile: () => Promise<FollowUp | "unreadable" | undefined>;
+  reconcile: (mayAskAgain: boolean) => Promise<FollowUp | "unreadable" | undefined>;
   openQuestion: () => Promise<boolean> | null;
 };
 
@@ -114,10 +115,11 @@ export function bindSaving(deps: SavingDeps): Saving {
   /**
    * Writes the open document back to its own file, as a queue step, unless that
    * file changed on disk since the last save or cannot be read; then that is
-   * settled or reported instead.
+   * settled or reported instead. An autosave leaves a conflict alone that the
+   * user put off.
    */
   const writeBack = async (origin: WriteOrigin): Promise<FollowUp> => {
-    const settled = await deps.reconcile();
+    const settled = await deps.reconcile(origin === "user");
     if (typeof settled === "function") {
       return settled;
     }
