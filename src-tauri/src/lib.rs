@@ -3,6 +3,7 @@ mod assistant;
 mod cli;
 #[cfg(unix)]
 mod control;
+#[cfg(target_os = "macos")]
 mod exit_guard;
 mod navigation;
 mod project;
@@ -81,6 +82,8 @@ fn run_app(targets: Vec<Target>) {
         .on_window_event(windows::forget_closed)
         .on_menu_event(windows::run_menu_entry)
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            close_all_on_system_quit(app.handle().clone());
             open_all(app.handle(), targets);
             #[cfg(unix)]
             if let Err(error) = control::serve(app.handle().clone()) {
@@ -93,13 +96,22 @@ fn run_app(targets: Vec<Target>) {
         .run(handle_event);
 }
 
+/// Sends quits from the system the way of Cmd+Q, so no window loses its text.
+#[cfg(target_os = "macos")]
+fn close_all_on_system_quit(app: AppHandle) {
+    exit_guard::on_system_quit(move || windows::close_all(&app));
+}
+
+#[cfg_attr(
+    not(target_os = "macos"),
+    expect(unused_variables, reason = "only macOS announces files as an event")
+)]
 fn handle_event(app: &AppHandle, event: RunEvent) {
     #[cfg(target_os = "macos")]
     if let RunEvent::Opened { urls } = &event {
         let paths = urls.iter().filter_map(|url| url.to_file_path().ok());
         open_all(app, paths.map(|path| Target::new(path, None)));
     }
-    exit_guard::handle(app, &event);
 }
 
 fn open_all(app: &AppHandle, targets: impl IntoIterator<Item = Target>) {
