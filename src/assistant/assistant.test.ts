@@ -109,6 +109,16 @@ it("leaves a second, equal refrain alone when the first one was rewritten", asyn
   expect(root.textContent).toContain("verändert");
 });
 
+it("leaves a stanza alone when its last word was extended", async () => {
+  editor.setDocument("Komm nach Haus\nin der Nacht\n\nStrophe");
+  editor.setCaretOffset(3);
+  await assistant().improve();
+  editor.change([{ from: 27, insert: "s" }]);
+  press("Übernehmen");
+  expect(editor.getDocument()).toBe("Komm nach Haus\nin der Nachts\n\nStrophe");
+  expect(root.textContent).toContain("verändert");
+});
+
 it("finds the passage again when text before it changes, even during the request", async () => {
   const refrain = "Komm nach Haus\nin der Nacht";
   editor.setDocument(`Titel\n\n${refrain}\n\n${refrain}`);
