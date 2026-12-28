@@ -4,15 +4,18 @@ import type { SourceRange } from "../highlightRange";
 import { wordsOf } from "../writing/words";
 
 export type FollowedRange = {
-  /** Where the text is now; undefined once it was changed itself or was empty from the start. */
+  /** Where the text is now; undefined once it was changed itself, or an empty place was touched. */
   place: () => SourceRange | undefined;
   stop: () => void;
 };
 
 type Edits = (listener: (changes: ChangeDesc) => void) => () => void;
 
-/** Follows the text at `range` while the text around it changes. */
+/** Follows the text at `range`, or an empty place, while the text around it changes. */
 export function followRange(view: EditorView, range: SourceRange, onEdit: Edits): FollowedRange {
+  if (range.from === range.to) {
+    return followPlace(range.from, onEdit);
+  }
   let { from, to } = range;
   const stop = onEdit((changes) => {
     from = changes.mapPos(from, 1);
@@ -23,6 +26,15 @@ export function followRange(view: EditorView, range: SourceRange, onEdit: Edits)
     place: () => (from < to && wordsAt(view, { from, to }) === before ? { from, to } : undefined),
     stop,
   };
+}
+
+/** Follows an empty place until something is written or deleted right there. */
+function followPlace(start: number, onEdit: Edits): FollowedRange {
+  let at: number | undefined = start;
+  const stop = onEdit((changes) => {
+    at = at === undefined || changes.touchesRange(at) ? undefined : changes.mapPos(at);
+  });
+  return { place: () => (at === undefined ? undefined : { from: at, to: at }), stop };
 }
 
 /** The text at the range, up to the ends of its words, so "Nacht" differs from the one in "Nacht-Zug". */
