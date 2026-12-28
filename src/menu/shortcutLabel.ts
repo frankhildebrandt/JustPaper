@@ -6,7 +6,7 @@ const MAC_SYMBOLS: Record<string, string> = {
   cmd: "⌘",
 };
 const MAC_ORDER = ["⌃", "⌥", "⇧", "⌘"];
-const WINDOWS_NAMES: Record<string, string> = {
+const PC_NAMES: Record<string, string> = {
   ctrl: "Strg",
   cmdorctrl: "Strg",
   alt: "Alt",
@@ -23,13 +23,13 @@ const KEY_LABELS: Record<string, string> = {
  * Formats an accelerator the way the platform's menus show it: "⇧⌘P" on
  * macOS and "Strg+Umschalt+P" elsewhere.
  */
-export function shortcutLabel(accelerator: string, windows: boolean): string {
+export function shortcutLabel(accelerator: string, mac: boolean): string {
   const parts = accelerator.split("+");
   const key = parts[parts.length - 1];
   const modifiers = parts.slice(0, -1).map((part) => part.toLowerCase());
   const keyLabel = KEY_LABELS[key.toLowerCase()] ?? key.toUpperCase();
-  if (windows) {
-    const names = modifiers.map((name) => WINDOWS_NAMES[name] ?? name);
+  if (!mac) {
+    const names = modifiers.map((name) => PC_NAMES[name] ?? name);
     return [...names.sort(byControlFirst), keyLabel].join("+");
   }
   const symbols = modifiers.map((name) => MAC_SYMBOLS[name] ?? name);
@@ -37,5 +37,5 @@ export function shortcutLabel(accelerator: string, windows: boolean): string {
 }
 
 function byControlFirst(a: string, b: string): number {
-  return Number(b === WINDOWS_NAMES.ctrl) - Number(a === WINDOWS_NAMES.ctrl);
+  return Number(b === PC_NAMES.ctrl) - Number(a === PC_NAMES.ctrl);
 }
