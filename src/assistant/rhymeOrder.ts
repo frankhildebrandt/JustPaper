@@ -29,10 +29,16 @@ export function rhymeOrder({ rhymeScheme, innerRhymes, rhymeSyllables, rhymePuri
     .join("\n");
 }
 
+/** Without a letter that comes twice, a scheme only rhymes across its rounds: AB goes on as ABAB. */
 function schemeOrder(scheme: string): string {
-  return scheme === ""
-    ? "keep the one the passage already has. If it has none, pick the one that fits it best and stay with it."
-    : `${scheme}, one letter for each line. Lines with the same letter rhyme with each other, and a letter that appears only once stands for a line without a rhyme. If the version is longer than the scheme, start the scheme over with new rhymes, and end with a complete round.`;
+  if (scheme === "") {
+    return "keep the one the passage already has. If it has none, pick the one that fits it best and stay with it.";
+  }
+  const hasRhyme = new Set(scheme).size < scheme.length;
+  const rounds = hasRhyme
+    ? "Lines with the same letter rhyme with each other, and a letter that appears only once stands for a line without a rhyme. If the version is longer than the scheme, start the scheme over with new rhymes, and end with a complete round."
+    : "Go through it at least twice, always with the same rhymes, so that all lines with the same letter rhyme with each other. End with a complete round.";
+  return `${scheme}, one letter for each line. ${rounds}`;
 }
 
 function syllableOrder(syllables: RhymeOptions["rhymeSyllables"]): string {

@@ -67,10 +67,11 @@ export function createAssistant(deps: AssistantDeps): Assistant {
   panel.onLeave(stopFollowing);
 
   /**
-   * Shows that `work` is on its way, or the settings while the AI is off. `work`
-   * asks `isCurrent` after waiting for something: it no longer is once other
-   * work replaced it or its panel was closed. `place` tells where the text at
-   * `range` is by then. Failures are shown in the panel.
+   * Shows that `work` is on its way, or the settings while the AI is off. Work
+   * that is still running is cancelled first. `work` asks `isCurrent` after
+   * waiting for something: it no longer is once other work replaced it or its
+   * panel was closed. `place` tells where the text at `range` is by then.
+   * Failures are shown in the panel.
    */
   const start = async (
     title: string,
@@ -82,15 +83,15 @@ export function createAssistant(deps: AssistantDeps): Assistant {
       openSettings();
       return;
     }
-    latest += 1;
-    const current = latest;
-    const isCurrent = (): boolean => current === latest;
     stopFollowing();
     const place = follow(range);
     panel.showBusy(title, () => {
       latest += 1;
       port.cancel();
     });
+    latest += 1;
+    const current = latest;
+    const isCurrent = (): boolean => current === latest;
     try {
       await work(access, isCurrent, place);
     } catch (error) {

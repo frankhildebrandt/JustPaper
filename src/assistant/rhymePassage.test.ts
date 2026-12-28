@@ -43,7 +43,7 @@ function mount(texts: string[] = [VERSION], { account = "signedIn", findRhymes =
   settings.update({ assistant: "subscription" });
   const openSettings = vi.fn();
   const panel = bindTextPanel(root, () => undefined);
-  const { rhyme } = createAssistant({
+  const { rhyme, improve } = createAssistant({
     editor,
     panel: bindAssistantPanel(panel),
     port: port as unknown as AssistantPort,
@@ -69,7 +69,7 @@ function mount(texts: string[] = [VERSION], { account = "signedIn", findRhymes =
     await vi.waitFor(() => expect(root.textContent).toContain("Reimt gut."));
   };
   const prompt = (): string => ask.mock.calls.at(-1)![1].prompt;
-  return { editor, view, root, panel, port, ask, settings, openSettings, rhyme, press, field, write, choose, chosen, send, prompt, style: () => style };
+  return { editor, view, root, panel, port, ask, settings, openSettings, rhyme, improve, press, field, write, choose, chosen, send, prompt, style: () => style };
 }
 
 it("shows a form for the paragraph at the caret and sends nothing before the button", async () => {
@@ -85,6 +85,28 @@ it("shows a form for the paragraph at the caret and sends nothing before the but
   expect(prompt()).toContain("# Mein Stil");
   expect(prompt()).not.toContain("<topic>\n");
   expect(ask.mock.calls[0][1].web).toBe(false);
+});
+
+it("replaces only the stanza when lines of blanks part it from its neighbors", async () => {
+  const { editor, rhyme, send, press } = mount();
+  editor.setDocument(`Titel\n  \n${STANZA}\n\t\nEnde`);
+  editor.setCaretOffset(12);
+  await rhyme();
+  await send();
+  press("Übernehmen");
+  expect(editor.getDocument()).toBe(`Titel\n  \n${VERSION}\n\t\nEnde`);
+});
+
+it("cancels a request that still runs when the form opens, but not its own", async () => {
+  const { root, port, ask, rhyme, improve, send } = mount();
+  ask.mockReturnValueOnce(new Promise(() => undefined));
+  void improve();
+  await vi.waitFor(() => expect(ask).toHaveBeenCalledOnce());
+  await rhyme();
+  expect(port.cancel).toHaveBeenCalledOnce();
+  expect(root.querySelector("form")).not.toBeNull();
+  await send();
+  expect(port.cancel).toHaveBeenCalledOnce();
 });
 
 it("takes the paragraph in front of a blank line", async () => {

@@ -14,7 +14,7 @@ export type NoticeOptions = {
 export type SuggestionView = { textOf?: (text: string) => HTMLElement; actions?: readonly PanelAction[] };
 
 export type AssistantPanel = {
-  /** Shows that the assistant works on something. Closing the panel calls `cancel`. */
+  /** Shows that the assistant works on something. Closing the panel or showing other work calls `cancel`. */
   showBusy: (title: string, cancel: () => void) => void;
   showNotice: (options: NoticeOptions) => void;
   /** Asks for details before a request. */
@@ -58,6 +58,7 @@ export function bindAssistantPanel(panel: TextPanel): AssistantPanel {
 
   return {
     showBusy: (title, cancel) => {
+      cancelWork?.();
       show(title, [el("div", { className: "assistant-progress", attrs: { role: "progressbar", "aria-label": title } })], [
         { text: "Abbrechen", run: area.close },
       ]);

@@ -32,3 +32,16 @@ it.each<[Partial<RhymeOptions>, string]>([
 ])("orders %j", (options, sentence) => {
   expect(order(options)).toContain(sentence);
 });
+
+it.each(["A", "AB", "ABC"])("goes on with the same rhymes when no letter of %s comes twice", (rhymeScheme) => {
+  const sentences = order({ rhymeScheme });
+  expect(sentences).toContain(`- Rhyme scheme: ${rhymeScheme}, one letter for each line. Go through it at least twice, always with the same rhymes`);
+  expect(sentences).not.toContain("without a rhyme");
+  expect(sentences).not.toContain("new rhymes");
+});
+
+it.each(["AABB", "ABCB", "AA"])("starts %s over with new rhymes and leaves single letters without one", (rhymeScheme) => {
+  const sentences = order({ rhymeScheme });
+  expect(sentences).toContain("a letter that appears only once stands for a line without a rhyme");
+  expect(sentences).toContain("start the scheme over with new rhymes");
+});

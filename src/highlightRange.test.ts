@@ -53,6 +53,10 @@ describe("dimRanges", () => {
   it("dims the paragraphs that are not under the caret", () => {
     expect(dimRanges("one\n\ntwo", 1, "paragraph")).toEqual([{ from: 5, to: 8 }]);
   });
+
+  it("dims the neighbor behind a line of blanks", () => {
+    expect(dimRanges("one\n \t\ntwo", 1, "paragraph")).toEqual([{ from: 7, to: 10 }]);
+  });
 });
 
 describe("paragraphRanges", () => {
@@ -61,6 +65,14 @@ describe("paragraphRanges", () => {
       { from: 0, to: 5 },
       { from: 5, to: 10 },
       { from: 10, to: 15 },
+    ]);
+  });
+
+  it.each([" ", "\t", " \t ", "\n  ", "  \n\t"])("splits at blank lines that hold %j", (blanks) => {
+    const first = `one\n${blanks}\n`;
+    expect(paragraphRanges(`${first}  two\nthree`)).toEqual([
+      { from: 0, to: first.length },
+      { from: first.length, to: first.length + 11 },
     ]);
   });
 });

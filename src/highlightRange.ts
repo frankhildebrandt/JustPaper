@@ -69,8 +69,8 @@ export function dimRanges(
 }
 
 /**
- * Splits source into blank-line paragraphs. Trailing separators belong
- * to the preceding paragraph.
+ * Splits source into blank-line paragraphs. A line of spaces or tabs is
+ * blank, too. Trailing separators belong to the preceding paragraph.
  */
 export function paragraphRanges(source: string): SourceRange[] {
   if (source.length === 0) {
@@ -79,7 +79,7 @@ export function paragraphRanges(source: string): SourceRange[] {
 
   const ranges: SourceRange[] = [];
   let start = 0;
-  const separators = /\n\n+/g;
+  const separators = /\n(?:[^\S\n]*\n)+/g;
   let match = separators.exec(source);
   while (match) {
     ranges.push({ from: start, to: match.index + match[0].length });
