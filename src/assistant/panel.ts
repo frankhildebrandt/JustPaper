@@ -16,6 +16,8 @@ export type AssistantPanel = {
   showNotice: (options: NoticeOptions) => void;
   showSuggestions: (result: Suggestions, onPick: (index: number) => void, onReject: () => void) => void;
   showClaims: (claims: readonly Claim[], onOpen: (source: Source) => void, onCite: (source: Source, claim: Claim) => void) => void;
+  /** Runs `listener` whenever the panel closes or another helper takes its place. */
+  onLeave: (listener: () => void) => void;
   close: () => void;
 };
 
@@ -28,10 +30,12 @@ const VERDICTS: Record<Verdict, string> = {
 /** Shows what the assistant does and finds in the panel below the text. */
 export function bindAssistantPanel(panel: TextPanel): AssistantPanel {
   let cancelWork: (() => void) | undefined;
+  let leave = (): void => undefined;
 
   const area = panel.area("Lektorat", () => {
     cancelWork?.();
     cancelWork = undefined;
+    leave();
   });
 
   const show = (title: string, body: readonly Node[], actions: readonly PanelAction[] = []): void => {
@@ -85,6 +89,9 @@ export function bindAssistantPanel(panel: TextPanel): AssistantPanel {
         ),
         paragraph("Die KI kann sich irren. Lies die Quelle nach, bevor du dich auf sie verlässt."),
       ]);
+    },
+    onLeave: (listener) => {
+      leave = listener;
     },
     close: area.close,
   };

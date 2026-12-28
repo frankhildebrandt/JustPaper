@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { bindPaperEditor, type PaperEditor } from "../markdown/editor";
 import { DEFAULT_SETTINGS, type AssistantMode } from "../settings";
 import { bindTextPanel, type TextPanel } from "../textPanel";
@@ -96,6 +96,63 @@ it("does not overwrite a passage that changed meanwhile", async () => {
   expect(style).toBe("# Mein Stil\n");
   expect(root.textContent).toContain("verändert");
 });
+
+it("leaves a second, equal refrain alone when the first one was rewritten", async () => {
+  const refrain = "Komm nach Haus\nin der Nacht";
+  editor.setDocument(`${refrain}\n\nStrophe\n\n${refrain}`);
+  editor.setCaretOffset(3);
+  await assistant().improve();
+  editor.change([{ from: 0, to: 4, insert: "Geh" }]);
+  const written = editor.getDocument();
+  press("Übernehmen");
+  expect(editor.getDocument()).toBe(written);
+  expect(root.textContent).toContain("verändert");
+});
+
+it("finds the passage again when text before it changes, even during the request", async () => {
+  const refrain = "Komm nach Haus\nin der Nacht";
+  editor.setDocument(`Titel\n\n${refrain}\n\n${refrain}`);
+  editor.setCaretOffset(9);
+  answer = async () => {
+    editor.change([{ from: 0, insert: `${"Neu. ".repeat(20)}\n\n` }]);
+    return suggestions();
+  };
+  await assistant().improve();
+  editor.change([{ from: 0, insert: "Mehr. " }]);
+  press("Übernehmen");
+  expect(editor.getDocument()).toBe(`Mehr. ${"Neu. ".repeat(20)}\n\nTitel\n\nKurz.\n\n${refrain}`);
+});
+
+it.each(["closed", "replaced by another helper", "used for another request", "left for the settings"])(
+  "stops following the passage when the panel is %s",
+  async (how) => {
+    const stops: Mock[] = [];
+    const { follow } = editor;
+    editor.follow = (range) => {
+      const followed = follow(range);
+      const stop = vi.fn(followed.stop);
+      stops.push(stop);
+      return { ...followed, stop };
+    };
+    const { improve, learn } = assistant();
+    await improve();
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).not.toHaveBeenCalled();
+    if (how === "closed") textPanel.close();
+    if (how === "replaced by another helper") textPanel.area("Andere", () => undefined).show([], []);
+    if (how === "used for another request") {
+      answer = reply({ profile: "# Neu", summary: "Knapp." });
+      await learn();
+    }
+    if (how === "left for the settings") {
+      mode = "off";
+      textPanel.close();
+      await improve();
+      expect(stops).toHaveLength(1);
+    }
+    expect(stops[0]).toHaveBeenCalledOnce();
+  },
+);
 
 it("asks nobody while the AI is off", async () => {
   mode = "off";
@@ -196,6 +253,31 @@ it("cites a verified source as a footnote in one undo step", async () => {
   expect(port.ask.mock.calls[0][1].web).toBe(true);
   press("Als Fußnote");
   expect(editor.getDocument()).toBe("Anfang.\n\nEin langer Satz.[^1]\n\nEnde.\n\n[^1]: [Turm](https://a.org/turm)\n");
+});
+
+it("cites every claim of a passage, each at its own place, but not at an equal one", async () => {
+  const url = "https://a.org/turm";
+  const claims = ["Er ist hoch", "Er ist alt"].map((claim) => ({
+    claim,
+    verdict: "supported",
+    explanation: "",
+    sources: [{ title: "Turm", url, quote: "" }],
+  }));
+  const text = "Er ist hoch. Er ist alt.";
+  editor.setDocument(`${text}\n\n${text}`);
+  editor.setCaretOffset(0);
+  answer = reply({ claims }, [url]);
+  await assistant().check();
+  const buttons = [...root.querySelectorAll("button")].filter((node) => node.textContent === "Als Fußnote");
+  buttons[0].click();
+  buttons[1].click();
+  expect(editor.getDocument()).toMatch(/^Er ist hoch\.\[\^1\] Er ist alt\.\[\^\d\]\n\nEr ist hoch\. Er ist alt\.\n/);
+
+  editor.change([{ from: 0, to: 2, insert: "Sie" }]);
+  const written = editor.getDocument();
+  buttons[0].click();
+  expect(editor.getDocument()).toBe(written);
+  expect(root.textContent).toContain("verändert");
 });
 
 it("learns from the whole document and offers setup when signed out", async () => {
