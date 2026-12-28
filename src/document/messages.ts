@@ -24,10 +24,13 @@ export const messages = {
   includeOutsideProject: "Das Include zeigt aus dem Projekt heraus.",
   projectUnreadable: "Das Projekt konnte nicht gelesen werden.",
   askSaveChanges: "Sollen die Änderungen gespeichert werden?",
+  askSaveMissing: (name: string) =>
+    `${quoted(name)} ist nicht mehr auffindbar. Der Text ist nur noch in JustPaper.`,
   askReload: (name: string) =>
     `${quoted(name)} wurde außerhalb von JustPaper geändert. Neu laden und die eigenen Änderungen verwerfen?`,
   buttons: {
     save: "Speichern",
+    saveAs: "Speichern unter …",
     discard: "Nicht speichern",
     cancel: "Abbrechen",
     reload: "Neu laden",

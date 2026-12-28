@@ -21,7 +21,7 @@ import {
   MAX_DOCUMENT_BYTES,
 } from "./errors";
 import { messages } from "./messages";
-import type { DialogPort, DocumentPorts, FileSystemPort } from "./ports";
+import type { DialogPort, DocumentPorts, FileSystemPort, SaveChoice } from "./ports";
 
 const READ_CHUNK_BYTES = 64 * 1024;
 const DIALOG_TITLE = "JustPaper";
@@ -85,6 +85,7 @@ const tauriFileSystem: FileSystemPort = {
     writeTextFile(path, text, mode === undefined ? undefined : { mode }),
   createFile,
   exists: (path) => exists(path),
+  isThere: (path) => invoke<boolean>("is_file_there", { path }),
   lstat: async (path) => {
     const info = await lstat(path);
     return { isSymlink: info.isSymlink, ino: info.ino, dev: info.dev, mode: info.mode };
@@ -109,22 +110,29 @@ async function withAccess(path: string | null): Promise<string | null> {
   return path;
 }
 
+/**
+ * Asks whether to save the open text, with `yes` on the button that does.
+ */
+async function askToSave(text: string, yes: string): Promise<SaveChoice> {
+  const { discard: no, cancel } = messages.buttons;
+  const choice = await message(text, {
+    title: DIALOG_TITLE,
+    kind: "warning",
+    buttons: { yes, no, cancel },
+  });
+  if (choice === yes) {
+    return "save";
+  }
+  return choice === no ? "discard" : "cancel";
+}
+
 const tauriDialogs: DialogPort = {
   showError: async (text) => {
     await message(text, { title: DIALOG_TITLE, kind: "error" });
   },
-  askSaveChanges: async () => {
-    const { save: yes, discard: no, cancel } = messages.buttons;
-    const choice = await message(messages.askSaveChanges, {
-      title: DIALOG_TITLE,
-      kind: "warning",
-      buttons: { yes, no, cancel },
-    });
-    if (choice === yes) {
-      return "save";
-    }
-    return choice === no ? "discard" : "cancel";
-  },
+  askSaveChanges: () => askToSave(messages.askSaveChanges, messages.buttons.save),
+  askSaveMissing: (fileName) =>
+    askToSave(messages.askSaveMissing(fileName), messages.buttons.saveAs),
   askReloadExternalChange: async (fileName) => {
     const { reload, keep } = messages.buttons;
     const choice = await message(messages.askReload(fileName), {

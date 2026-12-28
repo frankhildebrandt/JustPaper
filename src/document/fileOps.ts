@@ -10,12 +10,12 @@ import { baseName, isUnderRoot, parentDir } from "../projectPath";
 import type { CaretMemory } from "./caretMemory";
 import type { EditorBuffer } from "./editorBuffer";
 import { DocumentTooLargeError } from "./errors";
+import type { Leaving, LeaveRequest } from "./leaving";
 import { messages } from "./messages";
 import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
 import type { SessionStore } from "./sessionStore";
-import type { WriteQueue } from "./writeQueue";
 
 const DOCUMENT_START_LINE = 1;
 
@@ -37,8 +37,8 @@ type FileOpsDeps = {
   fs: FileSystemPort;
   dialogs: DialogPort;
   buffer: EditorBuffer;
-  queue: WriteQueue;
   saving: Saving;
+  leaving: Leaving;
   carets: CaretMemory;
   history: NavigationHistory;
   /** Runs once another document is in the editor. */
@@ -47,21 +47,12 @@ type FileOpsDeps = {
 
 /**
  * Opens, switches, and creates documents. Every switch first lands pending
- * writes and asks about unsaved changes, so no edit is lost on the way.
+ * writes and asks about unsaved changes and about a file that is gone, so no
+ * text is lost on the way.
  */
 export function bindFileOps(deps: FileOpsDeps): FileOps {
-  const { store, fs, dialogs, buffer, queue, saving, carets, history, onSwitch } = deps;
-  let latestRequest = 0;
-
-  /**
-   * Starts a request to change the open document; the returned check says
-   * whether no later one has replaced it.
-   */
-  const startRequest = (): (() => boolean) => {
-    latestRequest += 1;
-    const request = latestRequest;
-    return () => request === latestRequest;
-  };
+  const { store, fs, dialogs, buffer, saving, leaving, carets, history, onSwitch } = deps;
+  const { startRequest } = leaving;
 
   /**
    * Reads a file to open, forgetting it from recents unless it was merely too
@@ -111,60 +102,17 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   /**
-   * Lands pending writes, then asks about unsaved changes; true means go ahead.
+   * Replaces the open document with the file at `path`, which is read again
+   * whenever the open one changed or was asked about meanwhile.
    */
-  const settle = async (): Promise<boolean> => {
-    await saving.flushPending();
-    return saving.confirmProceed();
-  };
-
-  /**
-   * Takes note of the open document; the returned check says whether it was
-   * neither edited, saved nor replaced since.
-   */
-  const watchForChanges = (): (() => boolean) => {
-    const revision = buffer.revision();
-    const { path, lastSaved } = store.get();
-    return () => {
-      const session = store.get();
-      return (
-        buffer.revision() === revision && session.path === path && session.lastSaved === lastSaved
-      );
-    };
-  };
-
-  /**
-   * Replaces the open document with the file at `path`. When the open one
-   * changed during the read, it is settled and the file read again. The
-   * exchange is a queue step, so that no write is under way when it happens.
-   */
-  const adopt = async (
-    path: string,
-    isLatest: () => boolean,
-    options?: ShowOptions,
-  ): Promise<boolean> => {
-    while (isLatest() && (await settle())) {
-      const isUnchanged = watchForChanges();
-      const raw = await readForOpening(path, isLatest);
-      if (raw === undefined) {
-        return false;
-      }
-      const shown = await queue.run(async () => {
-        const current = isLatest() && isUnchanged();
-        if (current) {
-          show(path, raw, options);
-        }
-        return current;
-      });
-      if (shown) {
-        return true;
-      }
-    }
-    return false;
-  };
+  const adopt = (path: string, request: LeaveRequest, options?: ShowOptions): Promise<boolean> =>
+    leaving.leave(request, async () => {
+      const raw = await readForOpening(path, request.isLatest);
+      return raw === undefined ? undefined : () => show(path, raw, options);
+    });
 
   const switchTo = async (path: string, caretLine?: number): Promise<boolean> => {
-    const isLatest = startRequest();
+    const request = startRequest();
     await saving.flushPending();
     if (store.get().path === path) {
       if (caretLine !== undefined) {
@@ -174,14 +122,14 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       buffer.content.focus();
       return true;
     }
-    return adopt(path, isLatest, { caretLine });
+    return adopt(path, request, { caretLine });
   };
 
   /**
    * Reopens the last file at startup unless the user already started typing.
    */
   const restore = async (path: string): Promise<void> => {
-    const isLatest = startRequest();
+    const { isLatest } = startRequest();
     const raw = await readForOpening(path, isLatest);
     if (raw !== undefined && isLatest() && store.get().path === null && buffer.text() === "") {
       show(path, raw);
@@ -189,12 +137,9 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   const newDocument = async (): Promise<void> => {
-    const isLatest = startRequest();
-    if (!(await settle()) || !isLatest()) {
-      return;
+    if (await leaving.leave(startRequest(), async () => resetToUntitled)) {
+      buffer.content.focus();
     }
-    resetToUntitled();
-    buffer.content.focus();
   };
 
   const openDocument = async (): Promise<void> => {
@@ -205,16 +150,19 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   const openRoot = async (root: string): Promise<void> => {
-    const isLatest = startRequest();
-    if (!(await settle()) || !isLatest()) {
-      return;
+    const isOutside = (): boolean => {
+      const { path } = store.get();
+      return path !== null && !isUnderRoot(path, root);
+    };
+    const enter = (): void => {
+      store.set(applyOpenFolder(store.get(), root));
+      if (isOutside()) {
+        resetToUntitled();
+      }
+    };
+    if (await leaving.leave(startRequest(), async () => enter, isOutside)) {
+      buffer.content.focus();
     }
-    store.set(applyOpenFolder(store.get(), root));
-    const path = store.get().path;
-    if (path !== null && !isUnderRoot(path, root)) {
-      resetToUntitled();
-    }
-    buffer.content.focus();
   };
 
   const openFolder = async (): Promise<void> => {

@@ -3,8 +3,9 @@ import { dirName } from "./projectPath";
 
 export type DocumentSession = {
   path: string | null;
-  lastSaved: string;
-  /** Whether the last attempt to save failed. */
+  /** The text as it is on disk; null when its file is gone. */
+  lastSaved: string | null;
+  /** Whether the last attempt to save failed or the file is gone. */
   hasSaveFailed: boolean;
   recents: string[];
   projectRoot: string | null;
@@ -41,7 +42,7 @@ type DiskChangeAction = "ignore" | "reload" | "conflict";
  */
 export function diskChangeAction(
   editorText: string,
-  lastSaved: string,
+  lastSaved: string | null,
   diskText: string,
 ): DiskChangeAction {
   if (diskText === editorText || diskText === lastSaved) {
@@ -72,6 +73,13 @@ export function recordSnapshot(
     hasSaveFailed: false,
     recents: rememberRecent(session.recents, path),
   };
+}
+
+/**
+ * Marks the open text as unsaved, whatever it is, because its file is gone.
+ */
+export function applyFileGone(session: DocumentSession): DocumentSession {
+  return { ...session, lastSaved: null, hasSaveFailed: true };
 }
 
 /**

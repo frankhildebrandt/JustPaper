@@ -25,6 +25,7 @@ export function createBrowserPorts(): DocumentPorts {
       writeText: unavailable,
       createFile: unavailable,
       exists: async () => false,
+      isThere: async () => false,
       lstat: unavailable,
       mkdir: unavailable,
       rename: unavailable,
@@ -33,6 +34,7 @@ export function createBrowserPorts(): DocumentPorts {
     dialogs: {
       showError: async () => undefined,
       askSaveChanges: async () => "discard",
+      askSaveMissing: async () => "discard",
       askReloadExternalChange: async () => "keep",
       pickFile: async () => null,
       pickFolder: async () => null,
