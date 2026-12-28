@@ -9,6 +9,8 @@ export type PaletteItem = {
   id: string;
   title: string;
   detail?: string;
+  /** How many steps to indent the item below the others. */
+  depth?: number;
   tags?: readonly string[];
   shortcut?: string;
 };
@@ -51,6 +53,7 @@ function itemRow(
 ): HTMLLIElement {
   const li = document.createElement("li");
   li.className = "palette-item";
+  li.style.setProperty("--depth", String(item.depth ?? 0));
   const title = document.createElement("span");
   title.className = "palette-item-title";
   title.textContent = item.title;
