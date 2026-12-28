@@ -137,15 +137,13 @@ impl Codex {
             last_complaint(errors),
             feed(&mut child, &request.prompt)
         )?;
-        if answer.text.is_empty() {
-            let status = child.wait().await?;
-            if !status.success() {
-                return Err(Failure::Other(format!(
-                    "Codex brach ab ({status}). {complaint}"
-                )));
-            }
+        let status = child.wait().await?;
+        if !status.success() {
+            return Err(Failure::Other(format!(
+                "Codex brach ab ({status}). {complaint}"
+            )));
         }
-        answer.finish()
+        answer.finish(&complaint)
     }
 
     async fn run(&self, arguments: &[&str], input: &str) -> Result<(), Failure> {
@@ -341,6 +339,27 @@ mod tests {
         assert!(message.contains("3). x"), "{message}");
         assert!(message.ends_with("unknown option"), "{message}");
         assert!(message.len() < 2 * MAX_COMPLAINT_BYTES);
+    }
+
+    #[test]
+    fn takes_no_progress_report_for_an_answer_when_codex_breaks_off() {
+        let (_folder, codex) = codex_running(
+            r#"echo '{"type":"item.completed","item":{"type":"agent_message","text":"Ich suche."}}'
+            echo 'connection lost' >&2; exit 1"#,
+        );
+        let Err(Failure::Other(message)) = ask(&codex, false) else {
+            panic!("no failure");
+        };
+        assert!(message.ends_with("connection lost"), "{message}");
+    }
+
+    #[test]
+    fn passes_on_a_complaint_when_codex_ends_without_an_answer() {
+        let (_folder, codex) = codex_running("echo 'model not found' >&2");
+        let Err(Failure::Other(message)) = ask(&codex, false) else {
+            panic!("no failure");
+        };
+        assert!(message.ends_with("model not found"), "{message}");
     }
 
     #[test]
