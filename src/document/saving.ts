@@ -144,8 +144,19 @@ export function bindSaving(deps: SavingDeps): Saving {
     return writeTo(path, buffer.generation() === chosen.generation ? takeDraft() : chosen);
   };
 
-  const save = (): Promise<boolean> =>
-    store.get().path === null ? saveAs() : runStep(queue, () => writeBack("user"));
+  /**
+   * Saves the open text to its own file. Once the editor was loaded anew,
+   * nothing is left to save, as the text was left or replaced in good order.
+   */
+  const save = async (): Promise<boolean> => {
+    if (store.get().path === null) {
+      return saveAs();
+    }
+    const generation = buffer.generation();
+    return runStep(queue, async () =>
+      buffer.generation() === generation ? writeBack("user") : () => true,
+    );
+  };
 
   /**
    * Compares with the last save only once earlier writes have landed, as they

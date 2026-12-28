@@ -322,6 +322,16 @@ it("saves text typed while the file is looked for, without a question", async ()
   expect([questions(h), diskText(h), h.doc.path()]).toEqual([0, "base and more", NEXT]);
 });
 
+it("saves nothing to the file opened by the time a save gets its turn", async () => {
+  const h = await opened();
+  h.ports.fs.files.get(NEXT)!.text = "one\r\ntwo\n";
+  answerAfter(h, 300);
+  void h.doc.openRecent(NEXT);
+  await wait(100);
+  expect(await patiently(h.doc.save())).toBe(true);
+  expect([h.doc.path(), h.ports.fs.writes, diskText(h, NEXT)]).toEqual([NEXT, [], "one\r\ntwo\n"]);
+});
+
 it("asks nothing about the document that a later request has opened", async () => {
   const h = await opened();
   const reading = h.ports.fs.gateRead(NEXT);
