@@ -213,23 +213,25 @@ fn find_program(folders: &[PathBuf]) -> Option<PathBuf> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
     use tempfile::{tempdir, TempDir};
 
-    /// Stands in for Codex: `script` runs for every `codex exec`.
+    /**
+     * Stands in for Codex: `script` runs for every `codex exec`. The shell reads
+     * it from a file named like the command, as a program that was just written
+     * is "busy" while another test starts a process.
+     */
     fn codex_running(script: &str) -> (TempDir, Codex) {
         let folder = tempdir().unwrap();
-        let program = folder.path().join("fake-codex");
         let codex = Codex::at(
-            program,
+            "/bin/sh".into(),
             vec!["/bin".into(), "/usr/bin".into()],
             folder.path(),
             Access::Api,
         )
         .unwrap();
-        let script = format!("#!/bin/sh\n[ \"$1\" = login ] && exit 0\n{script}\n");
-        fs::write(&codex.program, script).unwrap();
-        fs::set_permissions(&codex.program, fs::Permissions::from_mode(0o700)).unwrap();
+        let commands = codex.home.join("work");
+        fs::write(commands.join("login"), "exit 0").unwrap();
+        fs::write(commands.join("exec"), script).unwrap();
         (folder, codex)
     }
 
