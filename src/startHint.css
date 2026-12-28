@@ -1,7 +1,7 @@
 /*
  * Starts below the line to write on, which follows the file name or, in the
- * typewriter view, sits in the middle. A part that does not fit wraps into a
- * hidden second column: first the recent files, then the commands as well.
+ * typewriter view, sits in the middle. What the room down to the status bar
+ * cannot hold is left out: first the recent files, then the commands as well.
  */
 .start-hint {
   --line: calc(1.55 * var(--editor-font-size));
@@ -12,10 +12,7 @@
   left: var(--margin-x);
   right: var(--margin-x);
   z-index: 1;
-  display: flex;
-  flex-flow: column wrap;
-  align-content: flex-start;
-  overflow: clip;
+  container-type: size;
   pointer-events: none;
   color: color-mix(in srgb, var(--ink) 55%, transparent);
   font-family: var(--ui-font);
@@ -24,17 +21,6 @@
 
 .markdown-host.is-typewriter ~ .start-hint {
   top: calc(50% + var(--line) / 2 + var(--distance));
-}
-
-/* Lets the commands wrap too, as the first item of a column never does. */
-.start-hint::before {
-  content: "";
-}
-
-.start-hint::before,
-.start-hint > * {
-  flex: none;
-  width: 100%;
 }
 
 .start-hint-recents {
@@ -76,7 +62,27 @@
   pointer-events: auto;
 }
 
+/* One line per row keeps the heights above true for long file names. */
+.start-hint-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .start-hint-row:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--ink);
+}
+
+/* Three commands take about 80px, five recent files with their title 180px more. */
+@container (max-height: 275px) {
+  .start-hint-recents {
+    display: none;
+  }
+}
+
+@container (max-height: 95px) {
+  .start-hint-list {
+    display: none;
+  }
 }
