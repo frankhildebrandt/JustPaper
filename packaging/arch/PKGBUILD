@@ -6,9 +6,10 @@ pkgrel=1
 pkgdesc="A frameless typewriter on a sheet of paper"
 arch=('x86_64' 'aarch64')
 url="https://github.com/frankhildebrandt/JustPaper"
-license=('AGPL-3.0-only')
+license=('AGPL-3.0-only' 'OFL-1.1')
 depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'librsvg')
 makedepends=('cargo' 'nodejs' 'npm' 'pkgconf')
+options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         "justpaper.desktop")
 sha256sums=('9886b4c57c197c5adbef5cebb4de3a1dd71409d7c65d9fa6de83a13c97798d7c'
@@ -23,8 +24,7 @@ prepare() {
 build() {
   cd "JustPaper-$pkgver"
   export CARGO_HOME="$srcdir/cargo"
-  npm run build
-  cargo build --locked --release --manifest-path src-tauri/Cargo.toml
+  npx tauri build --no-bundle -- --locked
 }
 
 package() {
@@ -34,4 +34,5 @@ package() {
   install -Dm644 src-tauri/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/justpaper.png"
   install -Dm644 src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/justpaper.png"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 licenses/CourierPrime.txt "$pkgdir/usr/share/licenses/$pkgname/CourierPrimeLicense.txt"
 }
