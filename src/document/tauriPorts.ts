@@ -10,7 +10,6 @@ import {
   watch,
   writeTextFile,
   type FileHandle,
-  type WatchEvent,
 } from "@tauri-apps/plugin-fs";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { askBeforeLoss, DIALOG_TITLE } from "../askBeforeLoss";
@@ -31,7 +30,6 @@ import type {
   FileLockPort,
   FileSystemPort,
   SaveChoice,
-  WatchEventKind,
 } from "./ports";
 
 const READ_CHUNK_BYTES = 64 * 1024;
@@ -98,22 +96,6 @@ async function createFile(path: string): Promise<void> {
   }
 }
 
-function kindOf({ type }: WatchEvent): WatchEventKind {
-  if (typeof type === "string") {
-    return "changed";
-  }
-  if ("remove" in type) {
-    return "removed";
-  }
-  const isWholeRename =
-    "modify" in type && type.modify.kind === "rename" && type.modify.mode === "both";
-  return isWholeRename ? "renamed" : "changed";
-}
-
-/** The paths in the case they have on disk, or as they are when that cannot be told. */
-const spellAsOnDisk = (paths: string[]): Promise<string[]> =>
-  invoke<string[]>("spell_as_on_disk", { paths }).catch(() => paths);
-
 const tauriFileSystem: FileSystemPort = {
   readText: readBoundedText,
   writeText: (path, text, mode) =>
@@ -125,18 +107,15 @@ const tauriFileSystem: FileSystemPort = {
     const info = await lstat(path);
     return { isSymlink: info.isSymlink, ino: info.ino, dev: info.dev, mode: info.mode };
   },
+  findRenamed: (path, { dev, ino }) => invoke<string | null>("find_document", { path, dev, ino }),
   mkdir: (path) => mkdir(path, { recursive: true }),
   rename: (from, to) => rename(from, to),
   watch: async (path, options, onEvent) => {
     await waitForAccess(path);
-    return watch(
-      path,
-      async (event) => {
-        const paths = options.spelledAsOnDisk ? await spellAsOnDisk(event.paths) : event.paths;
-        onEvent(paths, kindOf(event));
-      },
-      { delayMs: options.delayMs, recursive: options.recursive },
-    );
+    return watch(path, (event) => onEvent(event.paths), {
+      delayMs: options.delayMs,
+      recursive: options.recursive,
+    });
   },
 };
 

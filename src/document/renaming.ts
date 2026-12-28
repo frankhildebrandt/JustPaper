@@ -7,7 +7,6 @@ import { isCaseOnlyRename } from "../caseRename";
 import { writeTextAtomically } from "./atomicWrite";
 import type { EditorBuffer } from "./editorBuffer";
 import { messages } from "./messages";
-import { hasSameInode } from "./movedFile";
 import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
@@ -31,7 +30,10 @@ type RenamingDeps = StepOrder & {
  */
 async function isSameFile(fs: FileSystemPort, from: string, to: string): Promise<boolean> {
   const [a, b] = await Promise.all([fs.lstat(from), fs.lstat(to)]);
-  return a.ino === null || b.ino === null || hasSameInode(a, b);
+  if (a.ino === null || b.ino === null) {
+    return true;
+  }
+  return a.ino === b.ino && a.dev === b.dev;
 }
 
 /**

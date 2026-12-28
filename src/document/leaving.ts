@@ -34,7 +34,7 @@ type LeavingDeps = {
   buffer: EditorBuffer;
   queue: WriteQueue;
   saving: Saving;
-  /** Goes on with the file under its new name; false when it was not renamed. */
+  /** Goes on with the new path of a file that is gone; false when it has none. */
   followRename: () => Promise<boolean>;
 };
 
@@ -51,11 +51,6 @@ export function bindLeaving(deps: LeavingDeps): Leaving {
     const request: LeaveRequest = { isLatest: () => request === latestRequest };
     latestRequest = request;
     return request;
-  };
-
-  const isOpenFileSeen = async (): Promise<boolean> => {
-    const { path } = store.get();
-    return path === null || isFileSeen(fs, path);
   };
 
   const isDecided = (request: LeaveRequest): boolean => request.decided === buffer.revision();
@@ -137,8 +132,9 @@ export function bindLeaving(deps: LeavingDeps): Leaving {
         return false;
       }
       const outcome = await queue.run(async () => {
-        const needsFile = isCurrent() && isReplaced() && !isDecided(request);
-        const isMissing = needsFile && !(await isOpenFileSeen());
+        const { path } = store.get();
+        const needsFile = path !== null && isCurrent() && isReplaced() && !isDecided(request);
+        const isMissing = needsFile && !(await isFileSeen(fs, path)) && !(await deps.followRename());
         if (!isCurrent()) {
           return "changed";
         }
@@ -151,7 +147,7 @@ export function bindLeaving(deps: LeavingDeps): Leaving {
       if (outcome === "left") {
         return true;
       }
-      if (outcome === "missing" && !(await deps.followRename()) && !(await rescue(request))) {
+      if (outcome === "missing" && !(await rescue(request))) {
         return false;
       }
     }

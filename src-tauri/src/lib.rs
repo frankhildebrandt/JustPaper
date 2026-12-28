@@ -3,7 +3,6 @@ mod assistant;
 mod cli;
 #[cfg(unix)]
 mod control;
-mod disk_name;
 #[cfg(target_os = "macos")]
 mod exit_guard;
 mod navigation;
@@ -51,7 +50,8 @@ fn run_app(targets: Vec<Target>) {
         .invoke_handler(tauri::generate_handler![
             access::grant_document_access,
             access::is_file_there,
-            disk_name::spell_as_on_disk,
+            #[cfg(unix)]
+            access::find_document,
             access::wait_for_access,
             assistant::assistant_ask,
             assistant::assistant_cancel,

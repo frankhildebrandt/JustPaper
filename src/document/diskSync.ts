@@ -1,15 +1,14 @@
+import { isCaseOnlyRename } from "../caseRename";
 import { applyPutOff, applyRename, recordSnapshot, diskChangeAction, isDirty } from "../documentSession";
 import { detectLineEnding } from "../lineEndings";
 import { bindOpenFileWatch, OPEN_FILE_WATCH_DELAY_MS } from "../openFileWatch";
-import { baseName, dirName, isSamePath } from "../projectPath";
-import { ATOMIC_TEMP_SUFFIX } from "./atomicWrite";
+import { baseName, dirName } from "../projectPath";
 import { readDisk, type DiskSnapshot } from "./diskText";
 import type { EditorBuffer } from "./editorBuffer";
-import { isFileSeen } from "./fileSeen";
+import { isFileSeen, LOOK_FOR_MS, pause } from "./fileSeen";
 import { messages } from "./messages";
-import { bindMovedFile } from "./movedFile";
 import type { NavigationHistory } from "./navigationHistory";
-import type { ConflictChoice, DialogPort, FileSystemPort, WatchEventKind } from "./ports";
+import type { ConflictChoice, DialogPort, FileInfo, FileSystemPort } from "./ports";
 import type { SessionStore } from "./sessionStore";
 import { runStep, type FollowUp, type StepOrder } from "./writeQueue";
 
@@ -20,13 +19,12 @@ type DiskSync = {
   /**
    * Part of a queue step: takes over what changed on disk. Returns how the step
    * ends, "unreadable" when the file is there but must not be overwritten
-   * unseen, "moved" when the session has the new path of a renamed file, whose
-   * content is left for the next step, or undefined when the file holds nothing
-   * new and may be written. Asks about a version the user put off only when
-   * `mayAskAgain` is set.
+   * unseen, "moved" when it was renamed and is left for a step under its new
+   * path, or undefined when it holds nothing new and may be written. Asks about
+   * a version the user put off only when `mayAskAgain` is set.
    */
   reconcile: (mayAskAgain: boolean) => Promise<FollowUp | "unreadable" | "moved" | undefined>;
-  /** Goes on with a file that was renamed; false when there is none. */
+  /** Part of a queue step: goes on with the new path of a file that is gone, if it has one. */
   followRename: () => Promise<boolean>;
   /** Remembers which file is at `path`, so that it is known again after a rename. */
   noteFile: (path: string) => Promise<void>;
@@ -48,17 +46,17 @@ type DiskSyncDeps = StepOrder & {
 };
 
 /**
- * Keeps the open document in step with its file: goes along when it is renamed
- * within its folder, reloads a clean buffer after external edits, asks when
- * both sides changed, stays quiet about a version the user put off until a save
- * asks again or the file changes, and tells the user once per file when the OS
- * refuses to watch it. Every look at the file is one queue step; only the
- * conflict question stays outside, and at most one is open.
+ * Keeps the open document in step with its file: reloads a clean buffer after
+ * external edits, asks when both sides changed, stays quiet about a version
+ * the user put off until a save asks again or the file changes, and tells the
+ * user once per file when the OS refuses to watch it. Every look at the file is
+ * one queue step; only the conflict question stays outside, and at most one is
+ * open. A file renamed within its folder is followed.
  */
 export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   const { store, fs, dialogs, buffer, history } = deps;
-  const moved = bindMovedFile(fs);
   let question: Question | null = null;
+  let noted: { path: string; file: FileInfo } | null = null;
   const unwatchable = new Set<string>();
 
   const reportUnwatchable = (path: string): void => {
@@ -69,19 +67,24 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     void dialogs.showError(messages.watchUnavailable(baseName(path)));
   };
 
+  const noteFile = async (path: string): Promise<void> => {
+    const file = await fs.lstat(path).catch(() => null);
+    noted = file === null ? noted : { path, file };
+  };
+
   /**
-   * Part of a queue step: goes on with the open file under its new path, if it
-   * certainly has one, and takes the temp file of an interrupted save along.
+   * Goes on with the new path of the open file, if it has one. A file that is
+   * not gone can only have a new case, as it may be about to be saved anew by
+   * another program. No answer within a second counts as none.
    */
-  const takeNewPath = async (path: string, isGone: boolean): Promise<boolean> => {
-    const next = await moved.newPath(path, isGone);
-    if (next === undefined) {
+  const takeNewPath = async (isGone: boolean): Promise<boolean> => {
+    const { path } = store.get();
+    if (path === null || noted?.path !== path) {
       return false;
     }
-    await fs
-      .rename(`${path}${ATOMIC_TEMP_SUFFIX}`, `${next}${ATOMIC_TEMP_SUFFIX}`)
-      .catch(() => undefined);
-    if (store.get().path !== path) {
+    const search = fs.findRenamed(path, noted.file).catch(() => null);
+    const next = (await Promise.race([search, pause(LOOK_FOR_MS)])) ?? null;
+    if (next === null || !(isGone || isCaseOnlyRename(path, next)) || !(await fs.exists(next))) {
       return false;
     }
     history.rename(path, next);
@@ -90,22 +93,18 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
   };
 
   /**
-   * Part of a queue step: reads the open file, or tells that it was renamed. One
-   * that has just vanished gets a moment to come back, as many programs save by
-   * moving the old file away.
+   * Reads the open file unless it was renamed. One that has just vanished gets a
+   * second to come back, as many programs save by moving the old file away.
    */
   const look = async (path: string): Promise<DiskSnapshot | "missing" | "unreadable" | "moved"> => {
-    const disk = await readDisk(fs, path);
-    const isGone =
-      disk === "missing" && (store.get().isFileMissing || !(await isFileSeen(fs, path)));
-    if (await takeNewPath(path, isGone)) {
-      return "moved";
+    const first = await readDisk(fs, path);
+    const isBack =
+      first === "missing" && !store.get().isFileMissing && (await isFileSeen(fs, path));
+    const disk = isBack ? await readDisk(fs, path) : first;
+    if (typeof disk !== "string") {
+      await noteFile(path);
     }
-    const latest = disk === "missing" && !isGone ? await readDisk(fs, path) : disk;
-    if (typeof latest !== "string") {
-      await moved.note(path);
-    }
-    return latest;
+    return (await takeNewPath(disk === "missing" && !isBack)) ? "moved" : disk;
   };
 
   /**
@@ -139,10 +138,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     choice: ConflictChoice,
     answered: string,
   ): Promise<FollowUp> => {
-    const disk = await look(path);
-    if (disk === "moved") {
-      return () => carryOut(choice, answered);
-    }
+    const disk = await readDisk(fs, path);
     if (store.get().path !== path) {
       return () => false;
     }
@@ -159,14 +155,6 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     return disk === "missing" ? () => false : reloadUnlessTyped(path, disk, answered);
   };
 
-  /** Carries out the answer to the conflict question as the next step. */
-  const carryOut = (choice: ConflictChoice, answered: string): Promise<boolean> => {
-    const { path } = store.get();
-    return runStep(deps, () => path, async () =>
-      path === null ? () => false : settleConflict(path, choice, answered),
-    );
-  };
-
   /**
    * Asks whether an external edit or the unsaved buffer wins and carries out
    * the answer as the next step; true when that settled the conflict.
@@ -179,7 +167,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       question = null;
     }
     const answered = buffer.text();
-    return store.get().path === path && carryOut(choice, answered);
+    return runStep(deps, () => path, () => settleConflict(path, choice, answered));
   };
 
   /**
@@ -254,72 +242,39 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
       return typeof settled === "function" ? settled : () => true;
     });
 
-  /**
-   * Looks at the open file when an event is about it, and also when it is about
-   * another file while the open one has just gone or has that name now: macOS may
-   * report only the new name of a renamed file.
-   */
-  const onEvent = async (
-    path: string,
-    eventPaths: string[],
-    kind: WatchEventKind,
-  ): Promise<void> => {
-    const isRenamed = await moved.recognise(path, eventPaths, kind);
-    const isAboutFile = isRenamed || eventPaths.some((eventPath) => isSamePath(eventPath, path));
-    const session = store.get();
-    if (session.path !== path || (!isAboutFile && session.isFileMissing)) {
-      return;
-    }
-    if (isAboutFile || !(await fs.isThere(path).catch(() => false))) {
+  /** macOS may report a rename only with the new name, so the file can be gone. */
+  const onOthersChanged = async (): Promise<void> => {
+    const { path, isFileMissing } = store.get();
+    if (path !== null && !isFileMissing && !(await fs.isThere(path).catch(() => false))) {
       await onFileChanged();
     }
   };
 
-  /**
-   * Only for a file that was recognised under another name, so that nobody has
-   * to wait for one that was deleted. An earlier step may have followed it.
-   */
-  const followRename = async (): Promise<boolean> => {
-    const { path } = store.get();
-    if (path === null || !moved.isRecognised()) {
-      return false;
-    }
-    return runStep(deps, () => store.get().path, async () => {
-      const isFollowed =
-        store.get().path !== path ||
-        (!(await isFileSeen(fs, path)) && (await takeNewPath(path, true)));
-      return () => isFollowed;
-    });
-  };
-
   const watch = bindOpenFileWatch(
     async (path, onEvent) => {
+      void noteFile(path);
       const dir = dirName(path);
       if (dir === "") {
         return () => undefined;
       }
       try {
-        return await fs.watch(dir, { delayMs: OPEN_FILE_WATCH_DELAY_MS, spelledAsOnDisk: true }, onEvent);
+        return await fs.watch(dir, { delayMs: OPEN_FILE_WATCH_DELAY_MS }, onEvent);
       } catch {
         reportUnwatchable(path);
         return () => undefined;
       }
     },
-    (path, eventPaths, kind) => {
-      void onEvent(path, eventPaths, kind);
+    () => {
+      void onFileChanged();
     },
+    onOthersChanged,
   );
 
   return {
-    follow: (path) => {
-      watch.follow(path);
-      if (path !== null) {
-        void moved.note(path);
-      }
-    },
+    follow: watch.follow,
     reconcile,
-    followRename,
-    noteFile: moved.note,
+    followRename: () => takeNewPath(true),
+    noteFile,
     openQuestion: () => question?.settled ?? null,
     disconnect: watch.disconnect,
   };

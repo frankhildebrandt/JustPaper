@@ -107,15 +107,8 @@ export function bindDocument(
     openQuestion: diskSync.openQuestion,
     noteFile: diskSync.noteFile,
   });
-  const leaving = bindLeaving({
-    store,
-    fs,
-    dialogs,
-    buffer,
-    queue,
-    saving,
-    followRename: diskSync.followRename,
-  });
+  const { followRename } = diskSync;
+  const leaving = bindLeaving({ store, fs, dialogs, buffer, queue, saving, followRename });
   const queries = bindProjectQueries({ store, fs, project: ports.project, buffer });
   const tags = bindTagIndexSync({ store, fs, queries, buffer });
   const fileOps = bindFileOps({

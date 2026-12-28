@@ -31,7 +31,7 @@
     "allow-windows",
     "allow-grant-document-access",
     "allow-is-file-there",
-    "allow-spell-as-on-disk",
+    "allow-find-document",
     "allow-wait-for-access",
     "allow-assistant",
     "allow-spelling",

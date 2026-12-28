@@ -1,4 +1,3 @@
-import { normalizeFsPath } from "../projectPath";
 import { DocumentMissingError } from "./errors";
 import { createWriteQueue, type WriteQueue } from "./writeQueue";
 import type {
@@ -8,7 +7,6 @@ import type {
   FileLockPort,
   FileSystemPort,
   SaveChoice,
-  WatchEventKind,
 } from "./ports";
 import type { DocumentContent } from "./types";
 
@@ -18,8 +16,6 @@ type FakeFileSystem = FileSystemPort & {
   files: Map<string, FakeFile>;
   writes: string[];
   emit: (path: string) => void;
-  /** Reports `paths`, of which the first one says which folder it is about. */
-  report: (paths: string[], kind: WatchEventKind) => void;
   failWatch: boolean;
   caseInsensitive: boolean;
   gate: (path: string) => { release: () => void };
@@ -34,11 +30,7 @@ export function createFakeFileSystem(
   initial: Record<string, string> = {},
 ): FakeFileSystem {
   const files = new Map<string, FakeFile>();
-  const watchers = new Set<{
-    path: string;
-    recursive: boolean;
-    onEvent: (paths: string[], kind: WatchEventKind) => void;
-  }>();
+  const watchers = new Set<{ path: string; recursive: boolean; onEvent: (paths: string[]) => void }>();
   const gates = new Map<string, Promise<void>>();
   const readGates = new Map<string, Promise<void>>();
   let nextIno = 1;
@@ -54,23 +46,20 @@ export function createFakeFileSystem(
     }
     return [...files.keys()].find((candidate) => candidate.toLowerCase() === path.toLowerCase());
   };
-  const report = (paths: string[], kind: WatchEventKind): void => {
-    const path = normalizeFsPath(paths[0]);
+  const notify = (path: string): void => {
     for (const watcher of watchers) {
       const dir = path.slice(0, path.lastIndexOf("/"));
       if (dir === watcher.path || (watcher.recursive && path.startsWith(`${watcher.path}/`))) {
-        watcher.onEvent(paths, kind);
+        watcher.onEvent([path]);
       }
     }
   };
-  const notify = (path: string): void => report([path], "changed");
   const fs: FakeFileSystem = {
     files,
     writes: [],
     failWatch: false,
     caseInsensitive: false,
     emit: notify,
-    report,
     gate: (path) => {
       let release = (): void => undefined;
       gates.set(path, new Promise<void>((resolve) => {
@@ -126,6 +115,12 @@ export function createFakeFileSystem(
       }
       const file = files.get(found)!;
       return { isSymlink: file.symlink === true, ino: file.ino, dev: 1, mode: file.mode };
+    },
+    findRenamed: async (path, { ino }) => {
+      const folder = (file: string): string => file.slice(0, file.lastIndexOf("/"));
+      const names = key(path) === undefined ? [...files.keys()] : [key(path)!];
+      const found = names.find((name) => files.get(name)!.ino === ino && folder(name) === folder(path));
+      return found === undefined || found === path ? null : found;
     },
     mkdir: async () => undefined,
     rename: async (from, to) => {

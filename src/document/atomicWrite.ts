@@ -19,29 +19,22 @@ function permissionsOf(info: FileInfo | undefined): number | undefined {
  * mid-write never leaves a truncated document. Symlinks are written in place to
  * keep the link, existing permission bits carry over, and a refused rename
  * (e.g. a locked target on Windows) falls back to an in-place write.
- * Without `mayCreate` it returns false when no file is at `path` anymore, and
- * leaves the temp file for the next write.
  */
 export async function writeTextAtomically(
   fs: AtomicFs,
   path: string,
   text: string,
-  mayCreate = true,
-): Promise<boolean> {
+): Promise<void> {
   const info = await lstatIfExists(fs, path);
   if (info?.isSymlink) {
     await fs.writeText(path, text);
-    return true;
+    return;
   }
   const temp = `${path}${ATOMIC_TEMP_SUFFIX}`;
   await fs.writeText(temp, text, permissionsOf(info));
-  if (!mayCreate && !(await fs.exists(path))) {
-    return false;
-  }
   try {
     await fs.rename(temp, path);
   } catch {
     await fs.writeText(path, text);
   }
-  return true;
 }

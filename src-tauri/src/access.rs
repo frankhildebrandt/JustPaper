@@ -51,6 +51,23 @@ pub async fn is_file_there(app: AppHandle, path: PathBuf) -> bool {
 }
 
 /**
+ * The path that the file from `path`, known by its device and inode, has in the
+ * same folder now, if that is another one. While something is still at `path`,
+ * only the upper and lower case of its name on disk can differ. Files out of
+ * reach are not told. Windows has no such numbers.
+ */
+#[cfg(unix)]
+#[tauri::command]
+pub async fn find_document(app: AppHandle, path: PathBuf, dev: u64, ino: u64) -> Option<PathBuf> {
+    let home = app.path().home_dir().ok();
+    let scope = app.fs_scope();
+    spawn_blocking(move || find(&scope, home.as_deref(), &path, (dev, ino)))
+        .await
+        .ok()
+        .flatten()
+}
+
+/**
  * Returns once the system lets the app use the file or folder at `path`, or
  * refuses to. macOS asks the user when a protected folder is first opened and
  * holds the caller until the answer, so this happens on a thread of its own,
@@ -71,6 +88,26 @@ fn open(scope: &Scope, home: Option<&Path>, path: &Path) -> Option<File> {
 
 fn is_there(scope: &Scope, home: Option<&Path>, path: &Path) -> bool {
     within_reach(scope, home, path).is_some_and(|file| file.is_file())
+}
+
+#[cfg(unix)]
+fn find(scope: &Scope, home: Option<&Path>, path: &Path, id: (u64, u64)) -> Option<PathBuf> {
+    use std::os::unix::fs::MetadataExt;
+    let is_document = |file: &PathBuf| {
+        file.symlink_metadata()
+            .is_ok_and(|info| (info.dev(), info.ino()) == id)
+    };
+    let found = match path.canonicalize() {
+        Ok(file) => Some(path.with_file_name(file.file_name()?)).filter(is_document),
+        Err(_) => path
+            .parent()?
+            .read_dir()
+            .ok()?
+            .flatten()
+            .map(|entry| entry.path())
+            .find(is_document),
+    };
+    found.filter(|file| file != path && is_there(scope, home, file))
 }
 
 /// Like the plugin when it opens a file, this follows links before it compares.
@@ -104,7 +141,7 @@ fn allow_document(scope: &Scope, path: &Path) -> tauri::Result<()> {
 mod tests {
     use super::*;
     use std::fs;
-    use std::os::unix::fs::{symlink, PermissionsExt};
+    use std::os::unix::fs::{symlink, MetadataExt, PermissionsExt};
     use tempfile::tempdir;
 
     #[test]
@@ -181,6 +218,52 @@ mod tests {
             fs::remove_file(&target).unwrap();
             assert!(!is_there(&scope, None, &link));
         }
+    }
+
+    #[test]
+    fn finds_a_renamed_file_in_its_folder_only() {
+        let dir = tempdir().unwrap();
+        let [old, new, other, folder] =
+            ["a.md", "b.md", "other.md", "folder"].map(|name| dir.path().join(name));
+        fs::write(&old, "text").unwrap();
+        fs::write(&other, "text").unwrap();
+        fs::create_dir(&folder).unwrap();
+        let id = id_of(&old);
+        let scope = empty_scope();
+        let look = |path: &Path| find(&scope, Some(dir.path()), path, id);
+        assert_eq!(look(&old), None);
+
+        fs::rename(&old, &new).unwrap();
+        assert_eq!(look(&old), Some(new.clone()));
+        assert_eq!(find(&scope, None, &old, id), None);
+        allow_document(&scope, &old).unwrap();
+        assert_eq!(find(&scope, None, &old, id), None);
+
+        fs::write(&old, "saved by another program").unwrap();
+        assert_eq!(look(&old), None);
+        fs::remove_file(&old).unwrap();
+        fs::rename(&new, folder.join("a.md")).unwrap();
+        assert_eq!(look(&old), None);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn finds_the_case_a_name_has_on_disk() {
+        let dir = tempdir().unwrap();
+        let [old, new, temp] = ["a.md", "A.md", "temp"].map(|name| dir.path().join(name));
+        fs::write(&old, "text").unwrap();
+        fs::rename(&old, &new).unwrap();
+        fs::write(&temp, "saved under the old name").unwrap();
+        fs::rename(&temp, &old).unwrap();
+        let id = id_of(&new);
+        let look = |path: &Path| find(&empty_scope(), Some(dir.path()), path, id);
+        assert_eq!(look(&old), Some(new.clone()));
+        assert_eq!(look(&new), None);
+    }
+
+    fn id_of(file: &Path) -> (u64, u64) {
+        let info = file.metadata().unwrap();
+        (info.dev(), info.ino())
     }
 
     fn empty_scope() -> Scope {

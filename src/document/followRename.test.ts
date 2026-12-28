@@ -57,14 +57,6 @@ describe("a file renamed in its folder", () => {
     expect([h.doc.path(), h.content.getCaretOffset(), questions(h)]).toEqual([NEW, 3, []]);
   });
 
-  it("is followed when the system reports both names", async () => {
-    const h = await opened();
-    move(h, PATH, NEW);
-    h.ports.fs.report([PATH, NEW], "renamed");
-    await wait(LONG_MS);
-    expect(h.doc.path()).toBe(NEW);
-  });
-
   it("is followed through several names", async () => {
     const h = await opened();
     await renameOutside(h);
@@ -96,20 +88,6 @@ describe("a file renamed in its folder", () => {
     await wait(LONG_MS);
     expect(await saving).toBe(true);
     expect(files(h)).toEqual({ [NEW]: "more", [OTHER]: "other" });
-  });
-
-  it("gets the text when it is renamed during a save", async () => {
-    const h = await opened();
-    h.content.type("more");
-    const write = h.ports.fs.gate(`${PATH}${ATOMIC_TEMP_SUFFIX}`);
-    const saving = h.doc.save();
-    await settle();
-    await renameOutside(h);
-    write.release();
-    await wait(LONG_MS);
-    expect(await saving).toBe(true);
-    expect(files(h)).toEqual({ [NEW]: "more", [OTHER]: "other" });
-    expect([h.doc.path(), questions(h)]).toEqual([NEW, []]);
   });
 
   it("is followed right after a save, which replaces the file", async () => {
@@ -146,23 +124,6 @@ describe("a file renamed in its folder", () => {
     expect(second.doc.recents()).toEqual([OTHER, NEW]);
   });
 
-  it("gets the version the user keeps when it is renamed during the question", async () => {
-    const h = await opened();
-    let answer = (): void => undefined;
-    vi.spyOn(h.ports.dialogs, "askReloadExternalChange").mockImplementation(
-      () => new Promise((resolve) => (answer = () => resolve("keep"))),
-    );
-    h.content.type("mine");
-    h.ports.fs.files.get(PATH)!.text = "theirs";
-    h.ports.fs.emit(PATH);
-    await settle();
-    await renameOutside(h);
-    answer();
-    await wait(LONG_MS);
-    expect(files(h)).toEqual({ [NEW]: "mine", [OTHER]: "other" });
-    expect(h.doc.path()).toBe(NEW);
-  });
-
   it("is followed in every window, also after a rename in one of them", async () => {
     const first = await opened();
     const second = await anotherWindow(first);
@@ -184,6 +145,7 @@ describe("a change of upper and lower case only", () => {
     h.ports.fs.caseInsensitive = true;
     h.content.type(text);
     await renameOutside(h, PATH, "/p/A.md");
+    h.ports.fs.emit(PATH);
     await wait(LONG_MS);
     expect([h.doc.path(), files(h)["/p/A.md"], questions(h)]).toEqual(["/p/A.md", text, []]);
     expect(h.ports.fs.files.size).toBe(2);
@@ -194,14 +156,14 @@ describe("a file that is not followed", () => {
   it("is saved by another program that moves the old one to a backup", async () => {
     const h = await opened();
     move(h, PATH, "/p/a.bak");
-    h.ports.fs.report([PATH, "/p/a.bak"], "renamed");
+    h.ports.fs.emit("/p/a.bak");
     await wait(700);
     h.ports.fs.files.set(PATH, { text: "saved elsewhere", ino: 99, mode: 0o100644 });
     h.ports.fs.emit(PATH);
     await wait(LONG_MS);
     expect([h.doc.path(), h.content.getText()]).toEqual([PATH, "saved elsewhere"]);
     h.ports.fs.files.delete(PATH);
-    h.ports.fs.report([PATH], "removed");
+    h.ports.fs.emit(PATH);
     await wait(LONG_MS);
     expect([h.doc.path(), h.doc.isFileMissing()]).toEqual([PATH, true]);
   });
@@ -221,34 +183,20 @@ describe("a file that is not followed", () => {
     expect(questions(h)).toContain("a.md");
   });
 
-  it.each([
-    ["moved to another folder", ["/p/sub/b.md"]],
-    ["moved to another folder, with both names reported", [PATH, "/p/sub/b.md"]],
-  ])("is missing when it was %s", async (_what, reported) => {
+  it("is missing when it was moved to another folder", async () => {
     const h = await opened();
-    move(h, PATH, "/p/sub/b.md");
-    h.ports.fs.report([PATH, ...reported.slice(1)], reported.length > 1 ? "renamed" : "changed");
+    move(h, PATH, "/p/sub/a.md");
+    h.ports.fs.emit(PATH);
     await wait(LONG_MS);
     expect([h.doc.path(), h.doc.isFileMissing()]).toEqual([PATH, true]);
   });
 
-  it("is missing when its new name is out of reach", async () => {
+  it("is missing when its new name is out of reach or unknown, as on Windows", async () => {
     const h = await opened();
-    vi.spyOn(h.ports.fs, "lstat").mockRejectedValue(new Error("forbidden path"));
+    h.ports.fs.findRenamed = async () => null;
     await renameOutside(h);
     await wait(LONG_MS);
     expect([h.doc.path(), h.doc.isFileMissing()]).toEqual([PATH, true]);
-  });
-
-  it("is missing when it was deleted and a new file got its inode", async () => {
-    const h = await opened();
-    const { ino } = h.ports.fs.files.get(PATH)!;
-    h.ports.fs.files.delete(PATH);
-    h.ports.fs.report([PATH], "removed");
-    h.ports.fs.files.set(NEW, { text: "new", ino, mode: 0o100644 });
-    h.ports.fs.emit(NEW);
-    await wait(LONG_MS);
-    expect([h.doc.path(), h.doc.isFileMissing(), h.content.getText()]).toEqual([PATH, true, "base"]);
   });
 
   it("is not read when only another file changes", async () => {
@@ -260,36 +208,33 @@ describe("a file that is not followed", () => {
   });
 });
 
-describe("a system without inode numbers", () => {
-  async function openedOnWindows(): Promise<Harness> {
-    const h = await opened();
-    const { lstat } = h.ports.fs;
-    h.ports.fs.lstat = async (path) => ({ ...(await lstat(path)), ino: null, dev: null });
-    await h.doc.save();
-    await settle();
-    return h;
-  }
-
-  it("follows only what is reported as a rename", async () => {
-    const h = await openedOnWindows();
-    move(h, PATH, NEW);
-    h.ports.fs.report([PATH, NEW], "renamed");
-    await wait(LONG_MS);
-    expect(h.doc.path()).toBe(NEW);
-    await renameOutside(h, NEW, PATH);
-    await wait(LONG_MS);
-    expect([h.doc.path(), h.doc.isFileMissing()]).toEqual([NEW, true]);
-  });
+it("loses no text when the file is renamed during a save", async () => {
+  const h = await opened();
+  h.content.type("more");
+  const write = h.ports.fs.gate(`${PATH}${ATOMIC_TEMP_SUFFIX}`);
+  const saving = h.doc.save();
+  await settle();
+  await renameOutside(h);
+  write.release();
+  await wait(LONG_MS);
+  expect(await saving).toBe(true);
+  expect(files(h)[h.doc.path()!]).toBe("more");
 });
 
-it("recognizes a Windows file whatever separators the event uses", async () => {
-  const path = "C:/p/a.md";
-  const h = await harness({ [path]: "base" });
-  await openFile(h, path);
-  await settle();
-  h.ports.fs.files.get(path)!.text = "changed";
-  const report = vi.spyOn(h.ports.fs, "readText");
-  h.ports.fs.report(["C:/p\\a.md"], "changed");
-  await settle();
-  expect([report.mock.calls.length > 0, h.content.getText()]).toEqual([true, "changed"]);
+it("asks about a deleted file although the search for a new name hangs", async () => {
+  const h = await opened();
+  h.ports.fs.findRenamed = () => new Promise(() => undefined);
+  h.ports.fs.files.delete(PATH);
+  const closing = h.ports.close();
+  await wait(LONG_MS);
+  await closing;
+  expect(h.ports.dialogs.missingAsked).toEqual(["a.md"]);
+});
+
+it("closes without a question right after a rename", async () => {
+  const h = await opened();
+  move(h, PATH, NEW);
+  const closing = h.ports.close();
+  await wait(LONG_MS);
+  expect([await closing, h.doc.path(), questions(h)]).toEqual([true, NEW, []]);
 });

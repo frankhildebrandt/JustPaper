@@ -42,13 +42,12 @@ type SavingDeps = StepOrder & {
   buffer: EditorBuffer;
   /**
    * Takes over what changed on disk; undefined when the file may be written,
-   * "unreadable" when it must be left alone, "moved" when the file has another
-   * path by now. Asks about a version the user put off only when `mayAskAgain`
-   * is set.
+   * "unreadable" when it must be left alone, "moved" when it has a new path.
+   * Asks about a version the user put off only when `mayAskAgain` is set.
    */
   reconcile: (mayAskAgain: boolean) => Promise<FollowUp | "unreadable" | "moved" | undefined>;
   openQuestion: () => Promise<boolean> | null;
-  /** Remembers which file is at the path of the open document. */
+  /** Remembers which file is at `path`, the one of the open document. */
   noteFile: (path: string) => Promise<void>;
 };
 
@@ -93,20 +92,11 @@ export function bindSaving(deps: SavingDeps): Saving {
 
   /**
    * Writes `draft` to `path`, as a queue step, and records it unless the editor
-   * was loaded anew since the draft was taken. Without `mayCreate`, a file that
-   * vanished meanwhile is looked for in a new attempt to save.
+   * was loaded anew since the draft was taken.
    */
-  const write = async (
-    path: string,
-    origin: WriteOrigin,
-    draft: Draft,
-    mayCreate = true,
-  ): Promise<FollowUp> => {
+  const write = async (path: string, origin: WriteOrigin, draft: Draft): Promise<FollowUp> => {
     try {
-      const text = withLineEnding(draft.text, draft.lineEnding);
-      if (!(await writeTextAtomically(fs, path, text, mayCreate))) {
-        return () => saveBack(origin);
-      }
+      await writeTextAtomically(fs, path, withLineEnding(draft.text, draft.lineEnding));
     } catch {
       return () => reportFailure(path, origin, messages.cannotSave(baseName(path)));
     }
@@ -131,8 +121,7 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Writes the open document back to its own file, as a queue step, unless that
    * file changed on disk since the last save or cannot be read; then that is
    * settled or reported instead. An autosave leaves a conflict alone that the
-   * user put off. A file that was renamed is saved in a step of its own, under
-   * the lock of its new path.
+   * user put off. A renamed file is saved in a step under its new path.
    */
   const writeBack = async (origin: WriteOrigin): Promise<FollowUp> => {
     const settled = await deps.reconcile(origin === "user");
@@ -140,26 +129,15 @@ export function bindSaving(deps: SavingDeps): Saving {
       return settled;
     }
     if (settled === "moved") {
-      return () => saveBack(origin);
+      return () => runStep(deps, openPath, () => writeBack(origin));
     }
-    const { path, isFileMissing } = store.get();
+    const path = store.get().path;
     if (path === null) {
       return () => false;
     }
     return settled === "unreadable"
       ? () => reportUnreadable(path, origin)
-      : write(path, origin, takeDraft(), isFileMissing);
-  };
-
-  /**
-   * Saves the open text to its own file. Once the editor was loaded anew,
-   * nothing is left to save, as the text was left or replaced in good order.
-   */
-  const saveBack = (origin: WriteOrigin): Promise<boolean> => {
-    const generation = buffer.generation();
-    return runStep(deps, openPath, async () =>
-      buffer.generation() === generation ? writeBack(origin) : () => true,
-    );
+      : write(path, origin, takeDraft());
   };
 
   /**
@@ -174,8 +152,19 @@ export function bindSaving(deps: SavingDeps): Saving {
     return writeTo(path, buffer.generation() === chosen.generation ? takeDraft() : chosen);
   };
 
-  const save = async (): Promise<boolean> =>
-    store.get().path === null ? saveAs() : saveBack("user");
+  /**
+   * Saves the open text to its own file. Once the editor was loaded anew,
+   * nothing is left to save, as the text was left or replaced in good order.
+   */
+  const save = async (): Promise<boolean> => {
+    if (store.get().path === null) {
+      return saveAs();
+    }
+    const generation = buffer.generation();
+    return runStep(deps, openPath, async () =>
+      buffer.generation() === generation ? writeBack("user") : () => true,
+    );
+  };
 
   const hasChanges = (): boolean => isDirty(store.get(), buffer.text());
 

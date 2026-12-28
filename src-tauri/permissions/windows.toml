@@ -14,11 +14,11 @@ description = "Ask whether the open document is still there."
 commands.allow = ["is_file_there"]
 
 [[permission]]
-identifier = "allow-spell-as-on-disk"
-description = "Ask for the upper and lower case of a changed file's name on disk."
-commands.allow = ["spell_as_on_disk"]
-
-[[permission]]
 identifier = "allow-wait-for-access"
 description = "Wait until the system lets the app use a file or folder."
 commands.allow = ["wait_for_access"]
+
+[[permission]]
+identifier = "allow-find-document"
+description = "Find the open document again after it was renamed in its folder."
+commands.allow = ["find_document"]

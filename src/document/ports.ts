@@ -10,15 +10,7 @@ export type FileInfo = {
 type WatchOptions = {
   delayMs: number;
   recursive?: boolean;
-  /** Reports names in the upper and lower case they have on disk. */
-  spelledAsOnDisk?: boolean;
 };
-
-/**
- * "renamed" comes with the old and the new path, in that order. A rename may
- * just as well be reported as "changed", with only one of the two.
- */
-export type WatchEventKind = "renamed" | "removed" | "changed";
 
 /**
  * File system access the document layer needs; every path is absolute.
@@ -34,12 +26,17 @@ export type FileSystemPort = {
   /** Whether a file is seen at `path`; may take long on a drive that is gone. */
   isThere: (path: string) => Promise<boolean>;
   lstat: (path: string) => Promise<FileInfo>;
+  /**
+   * The new path of a file that was renamed within its folder; null when there is
+   * none. While something is at `path`, only the case of its name can be new.
+   */
+  findRenamed: (path: string, file: FileInfo) => Promise<string | null>;
   mkdir: (path: string) => Promise<void>;
   rename: (from: string, to: string) => Promise<void>;
   watch: (
     path: string,
     options: WatchOptions,
-    onEvent: (paths: string[], kind: WatchEventKind) => void,
+    onEvent: (paths: string[]) => void,
   ) => Promise<() => void>;
 };
 

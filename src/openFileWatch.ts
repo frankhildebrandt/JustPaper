@@ -1,8 +1,8 @@
-import type { WatchEventKind } from "./document/ports";
+import { isSamePath } from "./projectPath";
 
 type StartWatch = (
   path: string,
-  onEvent: (eventPaths: string[], kind: WatchEventKind) => void,
+  onEvent: (eventPaths: string[]) => void,
 ) => Promise<() => void>;
 
 type OpenFileWatch = {
@@ -13,11 +13,13 @@ type OpenFileWatch = {
 export const OPEN_FILE_WATCH_DELAY_MS = 200;
 
 /**
- * Follows one open file and passes on what is reported while it is the open one.
+ * Follows one open file and notifies when that file's path appears in a watch
+ * event, or separately when only other paths do.
  */
 export function bindOpenFileWatch(
   startWatch: StartWatch,
-  onEvent: (path: string, eventPaths: string[], kind: WatchEventKind) => void,
+  onFileChanged: () => void,
+  onOthersChanged: () => void = () => undefined,
 ): OpenFileWatch {
   let current: string | null = null;
   let stop: (() => void) | undefined;
@@ -34,10 +36,15 @@ export function bindOpenFileWatch(
     if (path === null) {
       return;
     }
-    void startWatch(path, (eventPaths, kind) => {
-      if (my === generation) {
-        onEvent(path, eventPaths, kind);
+    void startWatch(path, (eventPaths) => {
+      if (my !== generation) {
+        return;
       }
+      if (!eventPaths.some((eventPath) => isSamePath(eventPath, path))) {
+        onOthersChanged();
+        return;
+      }
+      onFileChanged();
     }).then((unwatch) => {
       if (my !== generation) {
         unwatch();
