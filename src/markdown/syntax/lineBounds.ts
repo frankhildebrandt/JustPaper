@@ -14,6 +14,13 @@ export function lineEndAt(source: string, pos: number): number {
 }
 
 /**
+ * Text of the line that starts at `start` in `source`, without its newline.
+ */
+export function lineAt(source: string, start: number): string {
+  return source.slice(start, lineEndAt(source, start));
+}
+
+/**
  * Start of the line holding `pos` when only indentation precedes `pos`,
  * otherwise `pos` itself. Block widgets must cover whole lines.
  */
