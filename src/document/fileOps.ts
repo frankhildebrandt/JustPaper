@@ -10,13 +10,12 @@ import { baseName, isUnderRoot, parentDir } from "../projectPath";
 import type { CaretMemory } from "./caretMemory";
 import type { EditorBuffer } from "./editorBuffer";
 import { DocumentTooLargeError } from "./errors";
-import type { Leaving } from "./leaving";
+import type { Leaving, LeaveRequest } from "./leaving";
 import { messages } from "./messages";
 import type { NavigationHistory } from "./navigationHistory";
 import type { DialogPort, FileSystemPort } from "./ports";
 import type { Saving } from "./saving";
 import type { SessionStore } from "./sessionStore";
-import type { WriteQueue } from "./writeQueue";
 
 const DOCUMENT_START_LINE = 1;
 
@@ -38,7 +37,6 @@ type FileOpsDeps = {
   fs: FileSystemPort;
   dialogs: DialogPort;
   buffer: EditorBuffer;
-  queue: WriteQueue;
   saving: Saving;
   leaving: Leaving;
   carets: CaretMemory;
@@ -53,7 +51,7 @@ type FileOpsDeps = {
  * text is lost on the way.
  */
 export function bindFileOps(deps: FileOpsDeps): FileOps {
-  const { store, fs, dialogs, buffer, queue, saving, leaving, carets, history, onSwitch } = deps;
+  const { store, fs, dialogs, buffer, saving, leaving, carets, history, onSwitch } = deps;
   const { startRequest } = leaving;
 
   /**
@@ -104,56 +102,17 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   /**
-   * Takes note of the open text before `target` is read; the returned check
-   * says whether it was neither edited nor replaced since, nor saved to
-   * `target`, which would make the text read from there outdated.
+   * Replaces the open document with the file at `path`, which is read again
+   * whenever the open one changed or was asked about meanwhile.
    */
-  const watchForChanges = (target: string): (() => boolean) => {
-    const revision = buffer.revision();
-    const savedToTarget = (): string | null => {
-      const { path, lastSaved } = store.get();
-      return path === target ? lastSaved : null;
-    };
-    const before = savedToTarget();
-    return () => buffer.revision() === revision && savedToTarget() === before;
-  };
-
-  /**
-   * Replaces the open document with the file at `path`. When the open one
-   * changed during the read, it is settled and the file read again. Whether
-   * its own file is still there is checked last. The exchange is a queue step,
-   * so that no write is under way when it happens.
-   */
-  const adopt = async (
-    path: string,
-    isLatest: () => boolean,
-    options?: ShowOptions,
-  ): Promise<boolean> => {
-    while (await leaving.settle(isLatest)) {
-      const isUnchanged = watchForChanges(path);
-      const raw = await readForOpening(path, isLatest);
-      if (raw === undefined) {
-        return false;
-      }
-      if (isUnchanged() && !(await leaving.mayLeave(isLatest))) {
-        return false;
-      }
-      const shown = await queue.run(async () => {
-        const current = isLatest() && isUnchanged();
-        if (current) {
-          show(path, raw, options);
-        }
-        return current;
-      });
-      if (shown) {
-        return true;
-      }
-    }
-    return false;
-  };
+  const adopt = (path: string, request: LeaveRequest, options?: ShowOptions): Promise<boolean> =>
+    leaving.leave(request, async () => {
+      const raw = await readForOpening(path, request.isLatest);
+      return raw === undefined ? undefined : () => show(path, raw, options);
+    });
 
   const switchTo = async (path: string, caretLine?: number): Promise<boolean> => {
-    const isLatest = startRequest();
+    const request = startRequest();
     await saving.flushPending();
     if (store.get().path === path) {
       if (caretLine !== undefined) {
@@ -163,14 +122,14 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       buffer.content.focus();
       return true;
     }
-    return adopt(path, isLatest, { caretLine });
+    return adopt(path, request, { caretLine });
   };
 
   /**
    * Reopens the last file at startup unless the user already started typing.
    */
   const restore = async (path: string): Promise<void> => {
-    const isLatest = startRequest();
+    const { isLatest } = startRequest();
     const raw = await readForOpening(path, isLatest);
     if (raw !== undefined && isLatest() && store.get().path === null && buffer.text() === "") {
       show(path, raw);
@@ -178,11 +137,9 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
   };
 
   const newDocument = async (): Promise<void> => {
-    if (!(await leaving.release(startRequest()))) {
-      return;
+    if (await leaving.leave(startRequest(), async () => resetToUntitled)) {
+      buffer.content.focus();
     }
-    resetToUntitled();
-    buffer.content.focus();
   };
 
   const openDocument = async (): Promise<void> => {
@@ -197,14 +154,15 @@ export function bindFileOps(deps: FileOpsDeps): FileOps {
       const { path } = store.get();
       return path !== null && !isUnderRoot(path, root);
     };
-    if (!(await leaving.release(startRequest(), isOutside))) {
-      return;
+    const enter = (): void => {
+      store.set(applyOpenFolder(store.get(), root));
+      if (isOutside()) {
+        resetToUntitled();
+      }
+    };
+    if (await leaving.leave(startRequest(), async () => enter, isOutside)) {
+      buffer.content.focus();
     }
-    store.set(applyOpenFolder(store.get(), root));
-    if (isOutside()) {
-      resetToUntitled();
-    }
-    buffer.content.focus();
   };
 
   const openFolder = async (): Promise<void> => {

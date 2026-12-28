@@ -6,6 +6,8 @@ const RUNS = 200;
 const STEPS = 12;
 const LONGEST_WAIT_MS = 1000;
 const LOOK_MS = 1000;
+const JUST_SAVED_MS = 4000;
+const REPORT_EVERY_MS = 300;
 
 /** Returns a repeatable source of whole numbers below `limit` (mulberry32). */
 function createRandom(seed: number): (limit: number) => number {
@@ -20,9 +22,11 @@ function createRandom(seed: number): (limit: number) => number {
 
 /**
  * Edits, switches, renames and closes at random on a slow disk, while another
- * program deletes the open file and puts it back, and checks that no text gets
- * lost. The answer whether a file is there may come late or never, which is no
- * excuse.
+ * program deletes the open file, puts it back or keeps reporting changes, and
+ * checks that no text gets lost. The answer whether a file is there may come
+ * late or never, which is no excuse. Text given up counts only until the next
+ * request, and a file just saved elsewhere is left alone for a while. A rename
+ * may be a step short of its new path when the window closes.
  */
 async function run(seed: number): Promise<void> {
   const random = createRandom(seed);
@@ -35,6 +39,7 @@ async function run(seed: number): Promise<void> {
   const deleted = new Map<string, NonNullable<ReturnType<typeof fs.files.get>>>();
   const lost: string[] = [];
   let givenUp: string | undefined;
+  let savedAt = -Infinity;
   let target: string | null | undefined;
   const expectCopy = (what: string) => {
     if (![onDisk(), givenUp].includes(h.content.getText())) {
@@ -54,21 +59,28 @@ async function run(seed: number): Promise<void> {
     await new Promise((resolve) => delay < Infinity && setTimeout(resolve, delay));
     return isThere(path);
   };
-  dialogs.pickSavePath = async () => `/p/new-${random(1e9)}.md`;
+  dialogs.pickSavePath = async () => {
+    savedAt = Date.now();
+    return `/p/new-${random(1e9)}.md`;
+  };
   dialogs.askSaveChanges = answer;
   dialogs.askSaveMissing = () => pause().then(answer);
   h.content.setText = (...args) => {
     expectCopy("replaced");
     setText(...args);
   };
+  const startRequest = (wanted?: string | null) => {
+    target = wanted;
+    givenUp = undefined;
+  };
   const open = (path: string) => {
-    target = fs.files.has(path) ? path : undefined;
+    startRequest(fs.files.has(path) ? path : undefined);
     return h.doc.openRecent(path);
   };
   const deleteOpenFile = () => {
     const path = h.doc.path() ?? "";
     const file = fs.files.get(path);
-    if (file) {
+    if (file && Date.now() - savedAt > JUST_SAVED_MS) {
       target = target === path ? undefined : target;
       deleted.set(path, file);
       fs.files.delete(path);
@@ -84,11 +96,24 @@ async function run(seed: number): Promise<void> {
     }
     deleted.clear();
   };
+  const keepReporting = () => {
+    const path = h.doc.path() ?? "";
+    const reports = setInterval(() => fs.emit(path), REPORT_EVERY_MS);
+    setTimeout(() => clearInterval(reports), STEPS * REPORT_EVERY_MS);
+  };
+  let isClosing = false;
   const close = async () => {
-    target = undefined;
-    if (await h.ports.close()) {
+    if (isClosing) {
+      return;
+    }
+    startRequest();
+    isClosing = true;
+    const isClosed = await h.ports.close();
+    await Promise.resolve();
+    if (isClosed) {
       expectCopy("closed");
     }
+    isClosing = false;
   };
   const rename = async (step: number) => {
     target = undefined;
@@ -98,13 +123,15 @@ async function run(seed: number): Promise<void> {
   const steps = [
     (step: number) => h.content.type(`text ${step}`),
     () => open(FILES[random(FILES.length)]!),
-    () => ((target = null), h.doc.newDocument()),
-    () => ((target = undefined), h.doc.openRoot(random(2) === 0 ? "/p" : "/q")),
+    () => (startRequest(null), h.doc.newDocument()),
+    () => (startRequest(), h.doc.openRoot(random(2) === 0 ? "/p" : "/q")),
     rename,
     close,
     deleteOpenFile,
     putBack,
+    keepReporting,
   ];
+  h.doc.addQuitTask(async () => void (await pause()));
   for (let step = 0; step < STEPS; step += 1) {
     void steps[random(steps.length)]!(step);
     await vi.advanceTimersByTimeAsync(random(LONGEST_WAIT_MS));

@@ -125,20 +125,6 @@ describe("leaving the text of a deleted file", () => {
     expect([questions(h), h.doc.path(), h.content.getText()]).toEqual([1, PATH, "base"]);
   });
 
-  it("looks again when a slow step of the queue began meanwhile", async () => {
-    const h = await opened();
-    answerAfter(h, 200);
-    void h.doc.openRecent(NEXT);
-    await wait(100);
-    const comparing = h.ports.fs.gateRead(PATH);
-    h.ports.fs.emit(PATH);
-    await wait(150);
-    deleteFile(h);
-    comparing.release();
-    await wait(LONG_MS);
-    expect([questions(h), h.doc.path(), h.content.getText()]).toEqual([1, PATH, "base"]);
-  });
-
   it("shows the text as it was saved over the file about to be opened", async () => {
     const h = await opened();
     h.ports.dialogs.missingChoice = "save";
@@ -219,17 +205,14 @@ describe.each(["never", 1100] as const)("a drive that answers after %s ms", (del
     },
   );
 
-  it("does not hold up saving elsewhere, which needs no question then", async () => {
+  it("holds up saving elsewhere for a second at most", async () => {
     const h = await opened();
-    const look = answerAfter(h, delay, PATH);
+    answerAfter(h, delay);
     void h.doc.newDocument();
     await wait(500);
     void h.doc.saveAs();
-    await settle();
+    await wait(600);
     expect([h.doc.path(), diskText(h, SAVED)]).toEqual([SAVED, "base"]);
-    await wait(LONG_MS);
-    expect([h.doc.path(), questions(h)]).toEqual([null, 0]);
-    expect(look.mock.calls.flat()).toContain(SAVED);
   });
 });
 
@@ -254,22 +237,30 @@ describe("a file that is not gone", () => {
     expect(look.mock.calls.length).toBeGreaterThan(1);
   });
 
-  it.each(ALL_WAYS)("is found under the name it is just given in the app (%s)", async (_what, leave) => {
+  it.each(ALL_WAYS)("is not missed while it is slowly renamed in the app (%s)", async (_what, leave) => {
     const h = await opened();
-    const look = answerAfter(h, 50);
+    answerAfter(h, 50);
     const { rename } = h.ports.fs;
     h.ports.fs.rename = async (from, to) => {
       await rename(from, to);
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 1300));
     };
     const left = vi.fn();
     void leave(h).then(left);
     await settle();
     void h.doc.rename("renamed");
-    await wait(600);
+    await wait(LONG_MS);
     expect([questions(h), left.mock.calls.length]).toEqual([0, 1]);
-    expect(look.mock.calls[0]).toEqual([PATH]);
-    expect(look.mock.calls.at(-1)).toEqual(["/p/renamed.md"]);
+  });
+
+  it("is left although another program keeps changing it", async () => {
+    const h = await opened();
+    answerAfter(h, 500);
+    const events = setInterval(() => h.ports.fs.emit(PATH), 250);
+    void h.doc.openRecent(NEXT);
+    await wait(LONG_MS);
+    clearInterval(events);
+    expect([questions(h), h.doc.path()]).toEqual([0, NEXT]);
   });
 
   it("is not looked for when it stays open in the new folder", async () => {
@@ -296,6 +287,28 @@ it("asks only once about text given up although it could not be saved", async ()
   await h.doc.open();
   await patiently(h.doc.newDocument());
   expect(look.mock.calls).toEqual([[NEXT]]);
+});
+
+it("looks for a file that was saved on the way out, but not for a new place", async () => {
+  const h = await opened();
+  const ask = vi.spyOn(h.ports.dialogs, "askSaveChanges").mockResolvedValue("save");
+  const write = vi.spyOn(h.ports.fs, "writeText").mockRejectedValueOnce(new Error("Disk full"));
+  h.content.type("base and more");
+  const reading = h.ports.fs.gateRead(NEXT);
+  void h.doc.openRecent(NEXT);
+  await settle();
+  expect([ask.mock.calls.length, write.mock.calls.length, diskText(h)]).toEqual([1, 2, "base and more"]);
+  deleteFile(h);
+  reading.release();
+  await wait(LONG_MS);
+  expect([questions(h), h.doc.path()]).toEqual([1, PATH]);
+
+  h.ports.dialogs.missingChoice = "discard";
+  await patiently(h.doc.newDocument());
+  h.content.type("draft");
+  answerAfter(h, "never");
+  await patiently(h.doc.openRecent(NEXT));
+  expect([questions(h), h.doc.path(), diskText(h, SAVED)]).toEqual([2, NEXT, "draft"]);
 });
 
 it("saves text typed while the file is looked for, without a question", async () => {
@@ -338,21 +351,126 @@ it("gives way to a later request although the file is seen by then", async () =>
   expect([await closing, switched.mock.calls.length, h.doc.path()]).toEqual([false, 1, NEXT]);
 });
 
-it("does not save the next document for an answer about the earlier one", async () => {
+it("asks about a text of its own that took the place during the question", async () => {
+  const h = await opened();
+  h.ports.dialogs.askSaveMissing = async (name) => {
+    h.ports.dialogs.missingAsked.push(name);
+    if (questions(h) > 1) {
+      return "cancel";
+    }
+    h.ports.fs.files.set(PATH, { text: "replacement", ino: 99, mode: 0o100644 });
+    h.ports.fs.emit(PATH);
+    await settle();
+    deleteFile(h);
+    return "discard";
+  };
+  deleteFile(h);
+  await patiently(h.doc.newDocument());
+  expect([questions(h), h.doc.path(), h.content.getText()]).toEqual([2, PATH, "replacement"]);
+});
+
+it("does nothing for an answer to a request that was replaced", async () => {
   const h = await opened();
   let answer = (_choice: "save"): void => undefined;
   const ask = vi
     .spyOn(h.ports.dialogs, "askSaveMissing")
-    .mockImplementation(() => new Promise((resolve) => (answer = resolve)));
-  const file = h.ports.fs.files.get(PATH)!;
+    .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+  const pick = vi.spyOn(h.ports.dialogs, "pickSavePath");
   deleteFile(h);
   void h.doc.newDocument();
   await wait(LONG_MS);
-  h.ports.fs.files.set(PATH, file);
-  await h.doc.openRecent(NEXT);
+  await patiently(h.doc.openRecent(NEXT));
   answer("save");
   await wait(LONG_MS);
-  expect([ask.mock.calls.length, h.doc.path(), diskText(h, SAVED)]).toEqual([1, NEXT, undefined]);
+  expect([ask.mock.calls.length, pick.mock.calls.length, h.doc.path()]).toEqual([2, 0, PATH]);
+});
+
+describe("the place chosen for the text of a deleted file", () => {
+  it("gets that text although another document is open by then", async () => {
+    const h = await opened();
+    let pick = (_path: string): void => undefined;
+    h.ports.dialogs.pickSavePath = () => new Promise((resolve) => (pick = resolve));
+    const file = h.ports.fs.files.get(PATH)!;
+    h.ports.dialogs.missingChoice = "save";
+    deleteFile(h);
+    void h.doc.newDocument();
+    await wait(LONG_MS);
+    h.ports.fs.files.set(PATH, file);
+    await h.doc.openRecent(NEXT);
+    pick(SAVED);
+    await wait(LONG_MS);
+    expect([diskText(h, SAVED), h.doc.path(), h.content.getText()]).toEqual(["base", NEXT, "next"]);
+  });
+
+  it.each(["question", "place"] as const)("gets that text although the file is back with another (%s)", async (when) => {
+    const h = await opened();
+    const comeBack = async () => {
+      h.ports.fs.files.set(PATH, { text: "replacement", ino: 99, mode: 0o100644 });
+      h.ports.fs.emit(PATH);
+      await settle();
+    };
+    h.ports.dialogs.askSaveMissing = async () => {
+      await (when === "question" && comeBack());
+      return "save";
+    };
+    h.ports.dialogs.pickSavePath = async () => {
+      await (when === "place" && comeBack());
+      return SAVED;
+    };
+    deleteFile(h);
+    await patiently(h.doc.newDocument());
+    expect([diskText(h, SAVED), diskText(h), h.doc.path()]).toEqual(["base", "replacement", null]);
+  });
+});
+
+describe("the file about to be opened", () => {
+  it.each(["discard", "save"] as const)("is read again after the question (%s)", async (answer) => {
+    const h = await opened();
+    h.ports.dialogs.askSaveMissing = async () => {
+      h.ports.fs.files.get(NEXT)!.text = "changed";
+      return answer;
+    };
+    deleteFile(h);
+    await patiently(h.doc.openRecent(NEXT));
+    expect([h.doc.path(), h.content.getText(), h.doc.isDirty()]).toEqual([NEXT, "changed", false]);
+  });
+
+  it("is read again when the text was saved there in another case", async () => {
+    const h = await opened();
+    h.ports.fs.caseInsensitive = true;
+    h.ports.dialogs.nextPick = "/p/B.md";
+    const reading = h.ports.fs.gateRead(NEXT);
+    void h.doc.openRecent(NEXT);
+    await settle();
+    await h.doc.saveAs();
+    reading.release();
+    await wait(LONG_MS);
+    expect([h.doc.path(), h.content.getText(), h.doc.isDirty()]).toEqual([NEXT, "base", false]);
+  });
+
+  it("asks again when it could not be read after the text was given up", async () => {
+    const h = await opened();
+    h.ports.dialogs.missingChoice = "discard";
+    const ask = h.ports.dialogs.askSaveMissing;
+    h.ports.dialogs.askSaveMissing = (name) => {
+      deleteFile(h, NEXT);
+      return ask(name);
+    };
+    deleteFile(h);
+    await patiently(h.doc.openRecent(NEXT));
+    h.ports.dialogs.missingChoice = "cancel";
+    await patiently(h.doc.newDocument());
+    expect([questions(h), h.doc.path(), h.content.getText()]).toEqual([2, PATH, "base"]);
+  });
+
+  it("needs no second question when the text was just saved there on a silent drive", async () => {
+    const h = await opened();
+    answerAfter(h, "never");
+    h.ports.dialogs.missingChoice = "save";
+    h.ports.dialogs.nextPick = NEXT;
+    await patiently(h.doc.openRecent(NEXT));
+    expect([questions(h), h.doc.path(), h.content.getText()]).toEqual([1, NEXT, "base"]);
+  });
 });
 
 it.each(ALL_WAYS)("asks once when %s takes the place of a request that is still looking", async (_what, leave) => {

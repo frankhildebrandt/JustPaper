@@ -9,21 +9,24 @@ import type { WriteQueue } from "./writeQueue";
 const LOOK_FOR_MS = 1000;
 const LOOK_AGAIN_MS = 100;
 
-/** Whether no later request has taken the place of this one. */
-type IsLatest = () => boolean;
+export type LeaveRequest = {
+  /** Whether no later request has taken the place of this one. */
+  isLatest: () => boolean;
+  /** The revision of the text that the user gave up or saved for this request. */
+  decided?: number;
+};
+
+/** Gets ready to replace the text; undefined when that is not possible. */
+type Prepare = () => Promise<(() => void) | undefined>;
 
 export type Leaving = {
   /** Starts a request to replace or close the open document. */
-  startRequest: () => IsLatest;
-  /** Lands pending writes, then asks about unsaved changes; true means go ahead. */
-  settle: (isLatest: IsLatest) => Promise<boolean>;
+  startRequest: () => LeaveRequest;
   /**
-   * Whether the settled text may be left. Text typed meanwhile, or a later
-   * request, needs no question here, so the caller has to check for both.
+   * Leaves the open text once nothing is lost by that; true when it is done.
+   * `isReplaced` tells whether the exchange takes the text out of the editor.
    */
-  mayLeave: (isLatest: IsLatest) => Promise<boolean>;
-  /** Settles the text and leaves it, unless `isReplaced` says that it stays open. */
-  release: (isLatest: IsLatest, isReplaced?: () => boolean) => Promise<boolean>;
+  leave: (request: LeaveRequest, prepare: Prepare, isReplaced?: () => boolean) => Promise<boolean>;
 };
 
 type LeavingDeps = {
@@ -38,30 +41,28 @@ type LeavingDeps = {
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Guards the open text right before it is replaced: a file deleted outside the
- * app leaves its only copy in the editor. Looking for it is no queue step, so a
- * silent drive never holds up saving the text elsewhere.
+ * Guards the open text when it is replaced: unsaved changes are asked about,
+ * and so is a file deleted outside the app, which leaves the only copy in the
+ * editor.
  */
 export function bindLeaving({ store, fs, dialogs, buffer, queue, saving }: LeavingDeps): Leaving {
-  let latestRequest = 0;
+  let latestRequest: LeaveRequest | undefined;
 
-  const startRequest = (): IsLatest => {
-    latestRequest += 1;
-    const request = latestRequest;
-    return () => request === latestRequest;
+  const startRequest = (): LeaveRequest => {
+    const request: LeaveRequest = { isLatest: () => request === latestRequest };
+    latestRequest = request;
+    return request;
   };
 
   /**
-   * Looks for the open file for about a second, as some programs delete it to
-   * save it anew. A file renamed or saved elsewhere meanwhile is looked for
-   * there. No answer counts as not seen.
+   * Looks for the open file for a second at most, as some programs delete it to
+   * save it anew. No answer counts as not seen.
    */
   const isFileSeen = async (): Promise<boolean> => {
-    const { path: firstPath } = store.get();
+    const { path } = store.get();
     let isOver = false;
     const look = async (): Promise<boolean> => {
       while (!isOver) {
-        const { path } = store.get();
         if (path === null || (await fs.isThere(path).catch(() => false))) {
           return true;
         }
@@ -71,60 +72,105 @@ export function bindLeaving({ store, fs, dialogs, buffer, queue, saving }: Leavi
     };
     const isSeen = await Promise.race([look(), pause(LOOK_FOR_MS)]);
     isOver = true;
-    return isSeen === true || (store.get().path !== firstPath && isFileSeen());
+    return isSeen === true;
+  };
+
+  const isDecided = (request: LeaveRequest): boolean => request.decided === buffer.revision();
+
+  /**
+   * Lands pending writes, then asks about unsaved changes; true means go ahead.
+   * Text given up or saved to another place by that is decided about; text
+   * saved to its own file is still looked for.
+   */
+  const settle = async (request: LeaveRequest): Promise<boolean> => {
+    await saving.flushPending();
+    if (!request.isLatest()) {
+      return false;
+    }
+    if (isDecided(request) || !isDirty(store.get(), buffer.text())) {
+      return true;
+    }
+    const { path } = store.get();
+    const mayGo = await saving.confirmProceed();
+    const isGivenUp = isDirty(store.get(), buffer.text());
+    if (isGivenUp || store.get().path !== path) {
+      request.decided = buffer.revision();
+    }
+    return mayGo;
   };
 
   /**
-   * Looks for the open file while the queue is idle, and again when a step came
-   * in between, as the text is replaced only after that one.
+   * Asks about text whose file is gone; true means go ahead. The answer is
+   * about the text as it was when the question came up, and means nothing once
+   * a later request has come.
    */
-  const isFileSeenLast = async (): Promise<boolean> => {
-    let steps: Promise<void>;
-    do {
-      steps = queue.idle();
-      await steps;
-      if (!(await isFileSeen())) {
-        return false;
-      }
-    } while (queue.idle() !== steps);
+  const rescue = async (request: LeaveRequest): Promise<boolean> => {
+    const revision = buffer.revision();
+    const draft = saving.takeDraft();
+    const choice = await dialogs.askSaveMissing(baseName(store.get().path ?? ""));
+    if (!request.isLatest() || choice === "cancel") {
+      return false;
+    }
+    if (choice === "save" && !(await saving.saveAs(undefined, draft))) {
+      return false;
+    }
+    request.decided = revision;
     return true;
   };
 
-  const settle = async (isLatest: IsLatest): Promise<boolean> => {
-    await saving.flushPending();
-    return isLatest() && saving.confirmProceed();
+  /**
+   * Takes note of the open document; the returned check says whether it was
+   * neither edited, saved nor replaced since.
+   */
+  const watchForChanges = (): (() => boolean) => {
+    const revision = buffer.revision();
+    const { path, lastSaved } = store.get();
+    return () => {
+      const session = store.get();
+      return (
+        buffer.revision() === revision && session.path === path && session.lastSaved === lastSaved
+      );
+    };
   };
 
   /**
-   * Settled text that is still unsaved was given up by the user already. An
-   * answer that comes when another text is open never saves that one.
+   * Looking for the file and the exchange are one queue step, so that nothing
+   * comes in between. Every question stays outside, and the round starts anew
+   * after it, as after a change of the open document.
    */
-  const mayLeave = async (isLatest: IsLatest): Promise<boolean> => {
-    const revision = buffer.revision();
-    const isGivenUp = isDirty(store.get(), buffer.text());
-    if (isGivenUp || (await isFileSeenLast()) || !isLatest() || buffer.revision() !== revision) {
-      return true;
-    }
-    const generation = buffer.generation();
-    const choice = await dialogs.askSaveMissing(baseName(store.get().path ?? ""));
-    if (choice === "save") {
-      return buffer.generation() === generation && saving.saveAs();
-    }
-    return choice === "discard";
-  };
-
-  const release = async (isLatest: IsLatest, isReplaced = () => true): Promise<boolean> => {
-    while (await settle(isLatest)) {
-      const revision = buffer.revision();
-      if (isReplaced() && !(await mayLeave(isLatest))) {
+  const leave = async (
+    request: LeaveRequest,
+    prepare: Prepare,
+    isReplaced = () => true,
+  ): Promise<boolean> => {
+    while (await settle(request)) {
+      const isUnchanged = watchForChanges();
+      const isCurrent = (): boolean => request.isLatest() && isUnchanged();
+      const exchange = await prepare();
+      if (exchange === undefined) {
         return false;
       }
-      if (isLatest() && buffer.revision() === revision) {
+      const outcome = await queue.run(async () => {
+        const needsFile = isCurrent() && isReplaced() && !isDecided(request);
+        const isMissing = needsFile && !(await isFileSeen());
+        if (!isCurrent()) {
+          return "changed";
+        }
+        if (isMissing) {
+          return "missing";
+        }
+        exchange();
+        return "left";
+      });
+      if (outcome === "left") {
         return true;
+      }
+      if (outcome === "missing" && !(await rescue(request))) {
+        return false;
       }
     }
     return false;
   };
 
-  return { startRequest, settle, mayLeave, release };
+  return { startRequest, leave };
 }
