@@ -128,6 +128,12 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     return () => settled;
   };
 
+  const noteWhetherMissing = (isFileMissing: boolean): void => {
+    if (store.get().isFileMissing !== isFileMissing) {
+      store.set({ ...store.get(), isFileMissing });
+    }
+  };
+
   const reconcile = async (): Promise<FollowUp | "unreadable" | undefined> => {
     const { path } = store.get();
     if (path === null) {
@@ -141,6 +147,7 @@ export function bindDiskSync(deps: DiskSyncDeps): DiskSync {
     if (buffer.generation() !== generation) {
       return () => false;
     }
+    noteWhetherMissing(disk === "missing");
     if (typeof disk === "string") {
       return disk === "missing" ? undefined : disk;
     }

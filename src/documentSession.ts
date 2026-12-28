@@ -7,6 +7,8 @@ export type DocumentSession = {
   lastSaved: string | null;
   /** Whether the last attempt to save came to nothing or the file is gone for good. */
   hasSaveFailed: boolean;
+  /** Whether the file was gone when it was last looked at. */
+  isFileMissing: boolean;
   recents: string[];
   projectRoot: string | null;
   typstMain: string | null;
@@ -20,6 +22,7 @@ export function createDocumentSession(recents: string[] = []): DocumentSession {
     path: null,
     lastSaved: "",
     hasSaveFailed: false,
+    isFileMissing: false,
     recents,
     projectRoot: null,
     typstMain: null,
@@ -55,7 +58,7 @@ export function diskChangeAction(
  * Returns an untitled session that keeps recents and the project root.
  */
 export function applyNew(session: DocumentSession): DocumentSession {
-  return { ...session, path: null, lastSaved: "", hasSaveFailed: false };
+  return { ...session, path: null, lastSaved: "", hasSaveFailed: false, isFileMissing: false };
 }
 
 /**
@@ -71,6 +74,7 @@ export function recordSnapshot(
     path,
     lastSaved: content,
     hasSaveFailed: false,
+    isFileMissing: false,
     recents: rememberRecent(session.recents, path),
   };
 }
@@ -86,7 +90,7 @@ export function applySaveFailed(session: DocumentSession, path: string): Documen
  * Marks the open text as unsaved, whatever it is, because its file is gone.
  */
 export function applyFileGone(session: DocumentSession): DocumentSession {
-  return { ...session, lastSaved: null, hasSaveFailed: true };
+  return { ...session, lastSaved: null, hasSaveFailed: true, isFileMissing: true };
 }
 
 /**

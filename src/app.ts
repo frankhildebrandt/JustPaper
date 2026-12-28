@@ -95,6 +95,7 @@ export function startApp(appWindows: AppWindows, opening: Opening | null): void 
     path: paperDoc.path,
     projectRoot: paperDoc.projectRoot,
     isDirty: paperDoc.isDirty,
+    isFileMissing: paperDoc.isFileMissing,
     savesItself: paperDoc.savesItself,
     text: editor.getDocument,
     selectedText: editor.getSelectedText,
