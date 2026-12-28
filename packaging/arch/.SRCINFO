@@ -14,6 +14,7 @@ pkgbase = justpaper
 	depends = gtk3
 	depends = libayatana-appindicator
 	depends = librsvg
+	options = !lto
 	source = justpaper-0.3.2.tar.gz::https://github.com/frankhildebrandt/JustPaper/archive/refs/tags/v0.3.2.tar.gz
 	source = justpaper.desktop
 	sha256sums = 9886b4c57c197c5adbef5cebb4de3a1dd71409d7c65d9fa6de83a13c97798d7c
