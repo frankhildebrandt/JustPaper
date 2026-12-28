@@ -63,8 +63,13 @@ impl Model {
 }
 
 /// Reads what `codex debug models` prints: the models that `access` may use.
-pub fn read_models(catalog: &[u8], access: Access) -> Result<Vec<Model>, Failure> {
-    let catalog: Value = serde_json::from_slice(catalog)?;
+/// Codex may print notes before the catalog.
+pub fn read_models(output: &[u8], access: Access) -> Result<Vec<Model>, Failure> {
+    let catalog: Vec<_> = output
+        .split_inclusive(|byte| *byte == b'\n')
+        .skip_while(|line| !line.starts_with(b"{"))
+        .collect();
+    let catalog: Value = serde_json::from_slice(&catalog.concat())?;
     let models: Vec<_> = catalog["models"]
         .as_array()
         .into_iter()
@@ -122,6 +127,18 @@ mod tests {
             ["gpt-6.3-astra", "gpt-plan"]
         );
         assert_eq!(names(&catalog, Access::Api), ["gpt-6.3-astra"]);
+    }
+
+    #[test]
+    fn skips_the_notes_before_the_catalog() {
+        let catalog = json!({ "models": [entry("gpt-6", "list", true)] });
+        for catalog in [catalog.to_string(), format!("{catalog:#}")] {
+            let output = format!("WARNING: {{old}} settings\n\n{catalog}\n");
+            assert_eq!(
+                read_models(output.as_bytes(), Access::Api).unwrap().len(),
+                1
+            );
+        }
     }
 
     #[test]

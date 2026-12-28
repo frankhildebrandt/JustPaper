@@ -11,7 +11,7 @@ use tokio::{
 };
 
 use super::{
-    answer::Answer,
+    answer::{failure_of, Answer},
     failure::Failure,
     model::{read_models, Choice, Effort, Model},
 };
@@ -107,19 +107,20 @@ impl Codex {
     /// Saves the API `key`, or lets the user sign in to ChatGPT in the browser.
     pub async fn sign_in(&self, key: Option<String>) -> Result<(), Failure> {
         match key {
-            Some(key) => self.run(&["login", "--with-api-key"], &key).await,
-            None => self.run(&["login"], "").await,
-        }
+            Some(key) => self.run(&["login", "--with-api-key"], &key).await?,
+            None => self.run(&["login"], "").await?,
+        };
+        Ok(())
     }
 
     pub async fn sign_out(&self) -> Result<(), Failure> {
-        self.run(&["logout"], "").await
+        self.run(&["logout"], "").await?;
+        Ok(())
     }
 
     /// The models that Codex offers for `access`. Older versions cannot tell.
     pub async fn models(&self, access: Access) -> Result<Vec<Model>, Failure> {
-        let output = self.command(&["debug", "models"])?.output().await?;
-        read_models(&output.stdout, access)
+        read_models(&self.run(&["debug", "models"], "").await?, access)
     }
 
     /**
@@ -158,7 +159,7 @@ impl Codex {
         )?;
         let status = child.wait().await?;
         if !status.success() {
-            return Err(Failure::Other(format!(
+            return Err(failure_of(format!(
                 "Codex brach ab ({status}). {complaint}"
             )));
         }
@@ -184,12 +185,13 @@ impl Codex {
         Ok(Some(name))
     }
 
-    async fn run(&self, arguments: &[&str], input: &str) -> Result<(), Failure> {
+    /// Runs one command and returns what it prints, or why it failed.
+    async fn run(&self, arguments: &[&str], input: &str) -> Result<Vec<u8>, Failure> {
         let mut child = self.command(arguments)?.spawn()?;
         feed(&mut child, input).await?;
         let output = child.wait_with_output().await?;
         if output.status.success() {
-            return Ok(());
+            return Ok(output.stdout);
         }
         let error = String::from_utf8_lossy(&output.stderr);
         Err(Failure::Other(error.trim().to_owned()))
@@ -400,6 +402,31 @@ mod tests {
         )
         .unwrap();
         assert_eq!(models().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn takes_no_models_from_a_codex_that_failed() {
+        let (_folder, codex) = codex_running("");
+        fs::write(
+            codex.home.join("work/debug"),
+            r#"echo '{"models":[{"slug":"gpt-6","visibility":"list","supported_in_api":true,"supported_reasoning_levels":[]}]}'
+            echo 'no network' >&2; exit 1"#,
+        )
+        .unwrap();
+        assert_eq!(
+            tauri::async_runtime::block_on(codex.models(Access::Api)),
+            Err(Failure::Other("no network".into()))
+        );
+    }
+
+    #[test]
+    fn recognizes_a_rejected_model_that_codex_names_only_when_it_quits() {
+        for status in [0, 1] {
+            let (_folder, codex) = codex_running(&format!(
+                "echo 'ERROR: The model gpt-6 does not exist or you do not have access to it.' >&2; exit {status}"
+            ));
+            assert_eq!(ask(&codex, false), Err(Failure::Model));
+        }
     }
 
     #[test]

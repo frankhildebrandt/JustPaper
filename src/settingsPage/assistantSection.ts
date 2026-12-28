@@ -19,6 +19,8 @@ type AssistantSectionDeps = {
 /**
  * Describes the AI section: who pays for the answers, the sign-in for it, the
  * model, the style profile that the assistant learns, and its instructions.
+ * Another access starts with the automatic model, as it may not offer the chosen
+ * one.
  */
 export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
   const { settings, account } = deps;
@@ -30,7 +32,9 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
     groups: [
       {
         fields: [
-          choiceField("assistant", "Zugang", ASSISTANT_CHOICES, assistant, (next) => settings.update({ assistant: next })),
+          choiceField("assistant", "Zugang", ASSISTANT_CHOICES, assistant, (next) => {
+            if (next !== assistant) settings.update({ assistant: next, assistantModel: "", assistantEffort: "" });
+          }),
           ...(assistant === "off" ? [] : accountFields(assistant === "api", account)),
           ...(assistant !== "off" && account.status() === "signedIn" ? modelFields(deps, assistant === "api") : []),
           ...(problem === undefined ? [] : [{ kind: "info", id: "assistant-problem", label: "Das hat nicht geklappt", hint: problem } as const]),

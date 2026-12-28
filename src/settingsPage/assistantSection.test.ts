@@ -110,3 +110,15 @@ it("shows which instructions are the writer's own and offers a way back only for
 it("shows no instructions while the AI is off", () => {
   expect(render("off", "unknown").root.textContent).not.toContain("Anweisungen");
 });
+
+it("leaves the model to Codex again when the access changes", () => {
+  const { root, update } = render("subscription", "signedIn", {
+    failed: true,
+    saved: { assistantModel: "gpt-plan", assistantEffort: "max" },
+  });
+  const choose = (access: string): void => root.querySelector<HTMLElement>(`[data-focus="assistant:${access}"]`)!.click();
+  choose("subscription");
+  expect(update).not.toHaveBeenCalled();
+  choose("api");
+  expect(update).toHaveBeenCalledExactlyOnceWith({ assistant: "api", assistantModel: "", assistantEffort: "" });
+});
