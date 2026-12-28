@@ -53,7 +53,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
 }
 
 .text-panel-close:hover {
