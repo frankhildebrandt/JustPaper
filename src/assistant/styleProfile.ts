@@ -66,10 +66,12 @@ export function quoted(text: string, shorten = firstLetters): string {
   return `„${line.length > MAX_QUOTE ? shorten(line) : line}“`;
 }
 
+/** Leaves out an emoji that the cut would halve. */
 function firstLetters(line: string): string {
-  return `${line.slice(0, MAX_QUOTE)} …`;
+  return `${line.slice(0, MAX_QUOTE).replace(/[\uD800-\uDBFF]$/, "")} …`;
 }
 
+/** Leaves out the word that the cut would break, or only a halved emoji if there is no blank. */
 function lastWords(line: string): string {
-  return `… ${line.slice(-MAX_QUOTE).replace(/^\S*\s+/, "")}`;
+  return `… ${line.slice(-MAX_QUOTE).replace(/^(?:\S*\s+|[\uDC00-\uDFFF])/, "")}`;
 }

@@ -60,3 +60,13 @@ it("keeps the indentation of what the writer put first in the section", () => {
   const profile = "# Mein Stil\n\n## Entscheidungen\n\n    Refrain\n      eingerückt\n";
   expect(withDecisions(profile, [decision("Neu")])).toBe(`${profile}- Übernommen: „Zeile eins / Zeile zwei“ → „Neu“\n`);
 });
+
+it("cuts a long quote without halving an emoji", () => {
+  const passage = `a${"😀".repeat(100)}`;
+  const profile = withDecisions("", [
+    { accepted: true, passage, suggestion: passage },
+    { accepted: true, passage: `${passage}b`, suggestion: "Neu", continues: true },
+  ]);
+  expect(profile).toContain(`→ „a${"😀".repeat(79)} …“`);
+  expect(profile).toContain(`„… ${"😀".repeat(79)}b“ weiter mit`);
+});
