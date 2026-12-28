@@ -33,16 +33,21 @@ export async function instructionFor(name: InstructionName, port: Pick<Assistant
   return own || builtIn;
 }
 
-/** Returns what the writer changed, or nothing if the built-in text applies. */
+/** Returns what the writer changed, or nothing if the built-in text applies. Rejects with a reason in German. */
 async function ownInstruction(name: InstructionName, port: Pick<AssistantPort, "readInstruction">): Promise<string> {
   const { title, builtIn } = INSTRUCTIONS[name];
-  const text = toLf(await port.readInstruction(title)).trim();
+  const saved = await port.readInstruction(title).catch(() => {
+    throw new Error(`Deine Anweisung „${title}“ lässt sich nicht lesen. Setze sie in den Einstellungen zurück oder prüfe die Datei.`);
+  });
+  const text = toLf(saved).trim();
   return text === builtIn.trim() ? "" : text;
 }
 
 export type InstructionShelf = {
   /** Whether the writer's own version applies, as of the last `load`. */
   isOwn: (name: InstructionName) => boolean;
+  /** Why the last `open` or `reset` failed, worded for the user. */
+  problem: () => string | undefined;
   load: () => Promise<void>;
   open: (name: InstructionName) => Promise<void>;
   /** Goes back to the built-in version, if the writer agrees to lose their own. */
@@ -55,6 +60,16 @@ export function bindInstructions(
   onChange: () => void,
 ): InstructionShelf {
   let own: readonly InstructionName[] = [];
+  let problem: string | undefined;
+
+  /** Runs `work` and keeps `failure` as the problem if it fails. */
+  const attempt = async (work: () => Promise<void>, failure: string): Promise<void> => {
+    const next = await work().then(() => undefined, () => failure);
+    if (next !== problem) {
+      problem = next;
+      onChange();
+    }
+  };
 
   const load = async (): Promise<void> => {
     const changed = await Promise.all(INSTRUCTION_NAMES.map((name) => ownInstruction(name, port).then(Boolean, () => true)));
@@ -67,14 +82,20 @@ export function bindInstructions(
 
   return {
     isOwn: (name) => own.includes(name),
+    problem: () => problem,
     load,
-    open: (name) => port.openInstruction(INSTRUCTIONS[name].title, INSTRUCTIONS[name].builtIn),
-    reset: async (name) => {
+    open: (name) => {
+      const { title, builtIn } = INSTRUCTIONS[name];
+      return attempt(() => port.openInstruction(title, builtIn), `Die Anweisung „${title}“ lässt sich nicht öffnen.`);
+    },
+    reset: (name) => {
       const { title } = INSTRUCTIONS[name];
-      if (await port.confirmReset(title)) {
-        await port.resetInstruction(title);
-        await load();
-      }
+      return attempt(async () => {
+        if (await port.confirmReset(title)) {
+          await port.resetInstruction(title);
+          await load();
+        }
+      }, `Die Anweisung „${title}“ lässt sich nicht zurücksetzen.`);
     },
   };
 }

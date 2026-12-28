@@ -9,7 +9,7 @@ function shelf(files: Record<string, string>) {
   const port = {
     readInstruction: async (name: string) => files[name] ?? "",
     openInstruction: vi.fn(async () => undefined),
-    resetInstruction: vi.fn(async (name: string) => void delete files[name]),
+    resetInstruction: vi.fn(async (name: string) => void (files[name] = "")),
     confirmReset: vi.fn(async () => true),
   };
   return { port, onChange, instructions: bindInstructions(port, onChange) };
@@ -34,7 +34,7 @@ it("uses the writer's own instruction up to a length and says when it is too lon
   await expect(instructionFor("learn", port)).rejects.toThrow("Deine Anweisung „Stil lernen“ hat 6.001 Zeichen, höchstens 6.000");
 });
 
-it("deletes the writer's own instruction only after a yes", async () => {
+it("empties the writer's own instruction only after a yes", async () => {
   const { port, instructions, onChange } = shelf({ [title]: "Nur knapper." });
   await instructions.load();
   expect(INSTRUCTION_NAMES.filter(instructions.isOwn)).toEqual(["improve"]);
@@ -52,6 +52,26 @@ it("lets the writer reset an instruction that cannot be read", async () => {
   const broken = bindInstructions({ ...port, readInstruction: () => Promise.reject("invalid UTF-8") }, onChange);
   await broken.load();
   expect(broken.isOwn("learn")).toBe(true);
+});
+
+it("says which instruction a command cannot read", async () => {
+  const { port } = shelf({});
+  const readInstruction = () => Promise.reject("invalid UTF-8");
+  await expect(instructionFor("learn", { ...port, readInstruction })).rejects.toThrow("Deine Anweisung „Stil lernen“ lässt sich nicht lesen.");
+});
+
+it("says that opening or resetting failed until it works again", async () => {
+  const { port, instructions, onChange } = shelf({});
+  port.openInstruction.mockRejectedValueOnce("denied");
+  await instructions.open("improve");
+  expect(instructions.problem()).toContain("„Stelle verbessern“ lässt sich nicht öffnen.");
+  expect(onChange).toHaveBeenCalledOnce();
+  port.resetInstruction.mockRejectedValueOnce("denied");
+  await instructions.reset("learn");
+  expect(instructions.problem()).toContain("„Stil lernen“ lässt sich nicht zurücksetzen.");
+  await instructions.open("improve");
+  expect(instructions.problem()).toBeUndefined();
+  expect(onChange).toHaveBeenCalledTimes(3);
 });
 
 it("opens an instruction with the built-in text to start from", async () => {

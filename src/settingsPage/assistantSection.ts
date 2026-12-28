@@ -12,7 +12,7 @@ type AssistantSectionDeps = {
   settings: Pick<SettingsBinding, "get" | "update">;
   account: AssistantAccount;
   catalog: Pick<ModelCatalog, "models" | "failed">;
-  instructions: Pick<InstructionShelf, "isOwn" | "open" | "reset">;
+  instructions: Pick<InstructionShelf, "isOwn" | "problem" | "open" | "reset">;
   openStyle: () => void;
 };
 
@@ -25,7 +25,6 @@ type AssistantSectionDeps = {
 export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
   const { settings, account } = deps;
   const { assistant } = settings.get();
-  const problem = account.problem();
   return {
     id: ASSISTANT_SECTION,
     title: "KI",
@@ -37,7 +36,7 @@ export function assistantSection(deps: AssistantSectionDeps): SettingsSection {
           }),
           ...(assistant === "off" ? [] : accountFields(assistant === "api", account)),
           ...(assistant !== "off" && account.status() === "signedIn" ? modelFields(deps, assistant === "api") : []),
-          ...(problem === undefined ? [] : [{ kind: "info", id: "assistant-problem", label: "Das hat nicht geklappt", hint: problem } as const]),
+          ...problemFields("assistant-problem", account.problem()),
           {
             kind: "info",
             id: "assistant-privacy",
@@ -92,8 +91,12 @@ function modelFields({ settings, catalog }: AssistantSectionDeps, withKey: boole
   ];
 }
 
+function problemFields(id: string, problem: string | undefined): SettingsField[] {
+  return problem === undefined ? [] : [{ kind: "info", id, label: "Das hat nicht geklappt", hint: problem }];
+}
+
 /** One row for each command, whose text opens as an ordinary document. */
-function instructionGroup({ isOwn, open, reset }: AssistantSectionDeps["instructions"]): SettingsGroup {
+function instructionGroup({ isOwn, problem, open, reset }: AssistantSectionDeps["instructions"]): SettingsGroup {
   return {
     title: "Anweisungen",
     fields: [
@@ -106,6 +109,7 @@ function instructionGroup({ isOwn, open, reset }: AssistantSectionDeps["instruct
         run: () => void open(name),
         other: isOwn(name) ? { buttonText: "Zurücksetzen", run: () => void reset(name) } : undefined,
       })),
+      ...problemFields("instruction-problem", problem()),
       {
         kind: "info",
         id: "instruction-own",

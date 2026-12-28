@@ -9,15 +9,20 @@ import { renderSettings } from "./renderSettings";
 
 afterEach(() => void vi.restoreAllMocks());
 
-type Extras = { problem?: string; models?: Model[]; failed?: boolean; own?: InstructionName; saved?: Partial<AppSettings> };
+type Extras = { problem?: string; models?: Model[]; failed?: boolean; own?: InstructionName; instructionProblem?: string; saved?: Partial<AppSettings> };
 
-function render(assistant: AssistantMode, status: AccountStatus, { problem, models, failed = false, own, saved }: Extras = {}) {
+function render(assistant: AssistantMode, status: AccountStatus, { problem, models, failed = false, own, instructionProblem, saved }: Extras = {}) {
   const root = document.createElement("div");
   const signIn = vi.fn(async () => undefined);
   const account = { status: () => status, problem: () => problem, signIn } as unknown as AssistantAccount;
   const settings = { get: () => ({ ...DEFAULT_SETTINGS, ...saved, assistant }), update: vi.fn() };
   const catalog = { models: () => models, failed: () => failed };
-  const instructions = { isOwn: (name: InstructionName) => name === own, open: vi.fn(async () => undefined), reset: vi.fn(async () => undefined) };
+  const instructions = {
+    isOwn: (name: InstructionName) => name === own,
+    problem: () => instructionProblem,
+    open: vi.fn(async () => undefined),
+    reset: vi.fn(async () => undefined),
+  };
   const section = assistantSection({ settings, account, catalog, instructions, openStyle: () => undefined });
   renderSettings(root, [section], { activeId: section.id, navigate: () => undefined, close: () => undefined });
   const select = (id: string): HTMLSelectElement => root.querySelector<HTMLSelectElement>(`select[data-focus="${id}"]`)!;
@@ -105,6 +110,12 @@ it("shows which instructions are the writer's own and offers a way back only for
   expect(instructions.open).toHaveBeenCalledWith("improve");
   buttons("check")[0].click();
   expect(instructions.reset).toHaveBeenCalledWith("check");
+});
+
+it("shows below the instructions that one of them could not be opened", () => {
+  const { root } = render("subscription", "signedIn", { instructionProblem: "Sie lässt sich nicht öffnen." });
+  const groups = [...root.querySelectorAll(".settings-group")].map(({ textContent }) => textContent ?? "");
+  expect(groups.find((text) => text.includes("Stelle verbessern"))).toContain("Das hat nicht geklapptSie lässt sich nicht öffnen.");
 });
 
 it("shows no instructions while the AI is off", () => {
