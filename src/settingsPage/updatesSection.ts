@@ -12,7 +12,7 @@ type UpdatesSectionDeps = {
 };
 
 /**
- * Describes the Updates section: the two automation switches, the installed
+ * Describes the Updates section: the two automation switches, the running
  * version, and one status line whose button fits the updater's state.
  */
 export function updatesSection(deps: UpdatesSectionDeps): SettingsSection {
@@ -49,7 +49,7 @@ export function updatesSection(deps: UpdatesSectionDeps): SettingsSection {
       {
         title: "Version",
         fields: [
-          { kind: "info", id: "version", label: "Installiert", text: deps.version },
+          { kind: "info", id: "version", label: "Laufende Version", text: deps.version },
           statusAction(status, current.autoInstallUpdates, deps.updates),
         ],
       },
