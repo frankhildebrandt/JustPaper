@@ -2,13 +2,13 @@ import type { SourceRange } from "../highlightRange";
 import type { PaperEditor } from "../markdown/editor";
 import type { FollowedRange } from "../markdown/followedRange";
 import type { SettingsBinding } from "../settings";
-import { readClaims, readLesson, readSuggestions, type Source, type Suggestions } from "./answers";
+import { readClaims, readLesson, readSuggestions, type Source } from "./answers";
 import { asFailure, failureText, type AssistantAnswer, type AssistantPort, type AssistantRequest } from "./assistantPort";
 import { footnoteChanges } from "./footnote";
 import type { AssistantPanel, NoticeOptions } from "./panel";
 import { partSaying, passageAt, trimmed, type Passage } from "./passage";
 import { checkRequest, improveRequest, learnRequest, sourcesRequest } from "./requests";
-import { withDecisions, type Decision } from "./styleProfile";
+import { bindSuggestions } from "./suggestions";
 
 const MAX_PASSAGE = 6_000;
 const MAX_SAMPLE = 60_000;
@@ -154,32 +154,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     return true;
   };
 
-  const remember = async (decisions: readonly Decision[]): Promise<void> => {
-    try {
-      const profile = await port.readStyle();
-      await port.writeStyle(withDecisions(profile, decisions), profile);
-    } catch (error) {
-      interrupt({ title: "Stilprofil", text: `Es konnte nicht gespeichert werden. ${failureText(error)}` });
-    }
-  };
-
-  const showSuggestions = (passage: Passage, place: Place, result: Suggestions): void => {
-    const decision = (accepted: boolean, suggestion: string): Decision => ({ accepted, passage: passage.text, suggestion });
-    panel.showSuggestions(
-      result,
-      (index) => {
-        const { text } = result.suggestions[index];
-        if (editAt(place(), (from, to) => editor.change([{ from, to, insert: text }]))) {
-          panel.close();
-          void remember([decision(true, text)]);
-        }
-      },
-      () => {
-        panel.close();
-        void remember(result.suggestions.map(({ text }) => decision(false, text)));
-      },
-    );
-  };
+  const showSuggestions = bindSuggestions({ editor, panel, port, editAt, interrupt });
 
   const cite = (place: SourceRange | undefined, source: Source): void => {
     editAt(place, (_from, to) => {
@@ -221,7 +196,7 @@ export function createAssistant(deps: AssistantDeps): Assistant {
       await ask(
         title,
         async () => improveRequest(passage.text, await port.readStyle()),
-        (answer, _isCurrent, place) => showSuggestions(passage, place, readSuggestions(answer, passage.text)),
+        (answer, _isCurrent, place) => showSuggestions(passage.text, place, readSuggestions(answer, passage.text)),
         passage,
       );
     },
