@@ -220,6 +220,30 @@ it("gives way to another helper for good, whatever the answer brings", async () 
   expect(root.textContent).toContain("Andere Hilfe");
 });
 
+it("takes a learned profile back, unless it changed since", async () => {
+  answer = reply({ profile: "# Neu", summary: "Knapp." });
+  const { learn } = assistant();
+  await learn();
+  expect(style).toBe("# Neu");
+  press("Zurücknehmen");
+  await vi.waitFor(() => expect(style).toBe("# Mein Stil\n"));
+  expect(root.hidden).toBe(true);
+
+  await learn();
+  style = "# Von Hand\n";
+  press("Zurücknehmen");
+  await vi.waitFor(() => expect(root.textContent).toContain("inzwischen geändert"));
+  expect(style).toBe("# Von Hand\n");
+});
+
+it("says so when it cannot read the instruction", async () => {
+  const { improve, port } = assistant();
+  port.readInstruction.mockRejectedValueOnce("stream did not contain valid UTF-8");
+  await improve();
+  expect(port.ask).not.toHaveBeenCalled();
+  expect(root.textContent).toContain("Deine Anweisung „Stelle verbessern“ lässt sich nicht lesen.");
+});
+
 it("gives way to another helper while it saves what it learned", async () => {
   answer = reply({ profile: "# Neu", summary: "Knapp." });
   const { learn, port } = assistant();

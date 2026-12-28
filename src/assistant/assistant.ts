@@ -169,6 +169,16 @@ export function createAssistant(deps: AssistantDeps): Assistant {
     });
   };
 
+  /** Brings back the profile from before the assistant `learned` another one. */
+  const restoreStyle = async (previous: string, learned: string): Promise<void> => {
+    panel.close();
+    try {
+      await port.writeStyle(previous, learned);
+    } catch (error) {
+      interrupt({ title: "Stilprofil", text: failureText(error) });
+    }
+  };
+
   const research = async (
     name: InstructionName,
     request: (instruction: string, text: string) => AssistantRequest,
@@ -251,7 +261,10 @@ export function createAssistant(deps: AssistantDeps): Assistant {
           panel.showNotice({
             title: "Stilprofil aktualisiert",
             text: summary,
-            actions: [{ text: "Ansehen", run: () => void port.openStyle() }],
+            actions: [
+              { text: "Ansehen", run: () => void port.openStyle() },
+              { text: "Zurücknehmen", run: () => void restoreStyle(known, profile) },
+            ],
           });
         },
       );
