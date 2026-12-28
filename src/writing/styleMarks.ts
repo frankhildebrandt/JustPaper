@@ -12,7 +12,7 @@ export type StyleChecks = {
   longSentences: boolean;
 };
 
-export type StyleMark = SourceRange & { check: keyof StyleChecks };
+type StyleMark = SourceRange & { check: keyof StyleChecks };
 
 /**
  * Finds passages worth a second look in the given prose lines of `source`.

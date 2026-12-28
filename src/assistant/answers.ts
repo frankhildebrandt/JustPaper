@@ -18,7 +18,7 @@ export type Claim = {
   sources: Source[];
 };
 
-export type Lesson = { profile: string; summary: string };
+type Lesson = { profile: string; summary: string };
 
 /**
  * Reads the first three suggestions, without empty ones and mere repetitions of `passage`.

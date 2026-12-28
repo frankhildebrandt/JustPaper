@@ -1,5 +1,5 @@
 /** A list with one entry per line; the entry starts with its word. */
-export type WordList = { entries: readonly string[]; isCrude: (word: string) => boolean };
+type WordList = { entries: readonly string[]; isCrude: (word: string) => boolean };
 
 /** Takes off the "!" that scripts/rhyme-words.mjs puts in front of crude words. */
 export function readWordList(list: string): WordList {

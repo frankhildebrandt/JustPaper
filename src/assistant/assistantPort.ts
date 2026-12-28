@@ -29,7 +29,7 @@ export type AssistantAnswer = {
   found: string[];
 };
 
-export type Failure = {
+type Failure = {
   kind: "missing" | "signedOut" | "rejected" | "model" | "cancelled" | "timedOut" | "other";
   message?: string;
 };

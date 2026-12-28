@@ -2,7 +2,7 @@ import type { findRhymes } from "../rhymes/dictionaries";
 import type { findStanzaRhymes } from "../rhymes/stanzaRhymes";
 import type { findSynonyms } from "../synonyms/thesaurus";
 
-export type Searches = {
+type Searches = {
   rhymes: typeof findRhymes;
   stanzaRhymes: typeof findStanzaRhymes;
   synonyms: typeof findSynonyms;
