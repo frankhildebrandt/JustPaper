@@ -55,17 +55,35 @@ describe("bindDocument: naming a new document in a project", () => {
     h.content.type("draft");
     const { exists } = h.ports.fs;
     vi.spyOn(h.ports.fs, "exists").mockImplementationOnce(async (path) => {
-      await meanwhile(h);
+      void meanwhile(h);
+      await settle();
       return exists(path);
     });
-    return [h, await h.doc.rename("name")];
+    const isNamed = await h.doc.rename("name");
+    await settle();
+    return [h, isNamed];
   }
 
   it("does not copy the document that is opened meanwhile", async () => {
     const [h, isNamed] = await nameDuring((opened) => opened.doc.openRecent("/p/b.md"));
-    expect(isNamed).toBe(false);
-    expect(h.ports.fs.files.has("/p/name.md")).toBe(false);
-    expect(h.doc.path()).toBe("/p/b.md");
+    expect(isNamed).toBe(true);
+    expect(h.ports.fs.files.get("/p/name.md")?.text).toBe("draft");
+    expect([h.doc.path(), h.content.getText()]).toEqual(["/p/b.md", "b"]);
+  });
+
+  it("writes nothing when the last document is restored meanwhile", async () => {
+    const ports = createFakePorts({ "/p/b.md": "b" });
+    ports.storageData.set("justpaper.project", storedSession("/p", "/p/b.md"));
+    const restoring = ports.fs.gateRead("/p/b.md");
+    const doc = bindDocument(createFakeContent(), ports);
+    const { exists } = ports.fs;
+    vi.spyOn(ports.fs, "exists").mockImplementationOnce(async (path) => {
+      restoring.release();
+      await settle();
+      return exists(path);
+    });
+    expect(await doc.rename("name")).toBe(false);
+    expect([doc.path(), ports.fs.writes]).toEqual(["/p/b.md", []]);
   });
 
   it("saves what is typed meanwhile", async () => {

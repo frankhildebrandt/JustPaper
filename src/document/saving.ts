@@ -20,9 +20,10 @@ type Draft = { text: string; lineEnding: LineEnding; generation: number };
 export type Saving = {
   /** Takes the text as it is now, for a later `saveAs`. */
   takeDraft: () => Draft;
-  /** Writes to `path` whatever is there; the caller has settled that with the user. */
-  writeTo: (path: string) => Promise<boolean>;
-  /** Writes the text of this moment to `path`; only for use within a queue step. */
+  /**
+   * Writes the text of this moment to `path`, whatever is there; only for use
+   * within a queue step, by a caller that has settled that.
+   */
   overwrite: (path: string) => Promise<FollowUp>;
   /** Tells the user that `path` cannot be read and was left alone. */
   reportUnreadable: (path: string) => Promise<false>;
@@ -53,7 +54,7 @@ type SavingDeps = StepOrder & {
  * debounced autosave. Writes are atomic, and saving back is one queue step from
  * comparing to recording. Saving the open document to its own file never
  * overwrites a change made on disk since the last save, nor a file that cannot
- * be read; `reconcile` takes care of it instead. Only `writeTo` and Save As overwrite.
+ * be read; `reconcile` takes care of it instead. Only `overwrite` and Save As overwrite.
  */
 export function bindSaving(deps: SavingDeps): Saving {
   const { store, fs, dialogs, buffer, queue } = deps;
@@ -110,7 +111,7 @@ export function bindSaving(deps: SavingDeps): Saving {
    * Writes the text the user just chose a place for, even when the open file
    * is reloaded before the write gets its turn.
    */
-  const writeTo = (path: string, draft = takeDraft()): Promise<boolean> =>
+  const writeTo = (path: string, draft: Draft): Promise<boolean> =>
     runStep(deps, () => path, () => write(path, "user", draft));
 
   /**
@@ -199,5 +200,5 @@ export function bindSaving(deps: SavingDeps): Saving {
     return choice === "discard";
   };
 
-  return { takeDraft, writeTo, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
+  return { takeDraft, overwrite, reportUnreadable, save, saveAs, autosave, flushPending, confirmProceed };
 }

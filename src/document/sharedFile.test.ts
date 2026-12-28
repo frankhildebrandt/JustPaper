@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ATOMIC_TEMP_SUFFIX } from "./atomicWrite";
 import {
   anotherWindow,
   AUTOSAVE_MS,
@@ -114,6 +115,49 @@ it("saves in one window after a save failed in the other one", async () => {
   expect(await saving.finish()).toBe(false);
   expect(await savingSecond).toBe(true);
   expect([write.mock.calls.length, diskText(first)]).toEqual([2, "second"]);
+});
+
+it("refuses a name that another window is writing to", async () => {
+  const [first, second] = await twoWindows();
+  await second.doc.newDocument();
+  await second.doc.openRoot("/p");
+  second.content.type("draft");
+  first.ports.fs.files.delete(PATH);
+  first.content.type("first");
+  const write = first.ports.fs.gate(`${PATH}${ATOMIC_TEMP_SUFFIX}`);
+  const saving = first.doc.save();
+  await settle();
+  const naming = second.doc.rename("a");
+  await settle();
+  write.release();
+  expect(await saving).toBe(true);
+  expect(await naming).toBe(false);
+  expect([diskText(first), second.content.getText(), second.doc.path()]).toEqual(["first", "draft", null]);
+  expect(second.ports.dialogs.errors).toEqual(["„a.md“ existiert bereits."]);
+});
+
+it("closes only once the new chapter is part of the Typst document", async () => {
+  const main = "/p/main.typ";
+  const h = await harness({ [main]: "= Title" });
+  h.ports.dialogs.nextPick = main;
+  await h.doc.openTypstDocument();
+  await h.doc.newDocument();
+  h.content.type("chapter");
+  let freeMain = (): void => undefined;
+  void h.ports.fileLock.run(main, () => new Promise<void>((resolve) => (freeMain = resolve)));
+  const write = h.ports.fs.gate(`/p/chapter.typ${ATOMIC_TEMP_SUFFIX}`);
+  const naming = h.doc.rename("chapter");
+  await settle();
+  const onClosed = vi.fn();
+  const closing = h.ports.close().then(onClosed);
+  write.release();
+  await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+  expect(onClosed).not.toHaveBeenCalled();
+  freeMain();
+  await closing;
+  expect(onClosed).toHaveBeenCalledWith(true);
+  expect(diskText(h, main)).toContain('#include "chapter.typ"');
+  expect(await naming).toBe(true);
 });
 
 it("keeps what another window saves while a new chapter is added to the Typst document", async () => {
