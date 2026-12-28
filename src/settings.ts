@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   autoInstallUpdates: false,
 };
 
-export const SETTINGS_STORAGE_KEY = "justpaper.settings";
+const SETTINGS_STORAGE_KEY = "justpaper.settings";
 
 function storedChoice<T>(value: unknown, choices: readonly Choice<T>[], fallback: T): T {
   return choices.find((choice) => choice.value === value)?.value ?? fallback;
